@@ -26,12 +26,3 @@ runs/
 
 # 已停用的独立副本目录：作品场景只在 works/<id>/ 下维护
 独立打开副本/
-
-# 本机成片：仓库只存可复现的代码，视频不随仓库分发
-*.mp4
-
-# HyperFrames 状态与缓存：修订历史、快照、预览页、转码与波形缓存都在本机重新生成，不随仓库分发
-.hyperframes/
-.transcode-cache/
-.waveform-cache/
-.thumbnails/
