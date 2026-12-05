@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="color-scheme" content="light" />
+  <meta name="theme-color" content="#b8d4ce" />
+  <meta name="description" content="博麗神社微縮模型：可拖曳旋轉、滾輪縮放的幻想鄉神社三維場景。紅白本殿、鳥居、參道、手水舍與掃地的博麗靈夢。無任何操作介面。" />
+  <title>博丽神社微缩庭院</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23a83f3a'/%3E%3Cpath d='M14 24h36M20 32h24M24 24v24M40 24v24' stroke='%23f4e6c9' stroke-width='4' stroke-linecap='round' fill='none'/%3E%3Ccircle cx='32' cy='42' r='6' fill='%23f4e6c9'/%3E%3C/svg%3E" />
+  <!-- Built with three.js (MIT) — https://threejs.org -->
+  <style>
+    :root { color-scheme: light; }
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body, #app {
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      padding: 0;
+    }
+    body {
+      overflow: hidden;
+      background:
+        radial-gradient(80% 62% at 31% 26%, #f5dfb8 0%, rgba(245, 223, 184, 0) 56%),
+        linear-gradient(168deg, #8ebdbd 0%, #b7d5cc 38%, #e8dfc8 72%, #d3e2d5 100%);
+      overscroll-behavior: none;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+    #app {
+      position: relative;
+      isolation: isolate;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: grab;
+      outline: none;
+      opacity: 0;
+      transition: opacity 1.05s cubic-bezier(.22,.61,.36,1);
+      touch-action: none;
+    }
+    canvas:active { cursor: grabbing; }
+    @media (prefers-reduced-motion: reduce) {
+      canvas { transition: none; }
+    }
+  </style>
+</head>
+<body>
+  <div id="app"></div>
+  <noscript>本頁需要 JavaScript 與 WebGL 才能顯示三維微縮場景。</noscript>
+  <script>__BUNDLE__</script>
+</body>
+</html>

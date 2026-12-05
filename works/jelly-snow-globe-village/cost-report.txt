@@ -1,0 +1,17 @@
+MODEL  gpt-6.2-astra，推理强度 ultra，Agent 为 Codex。制作线程的 service_tier 为 default。
+TIME  6 分 16 秒，2026-11-23 21:47:36 至 21:53:52 PST。
+API REQUESTS  16 个唯一模型响应。仅统计雪花球的制作与实测区间。
+TOKENS  输入 908,265，内含缓存读取 873,984；未缓存输入 34,281；缓存写入 0；输出 14,012。总计 922,277。
+COST  按公开 Standard 短上下文单价折算（美元），各请求输入最多 64,673 token。
+      未缓存输入 34,281 × $8 / 1,000,000 = $0.274248
+      缓存读取 873,984 × $0.40 / 1,000,000 = $0.3495936
+      缓存写入 $0
+      输出 14,012 × $40 / 1,000,000 = $0.560480
+      等价 API 费用合计 $1.1843216。账户实际扣费未在制作会话中提供。
+SOURCE  ~/.codex/archived_sessions/rollout-2026-11-23T21-47-13-01a20c18-107c-7263-a5c9-5d29c859a7c8.jsonl
+        从“开始实测 jelly-snow-globe-village”到“完成实测 jelly-snow-globe-village”，按 response_id 去重；run-log.txt 的开始检查点未重复累计。
+PRICE   OpenAI API Pricing，2026-11-23 核对。https://developers.openai.com/api/docs/pricing?context-length=short
+
+实现记录
+6,000 片雪花、340 颗闪粉、9 栋小屋、3 名滑冰人、4 节带车头的小火车与 62 块碎玻璃。正常摇晃后，沉降更新窗口为 21 个模拟秒。正式 HTML 为 567,932 字节，使用 Three.js 0.180.0 的 WebGLRenderer。
+碎玻璃按重力、速度和桌面反弹逐帧积分。雪花按各自沉速和衰减旋流移动；小屋的果冻摆动、猫爪、屋顶积雪与玻璃折射采用动画或图形近似。

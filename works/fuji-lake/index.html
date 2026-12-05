@@ -1,0 +1,3254 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>富士山前小湖</title>
+<style>
+  html, body {
+    margin: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: #cfe9fa;
+  }
+  canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    touch-action: none;
+    outline: none;
+  }
+</style>
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"
+  }
+}
+</script>
+</head>
+<body>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+
+function mergeSafe(geometries) {
+  return mergeGeometries(geometries.map((g) => (g.index ? g.toNonIndexed() : g)), false);
+}
+
+/* =========================================================================
+   富士山前小湖 · 三渲二微缩景观
+   结构：
+     00 工具 / 调色板
+     01 渲染器、相机、天空与光
+     02 地形与收藏底座
+     03 富士山
+     04 湖面（平面倒影 + 卡通水波）
+     05 湖岸、小径、栈桥
+     06 环湖公路、道路设施、车辆
+     07 樱花树、森林、草地
+     08 花瓣、云、鸟
+     09 动画与交互
+   ========================================================================= */
+
+/* ------------------------------ 00 工具 ------------------------------ */
+const TAU = Math.PI * 2;
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const lerp = (a, b, t) => a + (b - a) * t;
+const smoothstep = (a, b, x) => {
+  const t = clamp((x - a) / (b - a), 0, 1);
+  return t * t * (3 - 2 * t);
+};
+
+function mulberry32(seed) {
+  let a = seed >>> 0;
+  return function () {
+    a |= 0;
+    a = (a + 0x6D2B79F5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function hash2(x, y) {
+  let h = Math.imul(x | 0, 374761393) + Math.imul(y | 0, 668265263);
+  h = Math.imul(h ^ (h >>> 13), 1274126177);
+  return ((h ^ (h >>> 16)) >>> 0) / 4294967295;
+}
+
+function noise2(x, y) {
+  const xi = Math.floor(x), yi = Math.floor(y);
+  const xf = x - xi, yf = y - yi;
+  const u = xf * xf * (3 - 2 * xf);
+  const v = yf * yf * (3 - 2 * yf);
+  const a = hash2(xi, yi);
+  const b = hash2(xi + 1, yi);
+  const c = hash2(xi, yi + 1);
+  const d = hash2(xi + 1, yi + 1);
+  return lerp(lerp(a, b, u), lerp(c, d, u), v);
+}
+
+function fbm(x, y, octaves = 3) {
+  let value = 0, amp = 0.5, freq = 1;
+  for (let i = 0; i < octaves; i++) {
+    value += amp * noise2(x * freq, y * freq);
+    freq *= 2;
+    amp *= 0.5;
+  }
+  return value;
+}
+
+function canvasTexture(size, draw, options = {}) {
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d');
+  draw(ctx, size);
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = options.colorSpace ?? THREE.SRGBColorSpace;
+  texture.wrapS = options.wrapS ?? THREE.RepeatWrapping;
+  texture.wrapT = options.wrapT ?? THREE.RepeatWrapping;
+  texture.anisotropy = 4;
+  return texture;
+}
+
+const WORLD = {
+  size: 18,
+  half: 9,
+  waterY: -0.055,
+};
+
+const LAKE = {
+  cx: 0.02,
+  cz: 2.56,
+  rx: 4.96,
+  rz: 3.38,
+};
+
+const FUJI = {
+  cx: 0,
+  cz: -5.86,
+  rx: 4.78,
+  rz: 3.02,
+  baseY: -0.46,
+  height: 7.20,
+};
+
+const ROAD = {
+  width: 1.04,
+  halfWidth: 0.52,
+};
+
+const PALETTE = {
+  skyTop: 0x58adea,
+  skyHorizon: 0xdef1fc,
+  sun: 0xfff2c4,
+  grassLight: 0x91d46e,
+  grassMid: 0x74c15c,
+  grassDark: 0x57a953,
+  moss: 0x4f9456,
+  sand: 0xe3d5ae,
+  soil: 0x7d5b3e,
+  rock: 0x87909d,
+  rockLight: 0xb8c0c6,
+  waterShallow: 0x8ce2dd,
+  waterDeep: 0x2d8ea9,
+  waterFoam: 0xf0fffb,
+  asphalt: 0x8b9297,
+  paint: 0xfff9e8,
+  indigoDeep: 0x273f66,
+  indigoMid: 0x456087,
+  indigoLight: 0x7890b1,
+  snowLight: 0xf8fbff,
+  snowShade: 0xb9cfe9,
+  blossomWhite: 0xfffafb,
+  blossomPale: 0xffeeF3,
+  blossomPink: 0xffd5e3,
+  blossomDeep: 0xffc2d6,
+  bark: 0x5d403c,
+  barkLight: 0x77564d,
+  ink: 0x2a2f40,
+  vermilion: 0xd9533f,
+};
+
+/* --------------------------- 01 渲染器 / 相机 --------------------------- */
+const renderer = new THREE.WebGLRenderer({
+  antialias: true,
+  alpha: false,
+  powerPreference: 'high-performance',
+});
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.65));
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.NoToneMapping;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.shadowMap.autoUpdate = false;
+document.body.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(36, window.innerWidth / window.innerHeight, 0.1, 300);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.dampingFactor = 0.072;
+controls.rotateSpeed = 0.62;
+controls.zoomSpeed = 0.78;
+controls.panSpeed = 0.55;
+controls.minPolarAngle = 0.12;
+controls.maxPolarAngle = Math.PI * 0.478;
+controls.enablePan = true;
+controls.screenSpacePanning = false;
+renderer.domElement.addEventListener('contextmenu', (event) => event.preventDefault());
+
+/* 默认机位按画幅自动求解距离：无论窗口多宽多窄，整块底座都完整落在画面里。 */
+const CAMERA_TARGET = new THREE.Vector3(0, 2.24, 0.06);
+// 只取模型真实存在的轮廓点：底座四角、富士山轮廓、几棵树冠顶。
+// 用“包围盒空气点”会把画面撑空。
+const FIT_CORNERS = (() => {
+  const pts = [];
+  const x = WORLD.half + 0.08;
+  const z = WORLD.half + 0.08;
+  for (const cx of [-x, x]) {
+    for (const cz of [-z, z]) {
+      pts.push(new THREE.Vector3(cx, -1.86, cz));
+      pts.push(new THREE.Vector3(cx, 0.05, cz));
+    }
+  }
+  const summit = FUJI.baseY + FUJI.height;
+  pts.push(new THREE.Vector3(0, summit, FUJI.cz));
+  pts.push(new THREE.Vector3(-FUJI.rx * 0.52, FUJI.baseY + FUJI.height * 0.52, FUJI.cz));
+  pts.push(new THREE.Vector3(FUJI.rx * 0.52, FUJI.baseY + FUJI.height * 0.52, FUJI.cz));
+  pts.push(new THREE.Vector3(0, FUJI.baseY + FUJI.height * 0.30, FUJI.cz + FUJI.rz * 0.86));
+  for (const t of [
+    [-7.02, 7.42, 0.74], [7.06, 7.48, 0.72], [-7.90, 1.90, 0.54],
+    [7.95, 3.60, 0.52], [-7.40, -2.60, 0.60], [6.60, -3.10, 0.58],
+    [-8.10, 4.60, 0.44], [8.10, 5.60, 0.42],
+  ]) {
+    pts.push(new THREE.Vector3(t[0], 2.55 * t[2] + 0.55, t[1]));
+  }
+  return pts;
+})();
+let userMovedCamera = false;
+const projected = new THREE.Vector3();
+const framingTarget = CAMERA_TARGET.clone();
+const framingDir = new THREE.Vector3();
+const framingRight = new THREE.Vector3();
+const framingUp = new THREE.Vector3();
+
+function fitDistance(margin) {
+  let lo = 10;
+  let hi = 95;
+  for (let i = 0; i < 26; i++) {
+    const mid = (lo + hi) * 0.5;
+    camera.position.copy(framingTarget).addScaledVector(framingDir, mid);
+    camera.lookAt(framingTarget);
+    camera.updateMatrixWorld();
+    let ok = true;
+    for (const c of FIT_CORNERS) {
+      projected.copy(c).project(camera);
+      if (projected.z < -1 || projected.z > 1 || Math.abs(projected.x) > margin || Math.abs(projected.y) > margin) {
+        ok = false;
+        break;
+      }
+    }
+    if (ok) hi = mid;
+    else lo = mid;
+  }
+  return hi;
+}
+
+function projectBounds() {
+  let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+  for (const c of FIT_CORNERS) {
+    projected.copy(c).project(camera);
+    minX = Math.min(minX, projected.x);
+    maxX = Math.max(maxX, projected.x);
+    minY = Math.min(minY, projected.y);
+    maxY = Math.max(maxY, projected.y);
+  }
+  return { cx: (minX + maxX) * 0.5, cy: (minY + maxY) * 0.5 };
+}
+
+function fitCameraToModel(azDeg, elDeg, margin = 0.86) {
+  // 横画幅用偏侧的可读性机位；竖画幅抬高俯角，让方形底座在窄屏里也撑满
+  const aspect = window.innerWidth / Math.max(1, window.innerHeight);
+  const portrait = aspect < 1.02;
+  const azDegFinal = azDeg ?? (portrait ? 14 : 52);
+  const elDegFinal = elDeg ?? (portrait ? 36 : 21);
+  const az = (azDegFinal * Math.PI) / 180;
+  const el = (elDegFinal * Math.PI) / 180;
+  framingDir.set(
+    Math.cos(el) * Math.cos(az),
+    Math.sin(el),
+    Math.cos(el) * Math.sin(az)
+  ).normalize();
+
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  framingTarget.copy(CAMERA_TARGET);
+
+  let dist = fitDistance(margin);
+  // 内容中心略微下移：上方多留一点天空，下方只留薄薄一条边
+  const biasY = -0.055;
+  for (let iter = 0; iter < 5; iter++) {
+    const bounds = projectBounds();
+    if (Math.abs(bounds.cx) < 0.004 && Math.abs(bounds.cy - biasY) < 0.004) break;
+    const worldH = 2 * dist * Math.tan((camera.fov * Math.PI) / 360);
+    const worldW = worldH * camera.aspect;
+    framingRight.setFromMatrixColumn(camera.matrixWorld, 0);
+    framingUp.setFromMatrixColumn(camera.matrixWorld, 1);
+    framingTarget
+      .addScaledVector(framingRight, bounds.cx * worldW * 0.5)
+      .addScaledVector(framingUp, (bounds.cy - biasY) * worldH * 0.5);
+    dist = fitDistance(margin);
+  }
+
+  camera.position.copy(framingTarget).addScaledVector(framingDir, dist);
+  camera.lookAt(framingTarget);
+  controls.target.copy(framingTarget);
+  controls.minDistance = Math.max(3.2, dist * 0.16);
+  controls.maxDistance = dist * 2.4;
+  controls.update();
+}
+fitCameraToModel();
+controls.addEventListener('start', () => { userMovedCamera = true; });
+
+const root = new THREE.Group();
+scene.add(root);
+
+// 柔和的三段式卡通阶调
+function makeToonGradient() {
+  const data = new Uint8Array([
+    96, 96, 96, 255,
+    176, 176, 176, 255,
+    255, 255, 255, 255,
+  ]);
+  const tex = new THREE.DataTexture(data, 3, 1, THREE.RGBAFormat);
+  tex.minFilter = THREE.NearestFilter;
+  tex.magFilter = THREE.NearestFilter;
+  tex.generateMipmaps = false;
+  tex.needsUpdate = true;
+  return tex;
+}
+const toonGradient = makeToonGradient();
+
+function toonMaterial(color, extra = {}) {
+  return new THREE.MeshToonMaterial({
+    color,
+    gradientMap: toonGradient,
+    ...extra,
+  });
+}
+
+// 背面外扩描边。粗线颜色不纯黑，带一点靛蓝，符合日式赛璐璐。
+const outlineMaterialCache = new Map();
+function getOutlineMaterial(thickness, color) {
+  const key = `${thickness}_${color}`;
+  if (outlineMaterialCache.has(key)) return outlineMaterialCache.get(key);
+  const mat = new THREE.ShaderMaterial({
+    uniforms: {
+      uColor: { value: new THREE.Color(color) },
+      uThickness: { value: thickness },
+    },
+    vertexShader: `
+      uniform float uThickness;
+      void main() {
+        vec3 p = position + normal * uThickness;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
+      }
+    `,
+    fragmentShader: `
+      uniform vec3 uColor;
+      void main() {
+        gl_FragColor = vec4(uColor, 1.0);
+        #include <colorspace_fragment>
+      }
+    `,
+    side: THREE.BackSide,
+  });
+  outlineMaterialCache.set(key, mat);
+  return mat;
+}
+
+const outlinedMeshes = [];
+function addOutline(mesh, thickness = 0.014, color = PALETTE.ink) {
+  const outline = new THREE.Mesh(mesh.geometry, getOutlineMaterial(thickness, color));
+  outline.castShadow = false;
+  outline.receiveShadow = false;
+  outline.matrixAutoUpdate = false;
+  mesh.add(outline);
+  outlinedMeshes.push(outline);
+  return outline;
+}
+
+function makeToonMesh(geometry, material, options = {}) {
+  const mesh = new THREE.Mesh(geometry, material);
+  mesh.castShadow = options.castShadow ?? true;
+  mesh.receiveShadow = options.receiveShadow ?? true;
+  if (options.outline) {
+    addOutline(mesh, options.outlineThickness ?? 0.012, options.outlineColor ?? PALETTE.ink);
+  }
+  return mesh;
+}
+
+/* ------------------------------ 天空 ------------------------------ */
+const skyUniforms = {
+  uTop: { value: new THREE.Color(PALETTE.skyTop) },
+  uHorizon: { value: new THREE.Color(PALETTE.skyHorizon) },
+  uSunDir: { value: new THREE.Vector3(-0.80, -0.11, -0.59).normalize() },
+  uSunColor: { value: new THREE.Color(PALETTE.sun) },
+};
+const sky = new THREE.Mesh(
+  new THREE.SphereGeometry(130, 36, 22),
+  new THREE.ShaderMaterial({
+    uniforms: skyUniforms,
+    vertexShader: `
+      varying vec3 vDir;
+      void main() {
+        vDir = normalize(position);
+        vec4 wp = modelMatrix * vec4(position, 1.0);
+        gl_Position = projectionMatrix * viewMatrix * wp;
+      }
+    `,
+    fragmentShader: `
+      uniform vec3 uTop;
+      uniform vec3 uHorizon;
+      uniform vec3 uSunDir;
+      uniform vec3 uSunColor;
+      varying vec3 vDir;
+      void main() {
+        vec3 dir = normalize(vDir);
+        // 微缩模型常用高机位俯视，真实地平线会落在画面之外。
+        // 这里把天空渐变整体抬起，让俯视时仍有通透的蓝。
+        float h = clamp(dir.y * 0.64 + 0.585, 0.0, 1.0);
+        float grad = pow(smoothstep(0.02, 0.94, h), 0.70);
+        vec3 col = mix(uHorizon, uTop, grad);
+        // 靠近画面下方留一层极淡的暖白，避免底座边缘与天空硬切
+        col = mix(col, vec3(1.0, 0.988, 0.95), smoothstep(0.22, 0.0, h) * 0.18);
+        float sd = max(dot(dir, normalize(uSunDir)), 0.0);
+        float disc = smoothstep(0.99935, 0.99975, sd);
+        col += uSunColor * (disc * 0.30 + pow(sd, 120.0) * 0.22 + pow(sd, 16.0) * 0.11 + pow(sd, 4.0) * 0.05);
+        gl_FragColor = vec4(col, 1.0);
+        #include <colorspace_fragment>
+      }
+    `,
+    side: THREE.BackSide,
+    depthWrite: false,
+    depthTest: false,
+  })
+);
+sky.name = 'sky';
+sky.renderOrder = -100;
+scene.add(sky);
+
+/* ------------------------------ 灯光 ------------------------------ */
+const hemi = new THREE.HemisphereLight(0xcdeaff, 0x93b276, 0.98);
+scene.add(hemi);
+scene.add(new THREE.AmbientLight(0xffffff, 0.13));
+
+const sunLight = new THREE.DirectionalLight(0xfff1d2, 2.02);
+sunLight.position.set(11.5, 18, 9.5);
+sunLight.castShadow = true;
+sunLight.shadow.mapSize.set(2048, 2048);
+sunLight.shadow.camera.left = -12.5;
+sunLight.shadow.camera.right = 12.5;
+sunLight.shadow.camera.top = 13;
+sunLight.shadow.camera.bottom = -12;
+sunLight.shadow.camera.near = 0.5;
+sunLight.shadow.camera.far = 48;
+sunLight.shadow.bias = -0.0007;
+sunLight.shadow.normalBias = 0.035;
+sunLight.shadow.radius = 3;
+sunLight.target.position.set(0, 0, -1);
+scene.add(sunLight);
+scene.add(sunLight.target);
+
+const fillLight = new THREE.DirectionalLight(0xb9d9ff, 0.38);
+fillLight.position.set(-9, 7, -8);
+scene.add(fillLight);
+
+/* --------------------------- 02 地形与底座 --------------------------- */
+const treeLayout = [
+  { x: -7.02, z: 7.42, s: 0.74, seed: 31, detail: 3 },
+  { x: 7.06, z: 7.48, s: 0.72, seed: 47, detail: 3 },
+  { x: -4.32, z: 4.08, s: 0.52, seed: 63, detail: 2 },
+  { x: 4.28, z: 4.22, s: 0.56, seed: 77, detail: 2 },
+  { x: -7.90, z: 1.90, s: 0.54, seed: 91, detail: 2 },
+  { x: 7.95, z: 3.60, s: 0.52, seed: 103, detail: 2 },
+  { x: -7.40, z: -2.60, s: 0.60, seed: 119, detail: 2 },
+  { x: 6.60, z: -3.10, s: 0.58, seed: 131, detail: 2 },
+  { x: -8.10, z: 4.60, s: 0.44, seed: 151, detail: 1 },
+  { x: 8.10, z: 5.60, s: 0.42, seed: 163, detail: 1 },
+];
+
+function lakeWobble(theta) {
+  return 1
+    + 0.055 * Math.sin(theta * 3 + 0.60)
+    + 0.030 * Math.sin(theta * 5 - 1.10)
+    + 0.017 * Math.sin(theta * 9 + 2.00);
+}
+
+function lakePoint(theta, scale = 1) {
+  const w = lakeWobble(theta) * scale;
+  return {
+    x: LAKE.cx + Math.cos(theta) * LAKE.rx * w,
+    z: LAKE.cz + Math.sin(theta) * LAKE.rz * w,
+  };
+}
+
+function lakeNormalizedRadius(x, z) {
+  const dx = (x - LAKE.cx) / LAKE.rx;
+  const dz = (z - LAKE.cz) / LAKE.rz;
+  const r = Math.hypot(dx, dz);
+  const theta = Math.atan2(dz, dx);
+  return r / lakeWobble(theta);
+}
+
+function insideLake(x, z, pad = 0) {
+  return lakeNormalizedRadius(x, z) < 1 + pad;
+}
+
+function terrainHeightAt(x, z) {
+  let h = 0;
+  h += (fbm(x * 0.23 + 8.1, z * 0.23 + 3.7, 3) - 0.5) * 0.17;
+  h += (fbm(x * 0.71 - 2.3, z * 0.71 + 9.4, 2) - 0.5) * 0.045;
+  h += Math.sin(x * 0.55 + z * 0.32) * 0.012;
+
+  // 后侧抬起成一道低矮的草坡，把富士山脚托住并制造前景/后景层次
+  const back = smoothstep(-0.5, -6.2, z);
+  const sides = smoothstep(2.0, 6.8, Math.abs(x));
+  h += 0.42 * back * back * (0.28 + sides * 0.72);
+  // 左右草坡略高，中央仍为湖与公路留出平地
+  const sideRise = smoothstep(4.0, 8.2, Math.abs(x)) * smoothstep(-2.5, 1.5, z);
+  h += 0.18 * sideRise;
+
+  // 湖盆
+  const nrad = lakeNormalizedRadius(x, z);
+  if (nrad < 1.0) {
+    const depth = smoothstep(0.0, 0.30, 1.0 - nrad);
+    h -= 0.52 * depth;
+  } else if (nrad < 1.13) {
+    h += 0.035 * smoothstep(1.13, 1.0, nrad);
+  }
+
+  // 富士山脚的地基，使山体与草地无缝衔接
+  const mdx = (x - FUJI.cx) / FUJI.rx;
+  const mdz = (z - FUJI.cz) / FUJI.rz;
+  const md = Math.hypot(mdx, mdz);
+  if (md < 1.25) {
+    h += 0.20 * (1 - smoothstep(0.72, 1.25, md));
+  }
+
+  // 底座边缘必须是干净的水平切面
+  const edge = Math.min(WORLD.half - Math.abs(x), WORLD.half - Math.abs(z));
+  h *= smoothstep(0.0, 0.72, edge);
+  return h;
+}
+
+function makeSoilTexture() {
+  return canvasTexture(512, (ctx, size) => {
+    const rng = mulberry32(1977);
+    const bands = [
+      { y: 0.000, color: [92, 76, 55] },
+      { y: 0.075, color: [121, 88, 60] },
+      { y: 0.205, color: [164, 120, 78] },
+      { y: 0.35, color: [187, 145, 93] },
+      { y: 0.48, color: [142, 122, 94] },
+      { y: 0.60, color: [177, 159, 121] },
+      { y: 0.72, color: [113, 107, 92] },
+      { y: 0.84, color: [92, 84, 72] },
+      { y: 0.93, color: [62, 60, 54] },
+    ];
+    const img = ctx.createImageData(size, size);
+    for (let y = 0; y < size; y++) {
+      const v = y / size;
+      let lower = bands[0], upper = bands[bands.length - 1];
+      for (let i = 0; i < bands.length - 1; i++) {
+        if (v >= bands[i].y && v <= bands[i + 1].y) {
+          lower = bands[i];
+          upper = bands[i + 1];
+          break;
+        }
+      }
+      const local = clamp((v - lower.y) / Math.max(0.001, upper.y - lower.y), 0, 1);
+      const wave = (noise2(v * 38, 2.2) - 0.5) * 0.10;
+      for (let x = 0; x < size; x++) {
+        const n = (noise2(x * 0.045 + 3.1, y * 0.055 + 8.4) - 0.5) * 22;
+        const fine = (rng() - 0.5) * 11;
+        const t = clamp(local + wave + (n + fine) / 180, 0, 1);
+        const idx = (y * size + x) * 4;
+        img.data[idx] = lerp(lower.color[0], upper.color[0], t) + n * 0.2;
+        img.data[idx + 1] = lerp(lower.color[1], upper.color[1], t) + n * 0.2;
+        img.data[idx + 2] = lerp(lower.color[2], upper.color[2], t) + n * 0.2;
+        img.data[idx + 3] = 255;
+      }
+    }
+    ctx.putImageData(img, 0, 0);
+
+    // 切面上的小石子与纵向细裂纹
+    for (let i = 0; i < 170; i++) {
+      const x = rng() * size;
+      const y = (0.24 + rng() * 0.67) * size;
+      const rx = 1.5 + rng() * 5.5;
+      const ry = 0.7 + rng() * 2.8;
+      ctx.fillStyle = `rgba(${200 + rng() * 28}, ${186 + rng() * 26}, ${152 + rng() * 24}, ${0.18 + rng() * 0.3})`;
+      ctx.beginPath();
+      ctx.ellipse(x, y, rx, ry, rng() * 0.8 - 0.4, 0, TAU);
+      ctx.fill();
+    }
+    for (let i = 0; i < 16; i++) {
+      const x = rng() * size;
+      ctx.strokeStyle = `rgba(48, 39, 31, ${0.08 + rng() * 0.12})`;
+      ctx.lineWidth = 0.6 + rng() * 1.6;
+      ctx.beginPath();
+      ctx.moveTo(x, size * (0.12 + rng() * 0.35));
+      ctx.bezierCurveTo(x + rng() * 20 - 10, size * 0.4, x + rng() * 18 - 9, size * 0.62, x + rng() * 26 - 13, size * 0.94);
+      ctx.stroke();
+    }
+    // 干净的层理：横向细缝，让切面像一块被整齐切下的地景
+    const seams = [0.075, 0.205, 0.35, 0.48, 0.60, 0.72, 0.84, 0.93];
+    for (let i = 0; i < seams.length; i++) {
+      const baseY = seams[i] * size;
+      for (let pass = 0; pass < 2; pass++) {
+        ctx.strokeStyle = pass === 0 ? 'rgba(52, 42, 32, 0.22)' : 'rgba(255, 239, 209, 0.10)';
+        ctx.lineWidth = pass === 0 ? 1.8 : 0.8;
+        ctx.beginPath();
+        for (let x = -4; x <= size + 4; x += 8) {
+          const y = baseY + Math.sin(x * 0.045 + i * 1.7) * 2.2 + (pass === 0 ? 1.0 : -1.0);
+          if (x === -4) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+      }
+    }
+    // 顶部腐殖土与草的暗边
+    const shade = ctx.createLinearGradient(0, 0, 0, size * 0.07);
+    shade.addColorStop(0, 'rgba(74, 58, 40, 0.34)');
+    shade.addColorStop(1, 'rgba(74, 58, 40, 0)');
+    ctx.fillStyle = shade;
+    ctx.fillRect(0, 0, size, size * 0.07);
+    // 少数贴边的根须，给切面一点生气
+    for (let i = 0; i < 9; i++) {
+      const x = rng() * size;
+      ctx.strokeStyle = `rgba(61, 43, 30, ${0.16 + rng() * 0.15})`;
+      ctx.lineWidth = 0.8 + rng() * 1.4;
+      ctx.beginPath();
+      ctx.moveTo(x, size * 0.015);
+      ctx.bezierCurveTo(x + 14, size * 0.07, x - 12, size * 0.12, x + (rng() - 0.5) * 40, size * (0.15 + rng() * 0.1));
+      ctx.stroke();
+    }
+  }, { wrapS: THREE.RepeatWrapping, wrapT: THREE.ClampToEdgeWrapping });
+}
+
+function buildBase() {
+  const group = new THREE.Group();
+  const soilTexture = makeSoilTexture();
+  soilTexture.repeat.set(1.0, 1.0);
+  soilTexture.colorSpace = THREE.SRGBColorSpace;
+  const soilMat = new THREE.MeshBasicMaterial({
+    map: soilTexture,
+    color: 0xf7efe2,
+  });
+
+  // 底座主体顶面沉到湖盆以下，避免把湖面盖住；
+  // 四周再用一圈土壤裙边把草皮边缘接到主体上，侧面看仍是一整块切面。
+  const BASE_TOP = -0.60;
+  const BASE_BOTTOM = -1.80;
+  const baseHeight = BASE_TOP - BASE_BOTTOM;
+  const base = new THREE.Mesh(
+    new RoundedBoxGeometry(WORLD.size - 0.10, baseHeight, WORLD.size - 0.10, 4, 0.055),
+    soilMat
+  );
+  base.name = 'base';
+  base.position.y = (BASE_TOP + BASE_BOTTOM) * 0.5;
+  base.receiveShadow = true;
+  base.castShadow = true;
+  // 土层贴图在总高 1.8 内连续：主体只取下半段，裙边取上半段
+  const vTop = Math.abs(BASE_TOP) / 1.8;
+  const uvAttr = base.geometry.attributes.uv;
+  for (let i = 0; i < uvAttr.count; i++) {
+    uvAttr.setY(i, vTop + uvAttr.getY(i) * (1 - vTop));
+  }
+  uvAttr.needsUpdate = true;
+  group.add(base);
+
+  // 土壤裙边：从草面下缘一直包到主体顶面
+  const skirtSegments = 4;
+  const skirtGeos = [];
+  const half = WORLD.half - 0.02;
+  const extend = 0.06;
+  for (let i = 0; i < skirtSegments; i++) {
+    const g = new THREE.PlaneGeometry(WORLD.size + extend * 2, Math.abs(BASE_TOP) + 0.01, 1, 1);
+    const uv = g.attributes.uv;
+    for (let k = 0; k < uv.count; k++) {
+      // PlaneGeometry 的 v 从上到下是 1 → 0
+      uv.setY(k, uv.getY(k) * vTop + 0.004);
+    }
+    uv.needsUpdate = true;
+    if (i === 0) { g.translate(0, (0.01 + BASE_TOP) * 0.5, half); }
+    if (i === 1) { g.rotateY(Math.PI); g.translate(0, (0.01 + BASE_TOP) * 0.5, -half); }
+    if (i === 2) { g.rotateY(-Math.PI / 2); g.translate(half, (0.01 + BASE_TOP) * 0.5, 0); }
+    if (i === 3) { g.rotateY(Math.PI / 2); g.translate(-half, (0.01 + BASE_TOP) * 0.5, 0); }
+    skirtGeos.push(g);
+  }
+  const skirt = new THREE.Mesh(mergeSafe(skirtGeos, false), soilMat);
+  skirt.name = 'base-skirt';
+  skirt.receiveShadow = true;
+  skirt.castShadow = false;
+  group.add(skirt);
+
+
+
+  // 底部的深色收边
+  const bottom = new THREE.Mesh(
+    new RoundedBoxGeometry(WORLD.size + 0.16, 0.10, WORLD.size + 0.16, 3, 0.028),
+    toonMaterial(0x4b4a45)
+  );
+  bottom.position.y = -1.795;
+  bottom.receiveShadow = true;
+  group.add(bottom);
+
+  root.add(group);
+}
+
+function buildTerrain() {
+  const segments = 176;
+  const geo = new THREE.PlaneGeometry(WORLD.size, WORLD.size, segments, segments);
+  geo.rotateX(-Math.PI / 2);
+  const pos = geo.attributes.position;
+  const colors = new Float32Array(pos.count * 3);
+  const cGrassA = new THREE.Color(PALETTE.grassLight);
+  const cGrassB = new THREE.Color(PALETTE.grassMid);
+  const cGrassC = new THREE.Color(PALETTE.grassDark);
+  const cMoss = new THREE.Color(PALETTE.moss);
+  const cSand = new THREE.Color(PALETTE.sand);
+  const cBed = new THREE.Color(0x4e7f72);
+  const cBedDeep = new THREE.Color(0x386b69);
+  const tmp = new THREE.Color();
+
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i);
+    const z = pos.getZ(i);
+    const y = terrainHeightAt(x, z);
+    pos.setY(i, y);
+
+    const nrad = lakeNormalizedRadius(x, z);
+    const patch = fbm(x * 0.42 + 1.7, z * 0.42 - 2.4, 3);
+    if (nrad < 1.0) {
+      const deep = smoothstep(0.38, 0.96, 1 - nrad);
+      tmp.copy(cBed).lerp(cBedDeep, deep);
+      tmp.offsetHSL(0, 0, (fbm(x * 1.4, z * 1.4, 2) - 0.5) * 0.035);
+    } else if (nrad < 1.075) {
+      tmp.copy(cSand).lerp(cBed, smoothstep(1.075, 0.99, nrad) * 0.24);
+      tmp.offsetHSL(0, 0, (fbm(x * 2.2, z * 2.2, 2) - 0.5) * 0.045);
+    } else {
+      if (patch < 0.40) tmp.copy(cGrassC);
+      else if (patch < 0.62) tmp.copy(cGrassB);
+      else tmp.copy(cGrassA);
+      // 山顶方向与树根附近更沉一点
+      const backness = smoothstep(-2.4, -7.0, z);
+      tmp.lerp(cMoss, backness * 0.20 + Math.max(0, 0.55 - patch) * 0.10);
+      for (const t of treeLayout) {
+        const dd = Math.hypot(x - t.x, z - t.z);
+        if (dd < 0.52 * t.s + 0.18) {
+          tmp.lerp(cMoss, smoothstep(0.52 * t.s + 0.18, 0.08, dd) * 0.36);
+        }
+      }
+      const shade = (fbm(x * 1.5 + 4, z * 1.5 - 1, 2) - 0.5) * 0.035;
+      tmp.offsetHSL(0, 0, shade);
+    }
+    colors[i * 3] = tmp.r;
+    colors[i * 3 + 1] = tmp.g;
+    colors[i * 3 + 2] = tmp.b;
+  }
+  geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+  geo.computeVertexNormals();
+
+  const grassDetail = canvasTexture(256, (ctx, size) => {
+    const rng = mulberry32(606);
+    ctx.fillStyle = '#f6fbf0';
+    ctx.fillRect(0, 0, size, size);
+    for (let i = 0; i < 2600; i++) {
+      const x = rng() * size;
+      const y = rng() * size;
+      const l = 0.25 + rng() * 0.7;
+      const a = -Math.PI / 2 + (rng() - 0.5) * 0.8;
+      ctx.strokeStyle = rng() > 0.5 ? `rgba(96,142,70,${0.06 + rng() * 0.10})` : `rgba(230,245,200,${0.05 + rng() * 0.10})`;
+      ctx.lineWidth = 0.7 + rng() * 0.8;
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      ctx.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l);
+      ctx.stroke();
+    }
+    for (let i = 0; i < 36; i++) {
+      const x = rng() * size;
+      const y = rng() * size;
+      ctx.fillStyle = rng() > 0.4 ? 'rgba(255,252,226,0.55)' : 'rgba(255,205,224,0.45)';
+      ctx.beginPath();
+      ctx.arc(x, y, 0.6 + rng() * 1.0, 0, TAU);
+      ctx.fill();
+    }
+  });
+  grassDetail.repeat.set(30, 30);
+  const mat = toonMaterial(0xffffff, { vertexColors: true, map: grassDetail });
+  const terrain = new THREE.Mesh(geo, mat);
+  terrain.receiveShadow = true;
+  terrain.castShadow = false;
+  terrain.name = 'terrain';
+  root.add(terrain);
+}
+
+buildBase();
+buildTerrain();
+
+/* ------------------------------ 03 富士山 ------------------------------ */
+function buildFuji() {
+  const group = new THREE.Group();
+  group.position.set(FUJI.cx, 0, FUJI.cz);
+
+  const N = 224;
+  const RINGS = 78;
+  const positions = [];
+  const uvs = [];
+  const indices = [];
+
+  const profile = (t) => {
+    const tt = clamp(t, 0, 1);
+    // 山顶平缓的小火山口 + 向下逐渐展开的凹形山腹
+    let p = 0.972 * Math.pow(1 - Math.pow(tt, 1.55), 1.52);
+    if (tt < 0.046) {
+      const q = tt / 0.046;
+      p = 0.934 + 0.038 * Math.pow(q, 1.8);
+    }
+    return p;
+  };
+
+  for (let j = 0; j <= RINGS; j++) {
+    const t = j / RINGS;
+    for (let i = 0; i < N; i++) {
+      const theta = (i / N) * TAU;
+      const low = 1
+        + 0.033 * Math.sin(theta * 5 + 1.1)
+        + 0.018 * Math.sin(theta * 9 - 0.4)
+        + 0.009 * Math.sin(theta * 17 + 2.2);
+      const ridge = Math.pow(0.5 + 0.5 * Math.cos(theta * 11 + 0.46 * Math.sin(theta * 3 + 1.2)), 2.25);
+      const ridge2 = Math.pow(0.5 + 0.5 * Math.cos(theta * 23 - 1.1), 3.0);
+      const wobble = low + (ridge - 0.62) * 0.036 + (ridge2 - 0.50) * 0.017;
+      const radial = t * wobble;
+      const x = Math.cos(theta) * FUJI.rx * radial;
+      const z = Math.sin(theta) * FUJI.rz * radial;
+
+      const rim = (ridge - 0.55) * 0.095 + (ridge2 - 0.5) * 0.032;
+      const gully = Math.pow(Math.max(0.0, Math.sin(theta * 17 + 0.9 * Math.sin(theta * 7 + 0.4))), 8.0);
+      const lumps = fbm(Math.cos(theta) * t * 2.5 + 3.1, Math.sin(theta) * t * 2.5 - 1.7, 3) - 0.5;
+      let y = FUJI.baseY + FUJI.height * (
+        profile(t)
+        + rim * t * (1 - t) * 3.2
+        + lumps * 0.020 * smoothstep(0.04, 0.92, t)
+      );
+      y -= FUJI.height * 0.044 * gully * smoothstep(0.05, 0.23, t) * (1 - smoothstep(0.82, 1, t));
+      // 山脚向外摊开，没入草坡
+      if (t > 0.90) y -= (t - 0.90) * 0.30;
+
+      positions.push(x, y, z);
+      uvs.push(i / N, t);
+    }
+  }
+  for (let j = 0; j < RINGS; j++) {
+    for (let i = 0; i < N; i++) {
+      const i2 = (i + 1) % N;
+      const a = j * N + i;
+      const b = j * N + i2;
+      const c = (j + 1) * N + i;
+      const d = (j + 1) * N + i2;
+      indices.push(a, b, c);
+      indices.push(b, d, c);
+    }
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+  geo.setIndex(indices);
+  geo.computeVertexNormals();
+
+  const uniforms = {
+    uBaseY: { value: FUJI.baseY },
+    uHeight: { value: FUJI.height },
+    uRockDeep: { value: new THREE.Color(0x2b4269) },
+    uRockMid: { value: new THREE.Color(0x4a6389) },
+    uRockLight: { value: new THREE.Color(0x8498b7) },
+    uSnow: { value: new THREE.Color(0xffffff) },
+    uSnowShade: { value: new THREE.Color(0xa5c0e2) },
+    uSunDir: { value: new THREE.Vector3(0.48, 0.78, 0.40).normalize() },
+  };
+
+  const material = new THREE.ShaderMaterial({
+    uniforms,
+    vertexShader: `
+      varying vec3 vNormalW;
+      varying vec3 vWorldPos;
+      varying vec3 vViewPos;
+      varying float vElev;
+      varying float vAng;
+      void main() {
+        vec4 wp = modelMatrix * vec4(position, 1.0);
+        vWorldPos = wp.xyz;
+        vNormalW = normalize(mat3(modelMatrix) * normal);
+        vViewPos = cameraPosition - wp.xyz;
+        vElev = (position.y - ${FUJI.baseY.toFixed(3)}) / ${FUJI.height.toFixed(3)};
+        vAng = atan(position.z, position.x);
+        gl_Position = projectionMatrix * viewMatrix * wp;
+      }
+    `,
+    fragmentShader: `
+      uniform vec3 uRockDeep;
+      uniform vec3 uRockMid;
+      uniform vec3 uRockLight;
+      uniform vec3 uSnow;
+      uniform vec3 uSnowShade;
+      uniform vec3 uSunDir;
+      varying vec3 vNormalW;
+      varying vec3 vWorldPos;
+      varying vec3 vViewPos;
+      varying float vElev;
+      varying float vAng;
+
+      float hash21(vec2 p) {
+        p = fract(p * vec2(123.34, 456.21));
+        p += dot(p, p + 45.32);
+        return fract(p.x * p.y);
+      }
+      float vnoise(vec2 p) {
+        vec2 i = floor(p);
+        vec2 f = fract(p);
+        f = f * f * (3.0 - 2.0 * f);
+        float a = hash21(i);
+        float b = hash21(i + vec2(1.0, 0.0));
+        float c = hash21(i + vec2(0.0, 1.0));
+        float d = hash21(i + vec2(1.0, 1.0));
+        return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+      }
+
+      void main() {
+        vec3 N = normalize(vNormalW);
+        vec3 V = normalize(vViewPos);
+        vec3 L = normalize(uSunDir);
+        float ndl = dot(N, L);
+        float lit = smoothstep(-0.12, 0.48, ndl);
+        float bright = smoothstep(0.42, 0.88, ndl);
+        float slope = clamp(N.y, 0.0, 1.0);
+
+        // 围绕锥体的横向明暗：让圆柱状的山体真正有体积
+        vec3 Lh = normalize(vec3(L.x, 0.0, L.z));
+        vec3 Nh = normalize(vec3(N.x, 0.0, N.z) + vec3(0.0001));
+        float side = dot(Nh, Lh) * 0.5 + 0.5;
+        float sideBand = smoothstep(0.12, 0.42, side) * 0.6 + smoothstep(0.52, 0.92, side) * 0.4;
+
+        // 山体基色：低处深靛，中段灰蓝，接近雪线处变浅
+        vec3 rock = mix(uRockDeep, uRockMid, smoothstep(0.02, 0.44, vElev));
+        rock = mix(rock, uRockLight, smoothstep(0.42, 0.95, vElev) * 0.58);
+        rock = mix(rock, vec3(0.095, 0.135, 0.215), (1.0 - lit) * 0.38 + (1.0 - slope) * 0.12);
+        rock *= 0.58 + 0.55 * sideBand;
+        rock *= 0.88 + 0.15 * step(0.02, ndl) + 0.10 * step(0.56, ndl);
+
+        // 山脊的受光面与背光面
+        float ridgePhase = vAng * 17.0 + 0.9 * sin(vAng * 7.0 + 0.4);
+        float ridgeLight = sin(ridgePhase);
+        float ridgeShade = smoothstep(-0.7, 0.9, ridgeLight);
+        rock *= 1.0 + (ridgeShade - 0.45) * 0.34;
+        float facetA = floor((vAng + 3.14159265) / (6.2831853 / 27.0));
+        float facetB = floor((vAng + 3.14159265) / (6.2831853 / 11.0));
+        float facetSeedA = hash21(vec2(facetA, 4.2));
+        float facetSeedB = hash21(vec2(facetB, 8.7));
+        rock *= 0.90 + facetSeedA * 0.13 + facetSeedB * 0.07;
+
+        // 放射状沟壑、岩石碎斑与冷色山脊
+        float groove = pow(0.5 + 0.5 * sin(vAng * 8.0 + 0.8 * sin(vAng * 4.0 + 1.4) + vElev * 2.0), 2.5);
+        float groove2 = pow(0.65 + 0.35 * sin(vAng * 23.0 + 1.3 + 1.4 * sin(vAng * 9.0)), 7.0);
+        float fleck = smoothstep(0.78, 0.96, 0.5 + 0.5 * sin(vAng * 57.0 - vElev * 29.0 + 2.0 * sin(vAng * 13.0)));
+        float broad = 0.5 + 0.5 * sin(vAng * 11.0 + vElev * 5.0);
+        rock *= 0.94 + 0.05 * broad;
+        float rockNoise = vnoise(vec2(vAng * 19.0, vElev * 16.0));
+        float majorGully = pow(0.5 + 0.5 * sin(vAng * 11.0 + 0.7 + 0.55 * sin(vAng * 4.0)), 3.0);
+        rock = mix(rock, vec3(0.085, 0.125, 0.205), majorGully * 0.34 * (0.35 + 0.65 * (1.0 - bright)));
+        rock = mix(rock, vec3(0.095, 0.138, 0.220), groove * 0.24 * (0.35 + 0.65 * (1.0 - bright)));
+        rock = mix(rock, uRockDeep * 0.82, groove2 * 0.12 * (1.0 - bright * 0.6));
+        rock = mix(rock, uRockLight * 0.80, (rockNoise - 0.5) * 0.08);
+        rock += vec3(0.028, 0.036, 0.044) * fleck * smoothstep(0.10, 0.76, vElev);
+
+        // 不规则雪线：低频起伏 + 尖向下的雪舌 + 由噪声打碎的锯齿
+        float line = 0.642
+          + 0.034 * sin(vAng * 6.0 + 0.9)
+          + 0.022 * sin(vAng * 13.0 - 0.7)
+          + 0.011 * sin(vAng * 31.0 + 2.1)
+          + 0.007 * sin(vAng * 47.0 + sin(vAng * 11.0) * 2.4);
+        line -= 0.135 * pow(max(0.0, sin(vAng * 7.0 + 1.1)), 9.0);
+        line -= 0.075 * pow(max(0.0, sin(vAng * 9.0 + 0.45)), 14.0);
+        line -= 0.032 * pow(max(0.0, sin(vAng * 23.0 - 1.2)), 30.0);
+        float snowNoise = vnoise(vec2(vAng * 34.0, 2.7));
+        float snowNoise2 = vnoise(vec2(vAng * 91.0, 6.1));
+        line += (snowNoise - 0.5) * 0.045 + (snowNoise2 - 0.5) * 0.012;
+        float aa = fwidth(vElev) * 1.4 + 0.0018;
+        float edgeNoise = (vnoise(vec2(vAng * 74.0, vElev * 31.0)) - 0.5) * 0.022;
+        float snowMask = smoothstep(line - aa, line + aa, vElev + edgeNoise);
+        float snowBright = smoothstep(-0.02, 0.82, ndl);
+        vec3 snow = mix(uSnowShade, uSnow, 0.20 + 0.80 * snowBright);
+        snow = mix(snow, uSnowShade, (1.0 - sideBand) * 0.36);
+        float snowGully = pow(0.5 + 0.5 * sin(vAng * 29.0 + 1.2 + 0.6 * sin(vAng * 7.0)), 7.0);
+        float snowPatch = vnoise(vec2(vAng * 13.0, vElev * 23.0));
+        float snowRidge = sin(vAng * 25.0 + vElev * 22.0 + 1.1);
+        float snowRidgeShade = smoothstep(-0.5, 0.9, snowRidge);
+        snow = mix(snow, uSnowShade * 0.90, snowGully * 0.28 + (1.0 - slope) * 0.16 + (snowPatch - 0.5) * 0.16);
+        snow = mix(snow, uSnowShade * 0.86, (1.0 - snowRidgeShade) * 0.22);
+        snow *= 0.93 + facetSeedA * 0.09 + facetSeedB * 0.035;
+        snow = mix(snow, vec3(1.0), bright * 0.28);
+
+        // 雪线附近露出少量深色岩脊，让过渡不是一条均匀的边
+        float exposed = smoothstep(0.86, 0.98, 0.5 + 0.5 * sin(vAng * 41.0 + 1.7) * sin(vAng * 17.0 - 0.6));
+        exposed *= smoothstep(line, line + 0.08, vElev) * (1.0 - smoothstep(line + 0.16, line + 0.28, vElev));
+        float fingers = pow(0.5 + 0.5 * sin(vAng * 19.0 + 0.8 + 0.45 * sin(vAng * 5.0)), 28.0);
+        float fingerMask = fingers * smoothstep(line - 0.18, line + 0.01, vElev) * (1.0 - smoothstep(line, line + 0.02, vElev));
+        snowMask = max(snowMask, fingerMask * 0.94);
+
+        // 雪线下方的融雪细流，增加山体的细节层次
+        float melt = pow(0.5 + 0.5 * sin(vAng * 43.0 + 2.1 + 0.8 * sin(vAng * 11.0)), 14.0);
+        float meltMask = melt * smoothstep(line - 0.16, line - 0.015, vElev) * (1.0 - smoothstep(line - 0.01, line + 0.005, vElev));
+        rock = mix(rock, uSnowShade * 0.92, meltMask * 0.42);
+
+        // 雪线下缘的冷色过渡
+        float edge = smoothstep(line - 0.028, line + 0.010, vElev) * (1.0 - snowMask);
+        rock = mix(rock, uSnowShade, edge * 0.24);
+
+        // 用视角-法线的掠射角做赛璐璐轮廓，避免几何外扩在凹脊上穿帮
+        float rim = 1.0 - max(dot(N, V), 0.0);
+        float outline = smoothstep(0.60, 0.97, rim);
+        vec3 col = mix(rock, snow, snowMask);
+        col = mix(col, rock, exposed * 0.52 * snowMask);
+        col += vec3(0.12, 0.18, 0.26) * pow(rim, 4.0) * (0.14 + 0.20 * (1.0 - snowMask));
+        col = mix(col, vec3(0.10, 0.14, 0.21), outline * 0.82);
+
+        // 山脚混入一点森林与空气的颜色
+        col = mix(col, col * vec3(0.90, 0.97, 0.91), smoothstep(0.13, 0.0, vElev) * 0.32);
+        col = mix(col, vec3(0.72, 0.83, 0.90), smoothstep(0.08, -0.02, vElev) * 0.12);
+
+        gl_FragColor = vec4(col, 1.0);
+        #include <colorspace_fragment>
+      }
+    `,
+    side: THREE.FrontSide,
+  });
+
+  const mountain = new THREE.Mesh(geo, material);
+  mountain.name = 'fuji';
+  mountain.castShadow = false;
+  mountain.receiveShadow = false;
+  group.add(mountain);
+
+  root.add(group);
+  return group;
+}
+buildFuji();
+
+/* ------------------------------ 04 湖面 ------------------------------ */
+const lakeGroup = new THREE.Group();
+root.add(lakeGroup);
+
+let reflectionTarget = null;
+const reflectionCamera = new THREE.PerspectiveCamera();
+const reflectionTextureMatrix = new THREE.Matrix4();
+const waterUniforms = {
+  uTime: { value: 0 },
+  uReflection: { value: null },
+  uTextureMatrix: { value: reflectionTextureMatrix },
+  uDeep: { value: new THREE.Color(0x2289a8) },
+  uShallow: { value: new THREE.Color(0x93eae2) },
+  uFoam: { value: new THREE.Color(0xeffffb) },
+  uReflectionStrength: { value: 0.92 },
+};
+
+function makeReflectionTarget() {
+  if (reflectionTarget) {
+    reflectionTarget.dispose();
+  }
+  const width = Math.min(720, Math.max(360, Math.round(window.innerWidth * 0.48)));
+  const height = Math.max(220, Math.round(width * (window.innerHeight / Math.max(1, window.innerWidth))));
+  reflectionTarget = new THREE.WebGLRenderTarget(width, height, {
+    type: THREE.HalfFloatType,
+    minFilter: THREE.LinearFilter,
+    magFilter: THREE.LinearFilter,
+    depthBuffer: true,
+    stencilBuffer: false,
+  });
+  reflectionTarget.texture.colorSpace = THREE.LinearSRGBColorSpace;
+  reflectionTarget.texture.wrapS = THREE.ClampToEdgeWrapping;
+  reflectionTarget.texture.wrapT = THREE.ClampToEdgeWrapping;
+  reflectionTarget.texture.generateMipmaps = false;
+  waterUniforms.uReflection.value = reflectionTarget.texture;
+}
+
+function buildWater() {
+  makeReflectionTarget();
+
+  const N = 192;
+  const RINGS = 32;
+  const positions = [];
+  const shores = [];
+  const indices = [];
+  for (let j = 0; j <= RINGS; j++) {
+    const t = j / RINGS;
+    for (let i = 0; i < N; i++) {
+      const theta = (i / N) * TAU;
+      const p = lakePoint(theta, t);
+      positions.push(p.x, 0, p.z);
+      shores.push(t);
+    }
+  }
+  for (let j = 0; j < RINGS; j++) {
+    for (let i = 0; i < N; i++) {
+      const i2 = (i + 1) % N;
+      const a = j * N + i;
+      const b = j * N + i2;
+      const c = (j + 1) * N + i;
+      const d = (j + 1) * N + i2;
+      indices.push(a, b, c);
+      indices.push(b, d, c);
+    }
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geo.setAttribute('aShore', new THREE.Float32BufferAttribute(shores, 1));
+  geo.setIndex(indices);
+
+  const mat = new THREE.ShaderMaterial({
+    uniforms: waterUniforms,
+    vertexShader: `
+      uniform mat4 uTextureMatrix;
+      attribute float aShore;
+      varying vec4 vReflectCoord;
+      varying vec3 vWorldPos;
+      varying float vShore;
+      void main() {
+        vec4 wp = modelMatrix * vec4(position, 1.0);
+        vWorldPos = wp.xyz;
+        vReflectCoord = uTextureMatrix * vec4(position, 1.0);
+        vShore = aShore;
+        gl_Position = projectionMatrix * viewMatrix * wp;
+      }
+    `,
+    fragmentShader: `
+      uniform float uTime;
+      uniform sampler2D uReflection;
+      uniform vec3 uDeep;
+      uniform vec3 uShallow;
+      uniform vec3 uFoam;
+      uniform float uReflectionStrength;
+      varying vec4 vReflectCoord;
+      varying vec3 vWorldPos;
+      varying float vShore;
+
+      void main() {
+        vec2 p = vWorldPos.xz;
+        float t = uTime;
+
+        // 三组不同速度的波，让高光与倒影一直轻轻变化
+        float w1 = sin(p.x * 2.65 + t * 0.86) * 0.52
+                 + sin(p.y * 3.18 - t * 0.64) * 0.34
+                 + sin((p.x + p.y) * 4.70 + t * 1.18) * 0.14;
+        float w2 = cos(p.x * 3.40 - t * 0.76) * 0.46
+                 + cos(p.y * 2.48 + t * 1.02) * 0.36
+                 + cos((p.x - p.y) * 5.30 - t * 1.34) * 0.18;
+        float fine = sin(p.x * 13.0 + p.y * 9.0 + t * 1.9) * 0.5 + 0.5;
+
+        vec3 N = normalize(vec3(-0.055 * w1, 1.0, -0.055 * w2));
+        vec3 V = normalize(cameraPosition - vWorldPos);
+        float ndv = clamp(dot(N, V), 0.0, 1.0);
+        float fresnel = pow(1.0 - ndv, 2.0);
+
+        vec2 uv = vReflectCoord.xy / max(0.0001, vReflectCoord.w);
+        vec2 ripple = vec2(w1 * 0.0058 + w2 * 0.0024, w2 * 0.0052 - w1 * 0.0019);
+        ripple *= 0.60 + 0.70 * (1.0 - vShore);
+
+        // 动画式倒影：沿视线方向纵向拉长，让远岸的山与樱花在水里拖出柔和的长影。
+        // 同时保留一点横向抖动，避免像镜面一样死板。
+        vec3 refl = vec3(0.0);
+        float reflWeight = 0.0;
+        for (int i = 0; i < 5; i++) {
+          float fi = float(i);
+          float wgt = 1.0 - fi * 0.17;
+          vec2 off = vec2(
+            ripple.x + sin(fi * 2.3 + w2 * 3.0) * 0.0016,
+            ripple.y + fi * 0.014
+          );
+          refl += texture2D(uReflection, uv + off).rgb * wgt;
+          reflWeight += wgt;
+        }
+        refl /= reflWeight;
+        refl *= vec3(0.84, 0.99, 0.99);
+
+        float shallow = smoothstep(0.68, 1.0, vShore);
+        vec3 water = mix(uDeep, uShallow, shallow * 0.82);
+        // 浅滩的细沙色透出来一点，增加清亮感
+        water = mix(water, vec3(0.56, 0.78, 0.69), smoothstep(0.91, 1.0, vShore) * 0.25);
+
+        float reflAmount = mix(0.42, 0.74, pow(fresnel, 0.65)) * uReflectionStrength;
+        reflAmount *= mix(1.0, 0.46, shallow * 0.40);
+        vec3 col = mix(water, refl, clamp(reflAmount, 0.0, 0.82));
+
+        // 水面上的明亮细纹，做成干脆的赛璐璐高光
+        float crest = smoothstep(0.52, 0.82, w1 * 0.55 + w2 * 0.25 + 0.33);
+        crest *= smoothstep(0.42, 0.78, fine);
+        col = mix(col, mix(uShallow, uFoam, 0.68), crest * 0.20);
+
+        // 岸边泡沫：断续的白线，不是平均的一圈描边
+        float angle = atan(vWorldPos.z - 2.56, vWorldPos.x - 0.02);
+        float foamWave = 0.5 + 0.5 * sin(angle * 58.0 + t * 1.1 + sin(angle * 13.0) * 2.0);
+        float foam = smoothstep(0.958, 0.992, vShore) * (0.38 + 0.47 * foamWave);
+        foam += smoothstep(0.99, 1.0, vShore) * 0.24;
+        col = mix(col, uFoam, clamp(foam, 0.0, 0.78));
+
+        // 零星白点
+        float sparkle = pow(max(0.0, sin(p.x * 8.7 + t * 1.7) * sin(p.y * 7.9 - t * 1.3)), 32.0);
+        col += uFoam * sparkle * 0.09;
+
+        gl_FragColor = vec4(col, 1.0);
+        #include <colorspace_fragment>
+      }
+    `,
+    side: THREE.FrontSide,
+  });
+
+  const water = new THREE.Mesh(geo, mat);
+  water.position.y = WORLD.waterY;
+  water.frustumCulled = false;
+  water.name = 'lake-water';
+  lakeGroup.add(water);
+
+  // 湿沙岸线：让湖和草地的接缝更柔软
+  const shoreGeo = (() => {
+    const positions2 = [];
+    const colors = [];
+    const idx = [];
+    const outerColor = new THREE.Color(PALETTE.sand);
+    const wetColor = new THREE.Color(0x8e8975);
+    const pebbleColor = new THREE.Color(0xb9b39e);
+    const N2 = 192;
+    for (let i = 0; i < N2; i++) {
+      const theta = (i / N2) * TAU;
+      const inner = lakePoint(theta, 0.995);
+      const outer = lakePoint(theta, 1.075);
+      positions2.push(inner.x, 0, inner.z);
+      positions2.push(outer.x, 0, outer.z);
+      const c = outerColor.clone().lerp(wetColor, 0.35);
+      colors.push(c.r, c.g, c.b);
+      const c2 = outerColor.clone().lerp(pebbleColor, 0.35 + 0.15 * Math.sin(theta * 17));
+      colors.push(c2.r, c2.g, c2.b);
+    }
+    for (let i = 0; i < N2; i++) {
+      const i2 = (i + 1) % N2;
+      const a = i * 2;
+      const b = i * 2 + 1;
+      const c = i2 * 2;
+      const d = i2 * 2 + 1;
+      idx.push(a, b, c);
+      idx.push(b, d, c);
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(positions2, 3));
+    g.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+    g.setIndex(idx);
+    g.computeVertexNormals();
+    return g;
+  })();
+  const shore = new THREE.Mesh(shoreGeo, toonMaterial(0xffffff, { vertexColors: true }));
+  shore.position.y = 0.016;
+  shore.receiveShadow = true;
+  shore.castShadow = false;
+  shore.renderOrder = 1;
+  lakeGroup.add(shore);
+
+  // 水边的一根深色湿痕
+  const wetGeo = (() => {
+    const positions2 = [];
+    const idx = [];
+    const N2 = 192;
+    for (let i = 0; i < N2; i++) {
+      const theta = (i / N2) * TAU;
+      const inner = lakePoint(theta, 0.985);
+      const outer = lakePoint(theta, 1.006);
+      positions2.push(inner.x, 0, inner.z);
+      positions2.push(outer.x, 0, outer.z);
+    }
+    for (let i = 0; i < N2; i++) {
+      const i2 = (i + 1) % N2;
+      idx.push(i * 2, i * 2 + 1, i2 * 2);
+      idx.push(i * 2 + 1, i2 * 2 + 1, i2 * 2);
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(positions2, 3));
+    g.setIndex(idx);
+    g.computeVertexNormals();
+    return g;
+  })();
+  const wet = new THREE.Mesh(wetGeo, new THREE.MeshBasicMaterial({
+    color: 0x376b6a,
+    transparent: true,
+    opacity: 0.34,
+    depthWrite: false,
+  }));
+  wet.position.y = 0.026;
+  wet.renderOrder = 2;
+  lakeGroup.add(wet);
+
+  return { water, mat };
+}
+
+const waterSystem = buildWater();
+
+/* 平面反射：镜像相机 + 斜裁剪，只采样湖面范围内的倒影 */
+const reflectorPlane = new THREE.Plane();
+const normal = new THREE.Vector3(0, 1, 0);
+const reflectorWorldPosition = new THREE.Vector3();
+const cameraWorldPosition = new THREE.Vector3();
+const rotationMatrix = new THREE.Matrix4();
+const lookAtPosition = new THREE.Vector3();
+const reflectedView = new THREE.Vector3();
+const reflectedTarget = new THREE.Vector3();
+const q = new THREE.Vector4();
+const clipVector = new THREE.Vector4();
+
+function updateReflection() {
+  if (!reflectionTarget) return;
+  const water = waterSystem.water;
+  const mainCamera = camera;
+  water.updateMatrixWorld(true);
+
+  reflectorWorldPosition.set(0, WORLD.waterY, 0);
+  cameraWorldPosition.setFromMatrixPosition(mainCamera.matrixWorld);
+  rotationMatrix.extractRotation(mainCamera.matrixWorld);
+
+  reflectedView.copy(reflectorWorldPosition).sub(cameraWorldPosition);
+  reflectedView.reflect(normal).negate().add(reflectorWorldPosition);
+
+  lookAtPosition.set(0, 0, -1).applyMatrix4(rotationMatrix).add(cameraWorldPosition);
+  reflectedTarget.copy(reflectorWorldPosition).sub(lookAtPosition);
+  reflectedTarget.reflect(normal).negate().add(reflectorWorldPosition);
+
+  reflectionCamera.position.copy(reflectedView);
+  reflectionCamera.up.set(0, 1, 0).applyMatrix4(rotationMatrix).reflect(normal);
+  reflectionCamera.lookAt(reflectedTarget);
+  reflectionCamera.far = mainCamera.far;
+  reflectionCamera.near = mainCamera.near;
+  reflectionCamera.updateMatrixWorld();
+  reflectionCamera.projectionMatrix.copy(mainCamera.projectionMatrix);
+
+  // 斜投影近裁剪，避免把底座、湖床等水面以下的物体拍进倒影
+  {
+    reflectorPlane.setFromNormalAndCoplanarPoint(normal, reflectorWorldPosition);
+    reflectorPlane.applyMatrix4(reflectionCamera.matrixWorldInverse);
+    clipVector.set(reflectorPlane.normal.x, reflectorPlane.normal.y, reflectorPlane.normal.z, reflectorPlane.constant);
+    const projection = reflectionCamera.projectionMatrix;
+    q.x = (Math.sign(clipVector.x) + projection.elements[8]) / projection.elements[0];
+    q.y = (Math.sign(clipVector.y) + projection.elements[9]) / projection.elements[5];
+    q.z = -1.0;
+    q.w = (1.0 + projection.elements[10]) / projection.elements[14];
+    clipVector.multiplyScalar(2.0 / clipVector.dot(q));
+    projection.elements[2] = clipVector.x;
+    projection.elements[6] = clipVector.y;
+    projection.elements[10] = clipVector.z + 1.0;
+    projection.elements[14] = clipVector.w;
+  }
+
+  reflectionTextureMatrix.set(
+    0.5, 0.0, 0.0, 0.5,
+    0.0, 0.5, 0.0, 0.5,
+    0.0, 0.0, 0.5, 0.5,
+    0.0, 0.0, 0.0, 1.0
+  );
+  reflectionTextureMatrix.multiply(reflectionCamera.projectionMatrix);
+  reflectionTextureMatrix.multiply(reflectionCamera.matrixWorldInverse);
+  reflectionTextureMatrix.multiply(water.matrixWorld);
+
+  const previousTarget = renderer.getRenderTarget();
+  water.visible = false;
+  renderer.setRenderTarget(reflectionTarget);
+  renderer.clear();
+  renderer.render(scene, reflectionCamera);
+  renderer.setRenderTarget(previousTarget);
+  water.visible = true;
+}
+
+/* --------------------------- 05 湖岸 / 小径 / 栈桥 --------------------------- */
+function makeAsphaltTexture() {
+  return canvasTexture(256, (ctx, size) => {
+    const rng = mulberry32(3011);
+    const img = ctx.createImageData(size, size);
+    for (let y = 0; y < size; y++) {
+      for (let x = 0; x < size; x++) {
+        const n = fbm(x * 0.08 + 2.4, y * 0.08 - 1.3, 3);
+        const grain = (rng() - 0.5) * 20;
+        let v = 169 + (n - 0.5) * 24 + grain * 0.8;
+        // 轮迹与轻微磨损
+        const track = Math.exp(-Math.pow((x - 64) / 28, 2)) + Math.exp(-Math.pow((x - 192) / 28, 2));
+        v -= track * 5;
+        const patch = noise2(x * 0.035 + 8, y * 0.035 + 2);
+        v += (patch - 0.5) * 13;
+        const idx = (y * size + x) * 4;
+        img.data[idx] = v - 2;
+        img.data[idx + 1] = v + 1;
+        img.data[idx + 2] = v + 5;
+        img.data[idx + 3] = 255;
+      }
+    }
+    ctx.putImageData(img, 0, 0);
+    for (let i = 0; i < 300; i++) {
+      const g = 120 + rng() * 60;
+      ctx.fillStyle = `rgba(${g},${g},${g},${0.12 + rng() * 0.15})`;
+      ctx.fillRect(rng() * size, rng() * size, 1 + rng() * 2, 1 + rng() * 2);
+    }
+  });
+}
+
+function buildPath(controlPoints, width = 0.34, color = 0xe2d1a8) {
+  const curve = new THREE.CatmullRomCurve3(
+    controlPoints.map((p) => new THREE.Vector3(p[0], 0, p[1])),
+    false,
+    'catmullrom',
+    0.35
+  );
+  const N = 84;
+  const pts = [];
+  for (let i = 0; i <= N; i++) {
+    const p = curve.getPointAt(i / N);
+    p.y = terrainHeightAt(p.x, p.z) + 0.028;
+    pts.push(p);
+  }
+  const positions = [];
+  const uvs = [];
+  const idx = [];
+  for (let i = 0; i <= N; i++) {
+    const prev = pts[Math.max(0, i - 1)];
+    const next = pts[Math.min(N, i + 1)];
+    const tx = next.x - prev.x;
+    const tz = next.z - prev.z;
+    const len = Math.hypot(tx, tz) || 1;
+    const nx = -tz / len;
+    const nz = tx / len;
+    const p = pts[i];
+    positions.push(p.x + nx * width * 0.5, p.y, p.z + nz * width * 0.5);
+    positions.push(p.x - nx * width * 0.5, p.y, p.z - nz * width * 0.5);
+    uvs.push(0, i / N, 1, i / N);
+  }
+  for (let i = 0; i < N; i++) {
+    const a = i * 2, b = i * 2 + 1, c = i * 2 + 2, d = i * 2 + 3;
+    idx.push(a, c, b, b, c, d);
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+  geo.setIndex(idx);
+  geo.computeVertexNormals();
+  const mat = toonMaterial(color);
+  mat.polygonOffset = true;
+  mat.polygonOffsetFactor = -1;
+  mat.polygonOffsetUnits = -1;
+  const mesh = new THREE.Mesh(geo, mat);
+  mesh.receiveShadow = true;
+  mesh.castShadow = false;
+  root.add(mesh);
+  return mesh;
+}
+
+const PIER_SHORE = lakePoint(0.72, 1.075);
+buildPath([[0.42, 7.62], [0.52, 7.10], [0.95, 6.62], [PIER_SHORE.x - 0.08, PIER_SHORE.z + 0.30], [PIER_SHORE.x, PIER_SHORE.z]], 0.34);
+buildPath([[-2.72, 7.52], [-3.05, 7.03], [-3.40, 6.60], [-3.78, 6.20]], 0.27);
+
+// 碎石路面细节：沿小径撒几块扁石
+function scatterPathStones() {
+  const rng = mulberry32(555);
+  const geo = new THREE.IcosahedronGeometry(0.075, 1);
+  const g2 = geo;
+  const pos = g2.attributes.position;
+  for (let i = 0; i < pos.count; i++) {
+    const s = 0.6 + rng() * 0.7;
+    pos.setXYZ(i, pos.getX(i) * s, pos.getY(i) * 0.30, pos.getZ(i) * s);
+  }
+  g2.computeVertexNormals();
+  const mesh = new THREE.InstancedMesh(g2, toonMaterial(0xbab29b), 18);
+  const m = new THREE.Matrix4();
+  const q = new THREE.Quaternion();
+  for (let i = 0; i < 18; i++) {
+    const x = 0.62 + rng() * 1.15;
+    const z = 5.5 + rng() * 1.65;
+    const y = terrainHeightAt(x, z) + 0.015;
+    q.setFromEuler(new THREE.Euler(rng() * 0.3, rng() * TAU, rng() * 0.3));
+    m.compose(new THREE.Vector3(x, y, z), q, new THREE.Vector3(0.8 + rng(), 0.5 + rng() * 0.4, 0.8 + rng()));
+    mesh.setMatrixAt(i, m);
+  }
+  mesh.instanceMatrix.needsUpdate = true;
+  mesh.receiveShadow = true;
+  mesh.castShadow = false;
+  root.add(mesh);
+}
+scatterPathStones();
+
+function buildPier() {
+  // 从真实湖岸线取点：起点落在岸上，桥面朝湖心伸进浅水
+  const theta = 0.72;
+  const shorePoint = lakePoint(theta, 1.075);
+  const start = new THREE.Vector3(
+    shorePoint.x,
+    terrainHeightAt(shorePoint.x, shorePoint.z),
+    shorePoint.z
+  );
+  const toward = new THREE.Vector3(LAKE.cx - start.x, 0, LAKE.cz - start.z).normalize();
+  const yaw = Math.atan2(-toward.x, -toward.z);
+  const group = new THREE.Group();
+  group.position.copy(start);
+  group.rotation.y = yaw;
+  group.position.y += 0.045;
+
+  const woodColors = [0x9c6a44, 0xb07a4e, 0x8d5d3e, 0xa87248];
+  const deckGeos = [];
+  const supports = [];
+  const plankCount = 12;
+  const length = 1.55;
+  for (let i = 0; i < plankCount; i++) {
+    const w = 0.46;
+    const d = length / plankCount - 0.018;
+    const g = new RoundedBoxGeometry(w, 0.035, d, 1, 0.012);
+    g.translate(0, 0.075 + (i % 3) * 0.001, -0.06 - i * (length / plankCount));
+    deckGeos.push(g);
+    const col = new THREE.Color(woodColors[i % woodColors.length]);
+    const colors = new Float32Array(g.attributes.position.count * 3);
+    for (let k = 0; k < g.attributes.position.count; k++) {
+      colors[k * 3] = col.r;
+      colors[k * 3 + 1] = col.g;
+      colors[k * 3 + 2] = col.b;
+    }
+    g.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+  }
+  const deckGeo = mergeSafe(deckGeos, false);
+  const deck = new THREE.Mesh(deckGeo, toonMaterial(0xffffff, { vertexColors: true }));
+  deck.name = 'pier-deck';
+  deck.castShadow = true;
+  deck.receiveShadow = true;
+  addOutline(deck, 0.010, 0x423229);
+  group.add(deck);
+
+  for (const z of [-0.20, -0.72, -1.26]) {
+    for (const x of [-0.20, 0.20]) {
+      const g = new THREE.CylinderGeometry(0.028, 0.035, 0.62, 6);
+      g.translate(x, -0.22, z);
+      supports.push(g);
+    }
+  }
+  const stringer = new RoundedBoxGeometry(0.42, 0.06, 1.42, 1, 0.015);
+  stringer.translate(0, 0.015, -0.72);
+  supports.push(stringer);
+  const supportGeo = mergeSafe(supports, false);
+  const supportMesh = new THREE.Mesh(supportGeo, toonMaterial(0x6d4934));
+  supportMesh.castShadow = true;
+  supportMesh.receiveShadow = true;
+  addOutline(supportMesh, 0.009, 0x38291f);
+  group.add(supportMesh);
+
+  // 端头的系船桩
+  const post = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.035, 0.043, 0.46, 7),
+    toonMaterial(0x76513b)
+  );
+  post.position.set(0.24, 0.22, -1.30);
+  post.castShadow = true;
+  addOutline(post, 0.008, 0x36251e);
+  group.add(post);
+
+  root.add(group);
+  return { group, yaw, start };
+}
+
+const pier = buildPier();
+
+function buildTorii() {
+  const x = 3.28;
+  const z = -0.48;
+  const y = terrainHeightAt(x, z);
+  const group = new THREE.Group();
+  group.position.set(x, y, z);
+  group.rotation.y = 0.12;
+  const red = toonMaterial(PALETTE.vermilion);
+  const darkRed = toonMaterial(0x8e372d);
+  const black = toonMaterial(0x3e3030);
+
+  const makeBox = (w, h, d, px, py, pz, mat = red, radius = 0.008) => {
+    const m = new THREE.Mesh(new RoundedBoxGeometry(w, h, d, 2, radius), mat);
+    m.position.set(px, py, pz);
+    m.castShadow = true;
+    m.receiveShadow = true;
+    addOutline(m, 0.007, 0x532725);
+    group.add(m);
+    return m;
+  };
+
+  for (const px of [-0.34, 0.34]) {
+    const pillar = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.043, 0.82, 9), red);
+    pillar.position.set(px, 0.41, 0);
+    pillar.rotation.z = px > 0 ? -0.012 : 0.012;
+    pillar.castShadow = true;
+    addOutline(pillar, 0.006, 0x532725);
+    group.add(pillar);
+    const base = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.085, 0.08, 8), toonMaterial(0x777b7c));
+    base.position.set(px, 0.035, 0);
+    base.castShadow = true;
+    addOutline(base, 0.005, 0x41494d);
+    group.add(base);
+  }
+  makeBox(1.04, 0.065, 0.10, 0, 0.86, 0, black, 0.018);
+  makeBox(0.90, 0.055, 0.08, 0, 0.775, 0, red, 0.014);
+  makeBox(0.78, 0.052, 0.062, 0, 0.55, 0, red, 0.012);
+  makeBox(0.065, 0.23, 0.06, 0, 0.67, 0, red, 0.008);
+
+  root.add(group);
+  return group;
+}
+buildTorii();
+
+
+function buildStoneLantern(x, z) {
+  const group = new THREE.Group();
+  group.position.set(x, terrainHeightAt(x, z), z);
+  const stoneGeos = [];
+  const darkGeos = [];
+  const mat4 = new THREE.Matrix4();
+  const add = (list, g, y) => { g.translate(0, y, 0); list.push(g); };
+  add(darkGeos, new THREE.CylinderGeometry(0.13, 0.16, 0.06, 8), 0.03);
+  add(stoneGeos, new THREE.CylinderGeometry(0.05, 0.065, 0.32, 8), 0.22);
+  add(stoneGeos, new RoundedBoxGeometry(0.20, 0.18, 0.20, 2, 0.018), 0.46);
+  add(darkGeos, new THREE.ConeGeometry(0.19, 0.12, 8), 0.61);
+  add(stoneGeos, new THREE.SphereGeometry(0.035, 8, 6), 0.69);
+  const stone = new THREE.Mesh(mergeSafe(stoneGeos, false), toonMaterial(0x9da2a0));
+  stone.castShadow = true;
+  addOutline(stone, 0.006, 0x464d4b);
+  group.add(stone);
+  const dark = new THREE.Mesh(mergeSafe(darkGeos, false), toonMaterial(0x7e8787));
+  dark.castShadow = true;
+  addOutline(dark, 0.006, 0x464d4b);
+  group.add(dark);
+  // 灯窗用一条暖色横带暗示，避免内部完全实心
+  const glow = new THREE.Mesh(
+    new THREE.BoxGeometry(0.13, 0.035, 0.205),
+    new THREE.MeshBasicMaterial({ color: 0xffe8b8 })
+  );
+  glow.position.y = 0.46;
+  group.add(glow);
+  root.add(group);
+}
+buildStoneLantern(3.95, 0.58);
+
+/* --------------------------- 06 环湖公路与车辆 --------------------------- */
+const roadControlPoints = [
+  [-7.02, 5.82], [-6.90, 3.70], [-6.28, 1.30], [-5.16, -0.62],
+  [-3.62, -1.92], [-1.38, -2.35], [0.92, -2.34], [3.02, -2.06],
+  [4.82, -1.10], [6.12, 0.72], [6.82, 2.94], [6.78, 4.82],
+  [5.78, 6.38], [3.66, 7.38], [1.00, 7.62], [-1.78, 7.48],
+  [-4.14, 7.05], [-6.16, 6.62],
+];
+
+const roadCurve = new THREE.CatmullRomCurve3(
+  roadControlPoints.map((p) => new THREE.Vector3(p[0], 0, p[1])),
+  true,
+  'catmullrom',
+  0.28
+);
+
+function buildRoadSamples() {
+  const N = 520;
+  const samples = [];
+  let length = 0;
+  const prev = new THREE.Vector3();
+  for (let i = 0; i < N; i++) {
+    const t = i / N;
+    const p = roadCurve.getPointAt(t);
+    const tangent3 = roadCurve.getTangentAt(t);
+    const tx = tangent3.x;
+    const tz = tangent3.z;
+    const inv = 1 / (Math.hypot(tx, tz) || 1);
+    const tangent = { x: tx * inv, z: tz * inv };
+    const normal = { x: -tangent.z, z: tangent.x };
+    const y = terrainHeightAt(p.x, p.z) + 0.045;
+    if (i > 0) length += Math.hypot(p.x - prev.x, p.z - prev.z);
+    prev.set(p.x, p.y, p.z);
+    samples.push({
+      x: p.x, z: p.z, y,
+      tx: tangent.x, tz: tangent.z,
+      nx: normal.x, nz: normal.z,
+      dist: length,
+      t,
+    });
+  }
+  const totalLength = length + Math.hypot(samples[0].x - prev.x, samples[0].z - prev.z);
+  return { samples, totalLength, count: N };
+}
+const roadInfo = buildRoadSamples();
+
+function sampleRoadByDistance(distance) {
+  const { samples, totalLength } = roadInfo;
+  let d = distance % totalLength;
+  if (d < 0) d += totalLength;
+  // binary search
+  let lo = 0, hi = samples.length - 1;
+  while (lo < hi) {
+    const mid = (lo + hi) >> 1;
+    if (samples[mid].dist <= d) lo = mid + 1;
+    else hi = mid;
+  }
+  const i1 = Math.max(1, lo);
+  const a = samples[i1 - 1];
+  const b = samples[i1 % samples.length];
+  const span = (b.dist > a.dist ? b.dist - a.dist : totalLength - a.dist + b.dist) || 1;
+  let local = d - a.dist;
+  if (local < 0) local += totalLength;
+  const t = clamp(local / span, 0, 1);
+  return {
+    x: lerp(a.x, b.x, t),
+    z: lerp(a.z, b.z, t),
+    y: lerp(a.y, b.y, t),
+    tx: lerp(a.tx, b.tx, t),
+    tz: lerp(a.tz, b.tz, t),
+    nx: lerp(a.nx, b.nx, t),
+    nz: lerp(a.nz, b.nz, t),
+  };
+}
+
+function outerSign(sample) {
+  // 法线指向行进方向的左侧，判断它是否朝向底座外侧
+  const outward = sample.nx * (sample.x - LAKE.cx) + sample.nz * (sample.z - LAKE.cz);
+  return outward >= 0 ? 1 : -1;
+}
+
+function buildRoadRibbon(offset, width, yOffset, material, uvScale = 2.3) {
+  const { samples, count } = roadInfo;
+  const positions = [];
+  const uvs = [];
+  const idx = [];
+  for (let i = 0; i < count; i++) {
+    const s = samples[i];
+    const cx = s.x + s.nx * offset;
+    const cz = s.z + s.nz * offset;
+    const hw = width * 0.5;
+    positions.push(cx + s.nx * hw, s.y + yOffset, cz + s.nz * hw);
+    positions.push(cx - s.nx * hw, s.y + yOffset, cz - s.nz * hw);
+    uvs.push(0, s.dist / uvScale, 1, s.dist / uvScale);
+  }
+  for (let i = 0; i < count; i++) {
+    const i2 = (i + 1) % count;
+    const a = i * 2, b = i * 2 + 1, c = i2 * 2, d = i2 * 2 + 1;
+    idx.push(a, c, b, b, c, d);
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+  geo.setIndex(idx);
+  geo.computeVertexNormals();
+  const mesh = new THREE.Mesh(geo, material);
+  mesh.receiveShadow = true;
+  mesh.castShadow = false;
+  return mesh;
+}
+
+function buildRoad() {
+  const asphalt = makeAsphaltTexture();
+  asphalt.anisotropy = 8;
+  const roadMat = toonMaterial(0xffffff, { map: asphalt });
+  roadMat.polygonOffset = true;
+  roadMat.polygonOffsetFactor = -1;
+  roadMat.polygonOffsetUnits = -2;
+
+  // 草与沥青之间的碎石肩
+  const shoulderMat = toonMaterial(0xa5a48b);
+  const shoulder = buildRoadRibbon(0, ROAD.width + 0.28, -0.012, shoulderMat, 3.2);
+  shoulder.name = 'road-shoulder';
+  shoulder.receiveShadow = true;
+  shoulder.renderOrder = 1;
+  root.add(shoulder);
+
+  const road = buildRoadRibbon(0, ROAD.width, 0, roadMat, 2.5);
+  road.name = 'road-surface';
+  road.renderOrder = 2;
+  root.add(road);
+
+  // 浅色路缘，兼作草地收边
+  const curbMat = toonMaterial(0xd6d3c5);
+  for (const sign of [-1, 1]) {
+    const curb = buildRoadRibbon(sign * (ROAD.halfWidth + 0.06), 0.095, 0.032, curbMat, 2.0);
+    curb.renderOrder = 3;
+    root.add(curb);
+  }
+
+  // 边缘实线
+  const paintMat = new THREE.MeshBasicMaterial({ color: PALETTE.paint });
+  paintMat.polygonOffset = true;
+  paintMat.polygonOffsetFactor = -2;
+  paintMat.polygonOffsetUnits = -4;
+  for (const sign of [-1, 1]) {
+    const line = buildRoadRibbon(sign * 0.395, 0.048, 0.013, paintMat, 2);
+    line.renderOrder = 4;
+    root.add(line);
+  }
+
+  // 中心虚线
+  const dashGeos = [];
+  const dashLen = 0.30;
+  const gapLen = 0.40;
+  for (let d = 0; d < roadInfo.totalLength; d += dashLen + gapLen) {
+    const s0 = sampleRoadByDistance(d);
+    const s1 = sampleRoadByDistance(d + dashLen);
+    const hw = 0.026;
+    const p = new THREE.Vector3();
+    const positions = [
+      s0.x + s0.nx * hw, s0.y + 0.014, s0.z + s0.nz * hw,
+      s0.x - s0.nx * hw, s0.y + 0.014, s0.z - s0.nz * hw,
+      s1.x + s1.nx * hw, s1.y + 0.014, s1.z + s1.nz * hw,
+      s1.x - s1.nx * hw, s1.y + 0.014, s1.z - s1.nz * hw,
+    ];
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+    g.setIndex([0, 2, 1, 1, 2, 3]);
+    g.computeVertexNormals();
+    dashGeos.push(g);
+  }
+  if (dashGeos.length) {
+    const dashGeo = mergeSafe(dashGeos, false);
+    const dashes = new THREE.Mesh(dashGeo, paintMat);
+    dashes.renderOrder = 4;
+    root.add(dashes);
+  }
+
+  // 轻微的路面磨损斑块
+  const wearMat = new THREE.MeshBasicMaterial({
+    color: 0x51585b,
+    transparent: true,
+    opacity: 0.09,
+    depthWrite: false,
+  });
+  wearMat.polygonOffset = true;
+  wearMat.polygonOffsetFactor = -2;
+  const wearGeos = [];
+  for (let i = 0; i < 12; i++) {
+    const d = (i / 12) * roadInfo.totalLength + 1.3;
+    const s = sampleRoadByDistance(d);
+    const g = new THREE.CircleGeometry(0.18 + (i % 3) * 0.06, 10);
+    g.rotateX(-Math.PI / 2);
+    g.scale(0.55, 1, 1.7);
+    g.rotateY(Math.atan2(s.tx, s.tz));
+    g.translate(
+      s.x + s.nx * ((i % 2) ? 0.18 : -0.20),
+      s.y + 0.018,
+      s.z + s.nz * ((i % 2) ? 0.18 : -0.20)
+    );
+    wearGeos.push(g);
+  }
+  const wear = new THREE.Mesh(mergeSafe(wearGeos, false), wearMat);
+  wear.renderOrder = 4;
+  root.add(wear);
+
+  return { roadMat };
+}
+buildRoad();
+
+function buildGuardrail() {
+  const railGroups = [];
+  const postGeos = [];
+  const railGeos = [];
+  const railMat = toonMaterial(0xe8ebe5);
+
+  const range = [0.615, 0.905];
+  const startIdx = Math.floor(range[0] * roadInfo.count);
+  const endIdx = Math.floor(range[1] * roadInfo.count);
+  const points = [];
+  for (let i = startIdx; i <= endIdx; i++) {
+    const s = roadInfo.samples[i % roadInfo.count];
+    const sign = outerSign(s);
+    const off = sign * (ROAD.halfWidth + 0.23);
+    points.push(new THREE.Vector3(s.x + s.nx * off, s.y + 0.36, s.z + s.nz * off));
+  }
+  const curve = new THREE.CatmullRomCurve3(points, false, 'catmullrom', 0.15);
+  const tube = new THREE.TubeGeometry(curve, 100, 0.021, 5, false);
+  railGeos.push(tube);
+  const lowerPts = points.map((p) => new THREE.Vector3(p.x, p.y - 0.17, p.z));
+  const lowerCurve = new THREE.CatmullRomCurve3(lowerPts, false, 'catmullrom', 0.15);
+  railGeos.push(new THREE.TubeGeometry(lowerCurve, 100, 0.014, 5, false));
+
+  // 立柱：每若干采样放一根
+  for (let i = startIdx; i <= endIdx; i += 9) {
+    const s = roadInfo.samples[i % roadInfo.count];
+    const sign = outerSign(s);
+    const off = sign * (ROAD.halfWidth + 0.23);
+    const x = s.x + s.nx * off;
+    const z = s.z + s.nz * off;
+    const g = new THREE.CylinderGeometry(0.027, 0.034, 0.43, 7);
+    g.translate(x, s.y + 0.215, z);
+    postGeos.push(g);
+  }
+  const railGeo = mergeSafe(railGeos, false);
+  const postGeo = mergeSafe(postGeos, false);
+  const rails = new THREE.Mesh(railGeo, railMat);
+  rails.castShadow = true;
+  rails.receiveShadow = true;
+  addOutline(rails, 0.007, 0x4a5552);
+  root.add(rails);
+  const posts = new THREE.Mesh(postGeo, railMat);
+  posts.castShadow = true;
+  posts.receiveShadow = true;
+  addOutline(posts, 0.006, 0x4a5552);
+  root.add(posts);
+  railGroups.push(rails, posts);
+  return railGroups;
+}
+buildGuardrail();
+
+function buildRoadPosts() {
+  const positions = [];
+  const step = 1.85;
+  for (let d = 0.9; d < roadInfo.totalLength; d += step) {
+    const s = sampleRoadByDistance(d);
+    const sign = outerSign(s);
+    // 避开护栏那一段，免得重复
+    if (s.t > 0.60 && s.t < 0.92) continue;
+    const off = sign * (ROAD.halfWidth + 0.20);
+    positions.push({
+      x: s.x + s.nx * off,
+      z: s.z + s.nz * off,
+      y: s.y,
+      yaw: Math.atan2(s.tx, s.tz),
+    });
+  }
+  const poleGeo = new THREE.CylinderGeometry(0.018, 0.024, 0.20, 5);
+  poleGeo.translate(0, 0.10, 0);
+  const capGeo = new THREE.CylinderGeometry(0.019, 0.019, 0.055, 6);
+  capGeo.translate(0, 0.205, 0);
+  const poleMat = toonMaterial(0xf5f2e4);
+  const capMat = new THREE.MeshBasicMaterial({ color: 0xf39a55 });
+  const poles = new THREE.InstancedMesh(poleGeo, poleMat, positions.length);
+  const caps = new THREE.InstancedMesh(capGeo, capMat, positions.length);
+  const m = new THREE.Matrix4();
+  const q = new THREE.Quaternion();
+  positions.forEach((p, i) => {
+    q.setFromEuler(new THREE.Euler(0, p.yaw, 0));
+    m.compose(new THREE.Vector3(p.x, p.y, p.z), q, new THREE.Vector3(1, 1, 1));
+    poles.setMatrixAt(i, m);
+    caps.setMatrixAt(i, m);
+  });
+  poles.instanceMatrix.needsUpdate = true;
+  caps.instanceMatrix.needsUpdate = true;
+  poles.castShadow = true;
+  poles.receiveShadow = true;
+  root.add(poles, caps);
+}
+buildRoadPosts();
+
+function buildStreetLamp(t) {
+  const s = sampleRoadByDistance(t * roadInfo.totalLength);
+  const sign = outerSign(s);
+  const off = sign * (ROAD.halfWidth + 0.55);
+  const x = s.x + s.nx * off;
+  const z = s.z + s.nz * off;
+  const y = terrainHeightAt(x, z);
+  const group = new THREE.Group();
+  group.position.set(x, y, z);
+  group.rotation.y = Math.atan2(s.tx, s.tz);
+  const metal = toonMaterial(0x3c5658);
+
+  const metalGeos = [];
+  const pole = new THREE.CylinderGeometry(0.027, 0.038, 0.78, 8);
+  pole.translate(0, 0.39, 0);
+  metalGeos.push(pole);
+  const armPts = [
+    new THREE.Vector3(0, 0.77, 0),
+    new THREE.Vector3(0, 0.88, 0.02),
+    new THREE.Vector3(0, 0.91, 0.22),
+  ];
+  const armCurve = new THREE.CatmullRomCurve3(armPts, false, 'catmullrom', 0.3);
+  const arm = new THREE.TubeGeometry(armCurve, 10, 0.018, 5, false);
+  metalGeos.push(arm);
+  const headGeo = new RoundedBoxGeometry(0.19, 0.07, 0.10, 2, 0.03);
+  headGeo.translate(0, 0.90, 0.30);
+  metalGeos.push(headGeo);
+  const lampMesh = new THREE.Mesh(mergeSafe(metalGeos, false), metal);
+  lampMesh.castShadow = true;
+  addOutline(lampMesh, 0.005, 0x27383a);
+  group.add(lampMesh);
+
+  const glass = new THREE.Mesh(
+    new RoundedBoxGeometry(0.14, 0.025, 0.07, 1, 0.01),
+    new THREE.MeshBasicMaterial({ color: 0xffeec6 })
+  );
+  glass.position.set(0, 0.858, 0.30);
+  group.add(glass);
+  root.add(group);
+  return group;
+}
+buildStreetLamp(0.86);
+buildStreetLamp(0.70);
+buildStreetLamp(0.17);
+
+/* ------------------------------ 车辆 ------------------------------ */
+function buildCar(color, kind = 'compact') {
+  const group = new THREE.Group();
+  const bodyGroup = new THREE.Group();
+  group.add(bodyGroup);
+
+  const isVan = kind === 'van';
+  const bodyW = isVan ? 0.27 : 0.255;
+  const bodyH = isVan ? 0.19 : 0.135;
+  const bodyD = isVan ? 0.61 : 0.56;
+  const bodyY = isVan ? 0.17 : 0.145;
+
+  const bodyMat = toonMaterial(color);
+  const trimMat = toonMaterial(0xf3eee3);
+  const glassMat = new THREE.MeshToonMaterial({
+    color: 0x3d5d70,
+    gradientMap: toonGradient,
+    emissive: 0x223947,
+    emissiveIntensity: 0.18,
+  });
+  const tyreMat = toonMaterial(0x343a3d);
+  const hubMat = toonMaterial(0xdce0dd);
+
+  const matrix = new THREE.Matrix4();
+  const place = (geo, pos, rot = new THREE.Euler()) => {
+    matrix.compose(pos, new THREE.Quaternion().setFromEuler(rot), new THREE.Vector3(1, 1, 1));
+    geo.applyMatrix4(matrix);
+    return geo;
+  };
+
+  const cabinW = bodyW * 0.83;
+  const cabinH = isVan ? 0.18 : 0.145;
+  const cabinD = isVan ? 0.42 : 0.31;
+  const cabinY = bodyY + bodyH * 0.42 + cabinH * 0.42;
+  const cabinZ = isVan ? -0.04 : -0.03;
+
+  const bodyGeos = [];
+  bodyGeos.push(place(new RoundedBoxGeometry(bodyW, bodyH, bodyD, 3, 0.045), new THREE.Vector3(0, bodyY, 0)));
+  bodyGeos.push(place(new RoundedBoxGeometry(cabinW * 0.94, 0.035, cabinD * 0.92, 2, 0.015), new THREE.Vector3(0, cabinY + cabinH * 0.50, cabinZ)));
+  for (const x of [-bodyW * 0.55, bodyW * 0.55]) {
+    bodyGeos.push(place(new RoundedBoxGeometry(0.035, 0.022, 0.05, 1, 0.008), new THREE.Vector3(x, bodyY + bodyH * 0.36, bodyD * 0.24)));
+  }
+  const body = new THREE.Mesh(mergeSafe(bodyGeos, false), bodyMat);
+  body.castShadow = true;
+  body.receiveShadow = false;
+  addOutline(body, 0.0065, 0x30343d);
+  bodyGroup.add(body);
+
+  const cabin = new THREE.Mesh(
+    place(new RoundedBoxGeometry(cabinW, cabinH, cabinD, 3, 0.04), new THREE.Vector3(0, cabinY, cabinZ)),
+    glassMat
+  );
+  cabin.castShadow = true;
+  addOutline(cabin, 0.005, 0x30343d);
+  bodyGroup.add(cabin);
+
+  // 保险杠
+  const trimGeos = [];
+  for (const z of [-bodyD * 0.5 + 0.015, bodyD * 0.5 - 0.015]) {
+    trimGeos.push(place(new RoundedBoxGeometry(bodyW * 0.92, 0.045, 0.045, 1, 0.012), new THREE.Vector3(0, bodyY - bodyH * 0.25, z)));
+  }
+  bodyGroup.add(new THREE.Mesh(mergeSafe(trimGeos, false), trimMat));
+
+  // 头灯与尾灯
+  const headGeos = [];
+  const tailGeos = [];
+  for (const x of [-0.072, 0.072]) {
+    const h = place(new THREE.SphereGeometry(0.018, 6, 4), new THREE.Vector3(x, bodyY + 0.008, bodyD * 0.5 + 0.004));
+    h.scale(1, 0.7, 0.35);
+    headGeos.push(h);
+    const t = place(new THREE.SphereGeometry(0.015, 6, 4), new THREE.Vector3(x, bodyY + 0.012, -bodyD * 0.5 - 0.004));
+    t.scale(1, 0.65, 0.35);
+    tailGeos.push(t);
+  }
+  bodyGroup.add(new THREE.Mesh(mergeSafe(headGeos, false), new THREE.MeshBasicMaterial({ color: 0xfff1bd })));
+  bodyGroup.add(new THREE.Mesh(mergeSafe(tailGeos, false), new THREE.MeshBasicMaterial({ color: 0xf36a62 })));
+
+  // 车轮合并为两个网格，减少 draw call；微缩视角里不单独旋转
+  const wheelGeos = [];
+  const hubGeos = [];
+  for (const x of [-bodyW * 0.53, bodyW * 0.53]) {
+    for (const z of [-bodyD * 0.31, bodyD * 0.31]) {
+      const wheel = new THREE.CylinderGeometry(0.064, 0.064, 0.038, 10);
+      wheel.rotateZ(Math.PI / 2);
+      wheel.translate(x, 0.071, z);
+      wheelGeos.push(wheel);
+      const hub = new THREE.CylinderGeometry(0.028, 0.028, 0.040, 8);
+      hub.rotateZ(Math.PI / 2);
+      hub.translate(x + (x > 0 ? 0.004 : -0.004), 0.071, z);
+      hubGeos.push(hub);
+    }
+  }
+  const wheels = new THREE.Mesh(mergeSafe(wheelGeos, false), tyreMat);
+  wheels.castShadow = true;
+  bodyGroup.add(wheels);
+  bodyGroup.add(new THREE.Mesh(mergeSafe(hubGeos, false), hubMat));
+
+  // 柔和的椭圆接触影
+  const shadowGeo = new THREE.CircleGeometry(0.26, 16);
+  shadowGeo.rotateX(-Math.PI / 2);
+  const shadow = new THREE.Mesh(shadowGeo, new THREE.MeshBasicMaterial({
+    color: 0x273d38,
+    transparent: true,
+    opacity: 0.15,
+    depthWrite: false,
+  }));
+  shadow.position.y = 0.011;
+  shadow.scale.set(1, 1, 1.55);
+  shadow.renderOrder = 5;
+  group.add(shadow);
+
+  group.userData.bodyGroup = bodyGroup;
+  return group;
+}
+
+const carSpecs = [
+  { color: 0xe97f8c, kind: 'compact', lane: 0.19, speed: 1.40, t: 0.15 },
+  { color: 0xf2d9a4, kind: 'van', lane: -0.19, speed: 1.28, t: 0.48 },
+  { color: 0x76b8c7, kind: 'compact', lane: 0.17, speed: 1.52, t: 0.78 },
+];
+const cars = [];
+for (const spec of carSpecs) {
+  const mesh = buildCar(spec.color, spec.kind);
+  mesh.scale.setScalar(1.02);
+  root.add(mesh);
+  cars.push({
+    mesh,
+    s: spec.t * roadInfo.totalLength,
+    speed: spec.speed,
+    lane: spec.lane,
+    body: mesh.userData.bodyGroup,
+    phase: Math.random() * TAU,
+  });
+}
+
+function updateCars(dt, time) {
+  for (const car of cars) {
+    car.s = (car.s + car.speed * dt) % roadInfo.totalLength;
+    const sm = sampleRoadByDistance(car.s);
+    const px = sm.x + sm.nx * car.lane;
+    const pz = sm.z + sm.nz * car.lane;
+    car.mesh.position.set(px, sm.y + 0.004, pz);
+    car.mesh.rotation.y = Math.atan2(sm.tx, sm.tz);
+    car.body.position.y = Math.sin(time * 5.8 + car.phase) * 0.0035;
+  }
+}
+
+/* --------------------------- 07 樱花 / 森林 / 草地 --------------------------- */
+function makeTrunkSegment(a, b, r0, r1, radial, color, rng) {
+  const dir = new THREE.Vector3().subVectors(b, a);
+  const len = dir.length();
+  if (len < 0.0001) return null;
+  const mid = new THREE.Vector3().addVectors(a, b).multiplyScalar(0.5);
+  const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.clone().normalize());
+  const geo = new THREE.CylinderGeometry(r1, r0, len, radial, 1, false);
+  geo.applyQuaternion(q);
+  geo.translate(mid.x, mid.y, mid.z);
+  const tint = color.clone().offsetHSL((rng() - 0.5) * 0.02, 0.02, (rng() - 0.5) * 0.06);
+  const colors = new Float32Array(geo.attributes.position.count * 3);
+  const p = geo.attributes.position;
+  for (let i = 0; i < p.count; i++) {
+    const shade = 0.84 + 0.16 * clamp((p.getY(i) - a.y) / Math.max(0.001, len) + 0.2, 0, 1);
+    colors[i * 3] = tint.r * shade;
+    colors[i * 3 + 1] = tint.g * shade;
+    colors[i * 3 + 2] = tint.b * shade;
+  }
+  geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+  return geo;
+}
+
+const sakuraGradient = (() => {
+  const data = new Uint8Array([
+    152, 152, 152, 255,
+    214, 214, 214, 255,
+    255, 255, 255, 255,
+  ]);
+  const tex = new THREE.DataTexture(data, 3, 1, THREE.RGBAFormat);
+  tex.minFilter = THREE.NearestFilter;
+  tex.magFilter = THREE.NearestFilter;
+  tex.generateMipmaps = false;
+  tex.needsUpdate = true;
+  return tex;
+})();
+
+function makePuffBase(detail, seed) {
+  const rng = mulberry32(seed);
+  // 用球体而不是二十面体：平滑法线让花团是柔软的体积，而不是碎块
+  const segments = detail >= 3 ? 16 : detail === 2 ? 12 : 9;
+  const rings = detail >= 3 ? 10 : detail === 2 ? 8 : 6;
+  const geo = new THREE.SphereGeometry(1, segments, rings);
+  const p = geo.attributes.position;
+  for (let i = 0; i < p.count; i++) {
+    let x = p.getX(i), y = p.getY(i), z = p.getZ(i);
+    const n = noise2(x * 2.6 + 9.1, z * 2.6 + y * 1.9 + 3.4);
+    const n2 = noise2(x * 5.4 - 2.2, z * 5.4 - y * 2.2);
+    const r = 1 + (n - 0.5) * 0.24 + (n2 - 0.5) * 0.09;
+    p.setXYZ(i, x * r, y * r * 0.92, z * r);
+  }
+  geo.computeVertexNormals();
+  return geo;
+}
+
+function buildSakuraTree(data) {
+  const rng = mulberry32(data.seed);
+  const group = new THREE.Group();
+  const groundY = terrainHeightAt(data.x, data.z) - 0.02;
+  group.position.set(data.x, groundY, data.z);
+  group.scale.setScalar(data.s * 1.02);
+
+  const trunkGeos = [];
+  const canopyGeos = [];
+  const puffBaseHigh = makePuffBase(data.detail, data.seed + 7);
+  const puffBaseLow = makePuffBase(Math.max(1, data.detail - 1), data.seed + 19);
+  const barkBase = new THREE.Color(PALETTE.bark);
+  const barkLight = new THREE.Color(PALETTE.barkLight);
+
+  const maxDepth = data.detail >= 3 ? 3 : data.detail === 2 ? 2 : 1;
+  const mainPts = [];
+  const trunkH = 1.52 + rng() * 0.46;
+  let p = new THREE.Vector3(0, -0.03, 0);
+  let dir = new THREE.Vector3((rng() - 0.5) * 0.16, 1, (rng() - 0.5) * 0.16).normalize();
+  const mainSteps = 6;
+  for (let i = 0; i <= mainSteps; i++) {
+    mainPts.push(p.clone());
+    if (i < mainSteps) {
+      dir.x += (rng() - 0.5) * 0.17;
+      dir.z += (rng() - 0.5) * 0.17;
+      dir.y = Math.max(0.75, dir.y + (rng() - 0.5) * 0.06);
+      dir.normalize();
+      p = p.clone().addScaledVector(dir, trunkH / mainSteps);
+    }
+  }
+  for (let i = 0; i < mainSteps; i++) {
+    const r0 = lerp(0.155, 0.062, i / mainSteps);
+    const r1 = lerp(0.155, 0.062, (i + 1) / mainSteps);
+    const col = barkBase.clone().lerp(barkLight, i / mainSteps * 0.45);
+    const g = makeTrunkSegment(mainPts[i], mainPts[i + 1], r0, r1, 7, col, rng);
+    if (g) trunkGeos.push(g);
+  }
+
+  function addPuff(pos, radius, high = true) {
+    const base = high ? puffBaseHigh : puffBaseLow;
+    const g = base.clone();
+    const sx = radius * (0.78 + rng() * 0.48);
+    const sy = radius * (0.66 + rng() * 0.28);
+    const sz = radius * (0.78 + rng() * 0.48);
+    const m = new THREE.Matrix4().compose(
+      pos,
+      new THREE.Quaternion().setFromEuler(new THREE.Euler(rng() * 0.8, rng() * TAU, rng() * 0.8)),
+      new THREE.Vector3(sx, sy, sz)
+    );
+    g.applyMatrix4(m);
+
+    let color;
+    const pick = rng();
+    if (pick < 0.22) color = new THREE.Color(PALETTE.blossomWhite);
+    else if (pick < 0.65) color = new THREE.Color(PALETTE.blossomPale);
+    else if (pick < 0.9) color = new THREE.Color(PALETTE.blossomPink);
+    else color = new THREE.Color(PALETTE.blossomDeep);
+    if (pos.y < 0.95 && rng() < 0.30) color.lerp(new THREE.Color(PALETTE.blossomDeep), 0.15);
+    const colors = new Float32Array(g.attributes.position.count * 3);
+    const pAttr = g.attributes.position;
+    for (let i = 0; i < pAttr.count; i++) {
+      const local = 0.93 + rng() * 0.07;
+      const ny = (pAttr.getY(i) - pos.y) / Math.max(0.001, sy);
+      const lift = 0.955 + 0.06 * ny;
+      colors[i * 3] = clamp(color.r * local * lift, 0, 1);
+      colors[i * 3 + 1] = clamp(color.g * local * lift, 0, 1);
+      colors[i * 3 + 2] = clamp(color.b * local * lift, 0, 1);
+    }
+    g.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+    canopyGeos.push(g);
+  }
+
+  const branchTips = [];
+
+  function growBranch(start, direction, length, radius, depth) {
+    const steps = depth === 1 ? 4 : 3;
+    let cur = start.clone();
+    let d = direction.clone().normalize();
+    const pts = [cur.clone()];
+    for (let i = 0; i < steps; i++) {
+      d.x += (rng() - 0.5) * (0.18 - depth * 0.025);
+      d.z += (rng() - 0.5) * (0.18 - depth * 0.025);
+      d.y += (rng() - 0.5) * 0.08;
+      d.y = Math.max(0.22, d.y);
+      d.normalize();
+      cur = cur.clone().addScaledVector(d, length / steps);
+      pts.push(cur.clone());
+    }
+    for (let i = 0; i < steps; i++) {
+      const r0 = lerp(radius, radius * 0.55, i / steps);
+      const r1 = lerp(radius, radius * 0.55, (i + 1) / steps);
+      const col = barkBase.clone().lerp(barkLight, 0.20 + depth * 0.08);
+      const g = makeTrunkSegment(pts[i], pts[i + 1], r0, r1, 6, col, rng);
+      if (g) trunkGeos.push(g);
+    }
+
+    const tip = pts[pts.length - 1];
+    if (depth >= maxDepth) {
+      branchTips.push(tip.clone());
+      // 主花团小而多，边缘再用三朵更小的花团打散轮廓
+      addPuff(tip.clone(), 0.205 + rng() * 0.115, true);
+      addPuff(tip.clone().add(new THREE.Vector3((rng() - 0.5) * 0.30, 0.06 + rng() * 0.16, (rng() - 0.5) * 0.30)), 0.145 + rng() * 0.095, true);
+      addPuff(tip.clone().add(new THREE.Vector3((rng() - 0.5) * 0.40, -0.04 - rng() * 0.12, (rng() - 0.5) * 0.40)), 0.120 + rng() * 0.085, false);
+    } else {
+      const childCount = depth === 1 ? 3 : 2;
+      for (let c = 0; c < childCount; c++) {
+        const angle = (c / childCount) * TAU + rng() * 1.2;
+        const nd = new THREE.Vector3(
+          Math.cos(angle) * (0.52 + rng() * 0.30),
+          0.52 + rng() * 0.34,
+          Math.sin(angle) * (0.52 + rng() * 0.30)
+        ).normalize();
+        growBranch(tip, nd, length * (0.62 + rng() * 0.14), radius * 0.62, depth + 1);
+      }
+      if (depth === 1) {
+        addPuff(tip.clone().add(new THREE.Vector3(0, 0.08, 0)), 0.22 + rng() * 0.10, true);
+      }
+    }
+  }
+
+  const primaryCount = data.detail === 3 ? 6 : data.detail === 2 ? 4 : 3;
+  for (let i = 0; i < primaryCount; i++) {
+    const origin = mainPts[1 + Math.floor(rng() * 3)].clone();
+    const angle = (i / primaryCount) * TAU + rng() * 0.8;
+    const spread = 0.40 + rng() * 0.26;
+    const upturn = 0.86 + rng() * 0.46;
+    const direction = new THREE.Vector3(
+      Math.cos(angle) * spread,
+      upturn,
+      Math.sin(angle) * spread
+    ).normalize();
+    growBranch(origin, direction, 0.92 + rng() * 0.34, 0.060 + rng() * 0.020, 1);
+  }
+
+  // 一两条更低、更长的侧枝，让树冠不至于变成一个圆球
+  if (data.detail >= 2) {
+    const boughCount = data.detail >= 3 ? 2 : 1;
+    for (let b = 0; b < boughCount; b++) {
+      const origin = mainPts[1 + Math.floor(rng() * 2)].clone();
+      const angle = rng() * TAU;
+      const dir = new THREE.Vector3(Math.cos(angle) * 1.05, 0.34 + rng() * 0.22, Math.sin(angle) * 1.05).normalize();
+      growBranch(origin, dir, 0.90 + rng() * 0.30, 0.048 + rng() * 0.014, 1);
+    }
+  }
+
+  // 在树冠外缘补几团，让它像一整片云而不是几个花球
+  const extraCount = data.detail >= 3 ? 10 : data.detail === 2 ? 5 : 0;
+  for (let i = 0; i < extraCount; i++) {
+    const a = rng() * TAU;
+    const rr = 0.45 + rng() * 0.55;
+    const hy = 0.55 + rng() * 0.95;
+    addPuff(
+      new THREE.Vector3(Math.cos(a) * rr, hy, Math.sin(a) * rr),
+      0.15 + rng() * 0.13,
+      rng() > 0.35
+    );
+  }
+
+  // 冠顶补几团，形成蓬松的云团轮廓
+  const crownCenter = mainPts[mainPts.length - 1];
+  for (let i = 0; i < (data.detail >= 2 ? 5 : 3); i++) {
+    const a = rng() * TAU;
+    const r = 0.12 + rng() * 0.42;
+    addPuff(
+      crownCenter.clone().add(new THREE.Vector3(Math.cos(a) * r, 0.04 + rng() * 0.26, Math.sin(a) * r)),
+      0.22 + rng() * 0.14,
+      true
+    );
+  }
+
+  const trunkGeo = mergeSafe(trunkGeos, false);
+  const trunkMat = toonMaterial(0xffffff, { vertexColors: true });
+  const trunk = new THREE.Mesh(trunkGeo, trunkMat);
+  trunk.name = 'sakura-trunk';
+  trunk.castShadow = true;
+  trunk.receiveShadow = false;
+  addOutline(trunk, 0.009, 0x39282a);
+  group.add(trunk);
+
+  const canopyGeo = mergeSafe(canopyGeos, false);
+  const canopyMat = new THREE.MeshToonMaterial({
+    color: 0xffffff,
+    gradientMap: sakuraGradient,
+    vertexColors: true,
+    emissive: 0x3a1a28,
+    emissiveIntensity: 0.035,
+  });
+  const canopy = new THREE.Mesh(canopyGeo, canopyMat);
+  canopy.name = 'sakura-canopy';
+  canopy.castShadow = true;
+  canopy.receiveShadow = false;
+  // 花团是柔和的云，不加背面描边；否则每一朵都会出现硬边，像小石子。
+
+  const canopyGroup = new THREE.Group();
+  canopyGroup.add(canopy);
+  group.add(canopyGroup);
+
+  root.add(group);
+  return {
+    group,
+    canopyGroup,
+    canopy,
+    phase: rng() * TAU,
+    x: data.x,
+    z: data.z,
+    scale: data.s,
+    canopyY: 1.5 * data.s,
+    canopyRadius: 0.75 * data.s,
+    detail: data.detail,
+  };
+}
+
+const sakuraTrees = treeLayout.map(buildSakuraTree);
+
+const flowerTexture = canvasTexture(96, (ctx, size) => {
+  ctx.clearRect(0, 0, size, size);
+  const cx = size * 0.5, cy = size * 0.5;
+  for (let i = 0; i < 5; i++) {
+    const a = (i / 5) * Math.PI * 2 - Math.PI / 2;
+    const px = cx + Math.cos(a) * size * 0.18;
+    const py = cy + Math.sin(a) * size * 0.18;
+    const g = ctx.createRadialGradient(px, py, 1, px, py, size * 0.20);
+    g.addColorStop(0, 'rgba(255,255,255,0.98)');
+    g.addColorStop(0.55, 'rgba(255,226,237,0.98)');
+    g.addColorStop(1, 'rgba(255,185,210,0.15)');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.ellipse(px, py, size * 0.165, size * 0.11, a, 0, TAU);
+    ctx.fill();
+  }
+  ctx.fillStyle = '#ffe8a6';
+  ctx.beginPath();
+  ctx.arc(cx, cy, size * 0.075, 0, TAU);
+  ctx.fill();
+}, { wrapS: THREE.ClampToEdgeWrapping, wrapT: THREE.ClampToEdgeWrapping });
+
+const blossomPointMaterial = new THREE.PointsMaterial({
+  size: 0.17,
+  map: flowerTexture,
+  transparent: true,
+  alphaTest: 0.32,
+  depthWrite: false,
+  vertexColors: true,
+  sizeAttenuation: true,
+  opacity: 0.94,
+});
+
+const contactShadowTexture = canvasTexture(64, (ctx, size) => {
+  ctx.clearRect(0, 0, size, size);
+  const g = ctx.createRadialGradient(size / 2, size / 2, 2, size / 2, size / 2, size / 2);
+  g.addColorStop(0, 'rgba(244,255,245,1)');
+  g.addColorStop(0.55, 'rgba(244,255,245,0.48)');
+  g.addColorStop(1, 'rgba(244,255,245,0)');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, size, size);
+}, { wrapS: THREE.ClampToEdgeWrapping, wrapT: THREE.ClampToEdgeWrapping });
+
+const contactShadowMat = new THREE.MeshBasicMaterial({
+  map: contactShadowTexture,
+  transparent: true,
+  depthWrite: false,
+  color: 0x3f6b4b,
+  opacity: 0.13,
+  blending: THREE.NormalBlending,
+});
+
+function addTreeDetails() {
+  for (const tree of sakuraTrees) {
+    const pAttr = tree.canopy.geometry.attributes.position;
+    const nAttr = tree.canopy.geometry.attributes.normal;
+    const count = tree.detail >= 3 ? 460 : tree.detail === 2 ? 230 : 70;
+    const positions = new Float32Array(count * 3);
+    const colors = new Float32Array(count * 3);
+    const rng = mulberry32(Math.floor(tree.phase * 100000) + 17);
+    const palette = [0xfff8fa, 0xffedf3, 0xffdce8, 0xffd0e1];
+    for (let i = 0; i < count; i++) {
+      const idx = Math.floor(rng() * pAttr.count);
+      const px = pAttr.getX(idx);
+      const py = pAttr.getY(idx);
+      const pz = pAttr.getZ(idx);
+      const nx = nAttr ? nAttr.getX(idx) : 0;
+      const ny = nAttr ? nAttr.getY(idx) : 1;
+      const nz = nAttr ? nAttr.getZ(idx) : 0;
+      positions[i * 3] = px + nx * 0.018 + (rng() - 0.5) * 0.02;
+      positions[i * 3 + 1] = py + ny * 0.018 + (rng() - 0.5) * 0.02;
+      positions[i * 3 + 2] = pz + nz * 0.018 + (rng() - 0.5) * 0.02;
+      const c = new THREE.Color(palette[Math.floor(rng() * palette.length)]);
+      colors[i * 3] = c.r;
+      colors[i * 3 + 1] = c.g;
+      colors[i * 3 + 2] = c.b;
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+    g.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+    const points = new THREE.Points(g, blossomPointMaterial);
+    points.frustumCulled = false;
+    tree.canopyGroup.add(points);
+
+    const shadow = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), contactShadowMat);
+    shadow.rotation.x = -Math.PI / 2;
+    shadow.position.y = 0.018;
+    shadow.scale.set(1.45 * tree.scale, 1.26 * tree.scale, 1);
+    shadow.renderOrder = 1;
+    tree.group.add(shadow);
+  }
+}
+addTreeDetails();
+
+function buildFallenPetals() {
+  const rng = mulberry32(777);
+  const petalShape = new THREE.Shape();
+  petalShape.moveTo(0, 0.075);
+  petalShape.bezierCurveTo(0.052, 0.052, 0.068, 0.005, 0.040, -0.032);
+  petalShape.bezierCurveTo(0.026, -0.052, 0.010, -0.054, 0, -0.030);
+  petalShape.bezierCurveTo(-0.010, -0.054, -0.026, -0.052, -0.040, -0.032);
+  petalShape.bezierCurveTo(-0.068, 0.005, -0.052, 0.052, 0, 0.075);
+  const petalGeo = new THREE.ShapeGeometry(petalShape, 3);
+  petalGeo.scale(0.72, 0.72, 0.72);
+
+  const count = 180;
+  const mesh = new THREE.InstancedMesh(
+    petalGeo,
+    new THREE.MeshToonMaterial({
+      color: 0xffffff,
+      gradientMap: toonGradient,
+      side: THREE.DoubleSide,
+    }),
+    count
+  );
+  const colors = [0xffd8e5, 0xffc7da, 0xffe8ef, 0xf8b9ce];
+  const m = new THREE.Matrix4();
+  const q = new THREE.Quaternion();
+  const s = new THREE.Vector3();
+  const p = new THREE.Vector3();
+  let placed = 0;
+  let guard = 0;
+  while (placed < count && guard++ < 1600) {
+    const tree = sakuraTrees[Math.floor(rng() * sakuraTrees.length)];
+    const a = rng() * TAU;
+    const rr = Math.sqrt(rng()) * (0.85 + tree.scale * 0.7);
+    const x = tree.x + Math.cos(a) * rr;
+    const z = tree.z + Math.sin(a) * rr;
+    if (Math.abs(x) > 8.6 || Math.abs(z) > 8.6) continue;
+    const inWater = insideLake(x, z, -0.015);
+    if (!inWater && insideLake(x, z, 0.02)) continue;
+    if (!inWater && pointToRoadDistance(x, z) < 0.56) continue;
+    const y = inWater ? WORLD.waterY + 0.016 : terrainHeightAt(x, z) + 0.020;
+    q.setFromEuler(new THREE.Euler(-Math.PI / 2 + (rng() - 0.5) * 0.18, 0, rng() * TAU));
+    s.setScalar(0.65 + rng() * 0.65);
+    p.set(x, y, z);
+    m.compose(p, q, s);
+    mesh.setMatrixAt(placed, m);
+    mesh.setColorAt(placed, new THREE.Color(colors[Math.floor(rng() * colors.length)]));
+    placed++;
+  }
+  mesh.count = placed;
+  mesh.instanceMatrix.needsUpdate = true;
+  if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+  mesh.receiveShadow = true;
+  mesh.castShadow = false;
+  root.add(mesh);
+  return mesh;
+}
+
+function pointToRoadDistance(x, z) {
+  let best = Infinity;
+  const samples = roadInfo.samples;
+  for (let i = 0; i < samples.length; i += 3) {
+    const s = samples[i];
+    const d = Math.hypot(x - s.x, z - s.z);
+    if (d < best) best = d;
+  }
+  return best;
+}
+
+const fallenPetals = buildFallenPetals();
+
+function makeConiferGeometry() {
+  const geos = [];
+  const trunkColor = new THREE.Color(0x593f34);
+  const leafA = new THREE.Color(0x367b58);
+  const leafB = new THREE.Color(0x47966a);
+  const addColored = (g, color) => {
+    const colors = new Float32Array(g.attributes.position.count * 3);
+    for (let i = 0; i < g.attributes.position.count; i++) {
+      colors[i * 3] = color.r;
+      colors[i * 3 + 1] = color.g;
+      colors[i * 3 + 2] = color.b;
+    }
+    g.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+    return g;
+  };
+  const trunk = new THREE.CylinderGeometry(0.035, 0.055, 0.42, 5);
+  trunk.translate(0, 0.21, 0);
+  geos.push(addColored(trunk, trunkColor));
+  for (let i = 0; i < 3; i++) {
+    const cone = new THREE.ConeGeometry(0.34 - i * 0.075, 0.42, 7);
+    cone.translate(0, 0.38 + i * 0.22, 0);
+    geos.push(addColored(cone, i % 2 ? leafB : leafA));
+  }
+  return mergeSafe(geos, false);
+}
+
+function buildFootForest() {
+  const rng = mulberry32(909);
+  const proto = makeConiferGeometry();
+  const material = toonMaterial(0xffffff, { vertexColors: true });
+  const positions = [];
+  let guard = 0;
+  while (positions.length < 26 && guard++ < 500) {
+    const a = rng() * TAU;
+    const t = 0.89 + rng() * 0.19;
+    const x = FUJI.cx + Math.cos(a) * FUJI.rx * t;
+    const z = FUJI.cz + Math.sin(a) * FUJI.rz * t;
+    if (Math.abs(x) > 8.4 || Math.abs(z) > 8.4) continue;
+    if (z < FUJI.cz + 0.8) continue; // 只把树放在山脚朝向观众的一侧
+    if (insideLake(x, z, 0.08)) continue;
+    if (pointToRoadDistance(x, z) < 0.72) continue;
+    const y = terrainHeightAt(x, z);
+    if (y < 0.06) continue;
+    positions.push({ x, z, y, s: 0.52 + rng() * 0.48 });
+  }
+  const mesh = new THREE.InstancedMesh(proto, material, positions.length);
+  const m = new THREE.Matrix4();
+  const q = new THREE.Quaternion();
+  const c = new THREE.Color();
+  positions.forEach((p, i) => {
+    q.setFromEuler(new THREE.Euler(0, rng() * TAU, 0));
+    m.compose(new THREE.Vector3(p.x, p.y, p.z), q, new THREE.Vector3(p.s, p.s, p.s));
+    mesh.setMatrixAt(i, m);
+    c.setHSL(0.35 + rng() * 0.05, 0.44 + rng() * 0.16, 0.36 + rng() * 0.10);
+    mesh.setColorAt(i, c);
+  });
+  mesh.instanceMatrix.needsUpdate = true;
+  if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+  mesh.castShadow = true;
+  mesh.receiveShadow = true;
+  root.add(mesh);
+
+  // 灌木：山脚与湖岸之间的绿色填充
+  const shrubProto = makePuffBase(1, 4242);
+  const shrubPositions = [];
+  guard = 0;
+  while (shrubPositions.length < 42 && guard++ < 800) {
+    const x = (rng() - 0.5) * 15.6;
+    const z = (rng() - 0.5) * 15.2 + 0.2;
+    if (insideLake(x, z, 0.07)) continue;
+    if (pointToRoadDistance(x, z) < 0.75) continue;
+    if (z > 3.2 && Math.abs(x) < 3.2) continue;
+    const y = terrainHeightAt(x, z);
+    shrubPositions.push({ x, y, z, s: 0.13 + rng() * 0.22, hue: 0.28 + rng() * 0.08 });
+  }
+  const shrubs = new THREE.InstancedMesh(shrubProto, toonMaterial(0xffffff), shrubPositions.length);
+  shrubPositions.forEach((p, i) => {
+    q.setFromEuler(new THREE.Euler(rng() * 0.3, rng() * TAU, rng() * 0.3));
+    m.compose(new THREE.Vector3(p.x, p.y + p.s * 0.35, p.z), q, new THREE.Vector3(p.s * 1.2, p.s * 0.8, p.s * 1.2));
+    shrubs.setMatrixAt(i, m);
+    c.setHSL(p.hue, 0.42, 0.34 + rng() * 0.10);
+    shrubs.setColorAt(i, c);
+  });
+  shrubs.instanceMatrix.needsUpdate = true;
+  if (shrubs.instanceColor) shrubs.instanceColor.needsUpdate = true;
+  shrubs.castShadow = true;
+  shrubs.receiveShadow = true;
+  root.add(shrubs);
+}
+buildFootForest();
+
+function makeGrassGeometry() {
+  const positions = [];
+  const indices = [];
+  const blades = 3;
+  for (let b = 0; b < blades; b++) {
+    const a = (b / blades) * TAU + 0.35;
+    const w = 0.028;
+    const h = 0.13 + b * 0.035;
+    const ox = Math.cos(a) * 0.02;
+    const oz = Math.sin(a) * 0.02;
+    const dx = Math.cos(a) * w;
+    const dz = Math.sin(a) * w;
+    const base = positions.length / 3;
+    positions.push(ox - dx, 0, oz - dz);
+    positions.push(ox + dx, 0, oz + dz);
+    positions.push(ox + dx * 0.12, h, oz + dz * 0.12);
+    positions.push(ox - dx * 0.12, h, oz - dz * 0.12);
+    indices.push(base, base + 1, base + 2, base, base + 2, base + 3);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  g.setIndex(indices);
+  g.computeVertexNormals();
+  return g;
+}
+
+const pathPointsForGrass = [
+  [0.55, 7.4], [0.58, 7.02], [1.08, 6.38], [1.5, 5.74], [1.7, 5.35],
+  [-2.72, 7.52], [-3.05, 7.03], [-3.4, 6.6], [-3.78, 6.2],
+];
+function nearPath(x, z) {
+  for (const p of pathPointsForGrass) {
+    if (Math.hypot(x - p[0], z - p[1]) < 0.42) return true;
+  }
+  return false;
+}
+
+function buildGrass() {
+  const rng = mulberry32(1234);
+  const proto = makeGrassGeometry();
+  const positions = [];
+  let guard = 0;
+  while (positions.length < 1250 && guard++ < 8000) {
+    const x = (rng() - 0.5) * 17.2;
+    const z = (rng() - 0.5) * 17.2;
+    if (insideLake(x, z, 0.018)) continue;
+    if (pointToRoadDistance(x, z) < 0.64) continue;
+    if (nearPath(x, z)) continue;
+    if (Math.abs(x) < 2.8 && z > 4.5) continue; // 前景留出干净的观景面
+    positions.push({ x, z, y: terrainHeightAt(x, z), s: 0.65 + rng() * 1.05, a: rng() * TAU, h: 0.3 + rng() * 0.4 });
+  }
+  const mesh = new THREE.InstancedMesh(
+    proto,
+    new THREE.MeshToonMaterial({
+      color: 0xffffff,
+      gradientMap: toonGradient,
+      side: THREE.DoubleSide,
+    }),
+    positions.length
+  );
+  const m = new THREE.Matrix4();
+  const q = new THREE.Quaternion();
+  const c = new THREE.Color();
+  positions.forEach((p, i) => {
+    q.setFromEuler(new THREE.Euler((rng() - 0.5) * 0.14, p.a, (rng() - 0.5) * 0.12));
+    m.compose(
+      new THREE.Vector3(p.x, p.y, p.z),
+      q,
+      new THREE.Vector3(p.s, p.h * 1.8, p.s)
+    );
+    mesh.setMatrixAt(i, m);
+    c.setHSL(0.27 + rng() * 0.07, 0.40 + rng() * 0.22, 0.34 + rng() * 0.16);
+    mesh.setColorAt(i, c);
+  });
+  mesh.instanceMatrix.needsUpdate = true;
+  if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+  mesh.receiveShadow = true;
+  mesh.castShadow = false;
+  root.add(mesh);
+
+  // 湖岸的高草 / 芦苇
+  const reeds = [];
+  guard = 0;
+  while (reeds.length < 150 && guard++ < 1000) {
+    const a = rng() * TAU;
+    const t = 1.012 + rng() * 0.075;
+    const p = lakePoint(a, t);
+    if (Math.abs(p.x) > 8.5 || Math.abs(p.z) > 8.5) continue;
+    if (pointToRoadDistance(p.x, p.z) < 0.62) continue;
+    reeds.push({ x: p.x, z: p.z, y: terrainHeightAt(p.x, p.z), s: 0.8 + rng() * 0.9, a: rng() * TAU });
+  }
+  const reedMesh = new THREE.InstancedMesh(
+    proto,
+    new THREE.MeshToonMaterial({
+      color: 0xffffff,
+      gradientMap: toonGradient,
+      side: THREE.DoubleSide,
+    }),
+    reeds.length
+  );
+  reeds.forEach((p, i) => {
+    q.setFromEuler(new THREE.Euler(0, p.a, 0));
+    m.compose(new THREE.Vector3(p.x, p.y + 0.01, p.z), q, new THREE.Vector3(p.s, p.s * 2.8, p.s));
+    reedMesh.setMatrixAt(i, m);
+    c.setHSL(0.19 + rng() * 0.10, 0.42, 0.35 + rng() * 0.11);
+    reedMesh.setColorAt(i, c);
+  });
+  reedMesh.instanceMatrix.needsUpdate = true;
+  if (reedMesh.instanceColor) reedMesh.instanceColor.needsUpdate = true;
+  reedMesh.receiveShadow = true;
+  reedMesh.castShadow = false;
+  root.add(reedMesh);
+}
+buildGrass();
+
+function buildRocks() {
+  const rng = mulberry32(808);
+  const rocks = [];
+  const addRock = (x, z, sx, sy, sz, inWater = false) => {
+    const g = new THREE.IcosahedronGeometry(1, 1);
+    const p = g.attributes.position;
+    for (let i = 0; i < p.count; i++) {
+      const x0 = p.getX(i), y0 = p.getY(i), z0 = p.getZ(i);
+      const n = noise2(x0 * 2.2 + x * 4.1, z0 * 2.2 + z * 3.7) - 0.5;
+      const n2 = noise2(y0 * 3.1 - x * 2.2, x0 * 3.7 + z * 2.1) - 0.5;
+      p.setXYZ(i, x0 * (1 + n * 0.32 + n2 * 0.1), y0 * (0.7 + n2 * 0.2), z0 * (1 + n * 0.32 - n2 * 0.08));
+    }
+    g.computeVertexNormals();
+    g.scale(sx, sy, sz);
+    g.rotateY(rng() * TAU);
+    const y = inWater ? WORLD.waterY - sy * 0.35 : terrainHeightAt(x, z) - sy * 0.10;
+    g.translate(x, y + sy * 0.55, z);
+    const col = new THREE.Color(inWater ? 0x7d8b8b : PALETTE.rock);
+    col.offsetHSL(0, 0, (rng() - 0.5) * 0.08);
+    const colors = new Float32Array(p.count * 3);
+    const nAttr = g.attributes.normal;
+    for (let i = 0; i < p.count; i++) {
+      const up = clamp(nAttr.getY(i) * 0.5 + 0.5, 0, 1);
+      const tint = col.clone().lerp(new THREE.Color(PALETTE.rockLight), up * 0.42);
+      colors[i * 3] = tint.r;
+      colors[i * 3 + 1] = tint.g;
+      colors[i * 3 + 2] = tint.b;
+    }
+    g.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+    rocks.push(g);
+  };
+
+  const shoreAngles = [0.05, 0.35, 0.70, 1.02, 1.34, 1.72, 2.13, 2.52, 2.90, 3.24, 3.64, 4.18, 4.66, 5.18, 5.64, 5.95];
+  for (const a of shoreAngles) {
+    const t = 1.01 + rng() * 0.055;
+    const p = lakePoint(a, t);
+    addRock(p.x, p.z, 0.10 + rng() * 0.21, 0.08 + rng() * 0.16, 0.09 + rng() * 0.18, false);
+  }
+  for (let i = 0; i < 8; i++) {
+    const a = rng() * TAU;
+    const p = lakePoint(a, 0.93 + rng() * 0.05);
+    addRock(p.x, p.z, 0.08 + rng() * 0.14, 0.07 + rng() * 0.11, 0.08 + rng() * 0.12, true);
+  }
+  addRock(-4.85, 5.13, 0.32, 0.20, 0.28, false);
+  addRock(4.72, 5.45, 0.25, 0.16, 0.22, false);
+  addRock(-3.93, -0.88, 0.23, 0.18, 0.22, false);
+
+  const geo = mergeSafe(rocks, false);
+  const mesh = new THREE.Mesh(geo, toonMaterial(0xffffff, { vertexColors: true }));
+  mesh.castShadow = true;
+  mesh.receiveShadow = true;
+  addOutline(mesh, 0.008, 0x4d5654);
+  root.add(mesh);
+
+  // 湖岸浅水里的几块小石，给水面增加落点
+  const pebbleCount = 26;
+  const pebbleGeo = new THREE.IcosahedronGeometry(1, 0);
+  const pebbles = new THREE.InstancedMesh(pebbleGeo, toonMaterial(0xa5a596), pebbleCount);
+  const m = new THREE.Matrix4();
+  const q = new THREE.Quaternion();
+  for (let i = 0; i < pebbleCount; i++) {
+    const a = rng() * TAU;
+    const p = lakePoint(a, 0.97 + rng() * 0.07);
+    q.setFromEuler(new THREE.Euler(rng(), rng() * TAU, rng()));
+    m.compose(new THREE.Vector3(p.x, WORLD.waterY - 0.005, p.z), q, new THREE.Vector3(0.035, 0.025, 0.035));
+    pebbles.setMatrixAt(i, m);
+  }
+  pebbles.instanceMatrix.needsUpdate = true;
+  pebbles.castShadow = true;
+  root.add(pebbles);
+}
+buildRocks();
+
+function buildShoreGrains() {
+  const rng = mulberry32(2402);
+  const geo = new THREE.IcosahedronGeometry(1, 0);
+  const mesh = new THREE.InstancedMesh(geo, toonMaterial(0xd6cfb6), 95);
+  const m = new THREE.Matrix4();
+  const q = new THREE.Quaternion();
+  for (let i = 0; i < 95; i++) {
+    const a = rng() * TAU;
+    const t = 1.005 + rng() * 0.09;
+    const p = lakePoint(a, t);
+    q.setFromEuler(new THREE.Euler(rng() * 0.6, rng() * TAU, rng() * 0.6));
+    const s = 0.018 + rng() * 0.035;
+    m.compose(
+      new THREE.Vector3(p.x, terrainHeightAt(p.x, p.z) + 0.02, p.z),
+      q,
+      new THREE.Vector3(s * 1.4, s * 0.6, s)
+    );
+    mesh.setMatrixAt(i, m);
+  }
+  mesh.instanceMatrix.needsUpdate = true;
+  mesh.receiveShadow = true;
+  mesh.castShadow = false;
+  root.add(mesh);
+}
+buildShoreGrains();
+
+/* --------------------------- 08 花瓣 / 云 / 鸟 --------------------------- */
+function makePetalGeometry() {
+  const shape = new THREE.Shape();
+  shape.moveTo(0, 0.078);
+  shape.bezierCurveTo(0.050, 0.054, 0.070, 0.006, 0.041, -0.031);
+  shape.bezierCurveTo(0.025, -0.053, 0.010, -0.057, 0, -0.032);
+  shape.bezierCurveTo(-0.010, -0.057, -0.025, -0.053, -0.041, -0.031);
+  shape.bezierCurveTo(-0.070, 0.006, -0.050, 0.054, 0, 0.078);
+  const geo = new THREE.ShapeGeometry(shape, 3);
+  const p = geo.attributes.position;
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i), y = p.getY(i);
+    p.setZ(i, (1 - clamp(y / 0.08, -1, 1)) * 0.010 + Math.abs(x) * 0.018);
+  }
+  geo.computeVertexNormals();
+  geo.scale(0.82, 0.82, 0.82);
+  return geo;
+}
+
+const dynamicPetals = (() => {
+  const rng = mulberry32(20260412);
+  const COUNT = 360;
+  const geo = makePetalGeometry();
+  const mat = new THREE.MeshToonMaterial({
+    color: 0xffffff,
+    gradientMap: toonGradient,
+    side: THREE.DoubleSide,
+    emissive: 0x35141f,
+    emissiveIntensity: 0.04,
+  });
+  const mesh = new THREE.InstancedMesh(geo, mat, COUNT);
+  mesh.name = 'petals-falling';
+  mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+  mesh.frustumCulled = false;
+  mesh.castShadow = false;
+  mesh.receiveShadow = false;
+  const colors = [0xffd5e4, 0xffc5d9, 0xffeaf1, 0xf8b6ce, 0xfff3f6];
+  const particles = [];
+  const m = new THREE.Matrix4();
+  const q = new THREE.Quaternion();
+  const e = new THREE.Euler();
+  const scale = new THREE.Vector3();
+  const pos = new THREE.Vector3();
+
+  function spawn(p, initial = false) {
+    const tree = sakuraTrees[Math.floor(rng() * sakuraTrees.length)];
+    const a = rng() * TAU;
+    const rr = Math.sqrt(rng()) * (0.20 + tree.scale * 0.42);
+    p.x = tree.x + Math.cos(a) * rr;
+    p.z = tree.z + Math.sin(a) * rr;
+    const ground = insideLake(p.x, p.z, -0.02) ? WORLD.waterY : terrainHeightAt(p.x, p.z);
+    const top = ground + (1.15 + rng() * 0.8) * tree.scale;
+    p.y = initial
+      ? ground + 0.25 + rng() * (top - ground)
+      : top + 0.1 + rng() * 0.7;
+    p.baseScale = 0.82 + rng() * 0.82;
+    p.fall = 0.14 + rng() * 0.20;
+    p.drift = 0.035 + rng() * 0.075;
+    p.phase = rng() * TAU;
+    p.spin = new THREE.Vector3((rng() - 0.5) * 2.6, (rng() - 0.5) * 2.2, (rng() - 0.5) * 2.6);
+    p.rot = new THREE.Euler(rng() * TAU, rng() * TAU, rng() * TAU);
+    p.landed = false;
+    p.landTime = 0;
+    p.wait = 2.2 + rng() * 3.2;
+    p.water = false;
+  }
+
+  for (let i = 0; i < COUNT; i++) {
+    const p = {
+      pos: new THREE.Vector3(),
+      baseScale: 1,
+      fall: 0.2,
+      drift: 0.05,
+      phase: 0,
+      spin: new THREE.Vector3(),
+      rot: new THREE.Euler(),
+      landed: false,
+      landTime: 0,
+      wait: 3,
+      water: false,
+    };
+    spawn(p, true);
+    particles.push(p);
+  }
+  mesh.setColorAt(0, new THREE.Color(0xffffff));
+  // 先随时间做一次矩阵初始化
+  let dummyTime = 0;
+  update(0, dummyTime);
+  root.add(mesh);
+
+  function update(dt, time) {
+    for (let i = 0; i < particles.length; i++) {
+      const p = particles[i];
+      if (!p.landed) {
+        p.pos.y -= p.fall * dt;
+        const sway = Math.sin(time * 1.15 + p.phase) * p.drift + 0.045;
+        p.pos.x += (sway + Math.sin(time * 0.37 + p.phase * 2.1) * 0.022) * dt;
+        p.pos.z += (Math.cos(time * 0.92 + p.phase) * 0.035 + 0.012) * dt;
+        p.rot.x += p.spin.x * dt;
+        p.rot.y += p.spin.y * dt;
+        p.rot.z += p.spin.z * dt;
+        const onWater = insideLake(p.pos.x, p.pos.z, -0.01);
+        const ground = onWater ? WORLD.waterY + 0.018 : terrainHeightAt(p.pos.x, p.pos.z) + 0.024;
+        if (p.pos.y <= ground) {
+          p.pos.y = ground;
+          p.landed = true;
+          p.landTime = time;
+          p.water = onWater;
+          p.rot.x = -Math.PI / 2 + (Math.random() - 0.5) * 0.14;
+          p.rot.z = Math.random() * TAU;
+          p.rot.y = 0;
+        }
+      } else {
+        const age = time - p.landTime;
+        if (p.water) {
+          p.pos.x += Math.sin(time * 0.55 + p.phase) * 0.012 * dt;
+          p.pos.z += Math.cos(time * 0.45 + p.phase) * 0.009 * dt;
+        }
+        if (age > p.wait) {
+          spawn(p, false);
+        }
+      }
+
+      let s = p.baseScale;
+      if (p.landed) {
+        const age = time - p.landTime;
+        s *= 1 - smoothstep(p.wait - 0.7, p.wait, age);
+      }
+      e.copy(p.rot);
+      q.setFromEuler(e);
+      pos.copy(p.pos);
+      scale.set(s, s, s);
+      m.compose(pos, q, scale);
+      mesh.setMatrixAt(i, m);
+      if (!mesh.instanceColor) {
+        mesh.setColorAt(i, new THREE.Color(0xffd5e4));
+      }
+    }
+    mesh.instanceMatrix.needsUpdate = true;
+    if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+  }
+
+  // 初始化颜色
+  for (let i = 0; i < COUNT; i++) {
+    mesh.setColorAt(i, new THREE.Color(colors[Math.floor(rng() * colors.length)]));
+  }
+  if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+
+  return { mesh, particles, update };
+})();
+
+function buildClouds() {
+  const rng = mulberry32(451);
+  const cloudGroups = [];
+  const base = makePuffBase(2, 908);
+  const cloudGradient = (() => {
+    const data = new Uint8Array([222, 222, 222, 255, 244, 244, 244, 255, 255, 255, 255, 255]);
+    const tex = new THREE.DataTexture(data, 3, 1, THREE.RGBAFormat);
+    tex.minFilter = THREE.NearestFilter;
+    tex.magFilter = THREE.NearestFilter;
+    tex.generateMipmaps = false;
+    tex.needsUpdate = true;
+    return tex;
+  })();
+  const cloudMat = new THREE.MeshToonMaterial({
+    color: 0xffffff,
+    gradientMap: cloudGradient,
+    vertexColors: true,
+    emissive: 0xe8f4ff,
+    emissiveIntensity: 0.05,
+  });
+  const cloudSpots = [
+    [-8.2, 7.3, -17.0, 2.0],
+    [0.2, 9.1, -22.5, 1.5],
+    [10.6, 6.5, -18.6, 1.7],
+    [-15.0, 8.6, -24.0, 1.22],
+    [16.2, 9.5, -25.0, 1.12],
+    [-2.8, 5.5, -27.0, 2.5],
+  ];
+  for (let c = 0; c < cloudSpots.length; c++) {
+    const geos = [];
+    const puffCount = 9 + Math.floor(rng() * 4);
+    for (let i = 0; i < puffCount; i++) {
+      const g = base.clone();
+      const sx = 0.62 + rng() * 0.70;
+      const sy = 0.30 + rng() * 0.38;
+      const sz = 0.50 + rng() * 0.58;
+      const px = (i - puffCount * 0.5) * 0.34 + (rng() - 0.5) * 0.26;
+      const py = 0.02 + Math.sin((i / Math.max(1, puffCount - 1)) * Math.PI) * 0.36 + (rng() - 0.5) * 0.10;
+      const pz = (rng() - 0.5) * 0.30;
+      const m = new THREE.Matrix4().compose(
+        new THREE.Vector3(px, py, pz),
+        new THREE.Quaternion().setFromEuler(new THREE.Euler(rng() * 0.2, rng() * TAU, rng() * 0.2)),
+        new THREE.Vector3(sx, sy, sz)
+      );
+      g.applyMatrix4(m);
+      const colors = new Float32Array(g.attributes.position.count * 3);
+      const low = new THREE.Color(0xd5e6f6);
+      const high = new THREE.Color(0xffffff);
+      for (let k = 0; k < g.attributes.position.count; k++) {
+        const yy = g.attributes.position.getY(k);
+        const cc = low.clone().lerp(high, clamp(yy / 0.55 + 0.42, 0, 1));
+        colors[k * 3] = cc.r;
+        colors[k * 3 + 1] = cc.g;
+        colors[k * 3 + 2] = cc.b;
+      }
+      g.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+      geos.push(g);
+    }
+    const mesh = new THREE.Mesh(mergeSafe(geos, false), cloudMat);
+    mesh.name = 'cloud';
+    mesh.castShadow = false;
+    mesh.receiveShadow = false;
+    const g = new THREE.Group();
+    g.add(mesh);
+    const spot = cloudSpots[c];
+    g.position.set(spot[0], spot[1], spot[2]);
+    g.scale.setScalar(spot[3]);
+    g.userData.speed = 0.055 + rng() * 0.045;
+    g.rotation.y = rng() * TAU;
+    root.add(g);
+    cloudGroups.push(g);
+  }
+  return cloudGroups;
+}
+const clouds = buildClouds();
+
+function buildBirdFlock() {
+  const flock = new THREE.Group();
+  const birdMat = new THREE.MeshBasicMaterial({
+    color: 0x3b485b,
+    side: THREE.DoubleSide,
+  });
+  const wingGeo = new THREE.BufferGeometry();
+  wingGeo.setAttribute('position', new THREE.Float32BufferAttribute([
+    0, 0, 0,
+    -0.09, 0, -0.18,
+    0.10, 0, -0.035,
+  ], 3));
+  wingGeo.computeVertexNormals();
+  const bodyGeo = new THREE.SphereGeometry(1, 5, 3);
+  const birds = [];
+  for (let i = 0; i < 5; i++) {
+    const bird = new THREE.Group();
+    const body = new THREE.Mesh(bodyGeo, birdMat);
+    body.scale.set(0.075, 0.017, 0.022);
+    bird.add(body);
+    const left = new THREE.Mesh(wingGeo, birdMat);
+    left.scale.z = 1;
+    bird.add(left);
+    const right = new THREE.Mesh(wingGeo, birdMat);
+    right.scale.z = -1;
+    bird.add(right);
+    bird.position.set(-i * 0.32, Math.abs(i - 2) * 0.10, (i - 2) * 0.24);
+    bird.scale.setScalar(1.05 + (i % 2) * 0.16);
+    bird.userData.left = left;
+    bird.userData.right = right;
+    bird.userData.phase = i * 0.55;
+    flock.add(bird);
+    birds.push(bird);
+  }
+  flock.visible = false;
+  root.add(flock);
+  return { flock, birds };
+}
+const birdFlock = buildBirdFlock();
+
+/* ------------------------------ 09 动画 ------------------------------ */
+const clock = new THREE.Clock();
+let elapsed = 0;
+let firstFrame = true;
+let reflectionFrame = 0;
+
+function updateSakura(dt, time) {
+  for (const tree of sakuraTrees) {
+    const sway = Math.sin(time * 0.52 + tree.phase) * 0.0065 + Math.sin(time * 0.27 + tree.phase * 1.7) * 0.0035;
+    tree.canopyGroup.rotation.z = sway;
+    tree.canopyGroup.rotation.x = Math.cos(time * 0.41 + tree.phase * 1.3) * 0.0045;
+    tree.canopyGroup.position.y = Math.sin(time * 0.63 + tree.phase) * 0.004;
+  }
+}
+
+function updateClouds(dt, time) {
+  for (const cloud of clouds) {
+    cloud.position.x += cloud.userData.speed * dt;
+    if (cloud.position.x > 22) cloud.position.x = -22;
+    cloud.position.y += Math.sin(time * 0.08 + cloud.position.z) * 0.0015;
+  }
+}
+
+function updateBirds(dt, time) {
+  const duration = 32;
+  const phase = ((time + 7) % duration) / duration;
+  const visible = phase < 0.46;
+  birdFlock.flock.visible = visible;
+  if (!visible) return;
+  const p = phase / 0.46;
+  const x = -12.5 + p * 25;
+  const y = 9.2 + Math.sin(p * Math.PI) * 1.2;
+  const z = -9.6;
+  birdFlock.flock.position.set(x, y, z);
+  birdFlock.flock.rotation.y = Math.PI * 0.06;
+  birdFlock.flock.rotation.z = -0.05;
+  for (const bird of birdFlock.birds) {
+    const flap = Math.sin(time * 7.0 + bird.userData.phase) * 0.55;
+    bird.userData.left.rotation.x = flap;
+    bird.userData.right.rotation.x = -flap;
+  }
+}
+
+function updateCameraBounds() {
+  const target = controls.target;
+  let changed = false;
+  if (target.x < -6.0) { target.x = -6.0; changed = true; }
+  if (target.x > 6.0) { target.x = 6.0; changed = true; }
+  if (target.z < -6.0) { target.z = -6.0; changed = true; }
+  if (target.z > 6.0) { target.z = 6.0; changed = true; }
+  if (target.y < -1.35) { target.y = -1.35; changed = true; }
+  if (target.y > 6.2) { target.y = 6.2; changed = true; }
+  if (changed) controls.update();
+  // 相机不钻到底座下面
+  if (camera.position.y < 0.55) {
+    camera.position.y = 0.55;
+    camera.lookAt(controls.target);
+  }
+}
+
+function onResize() {
+  const width = window.innerWidth;
+  const height = window.innerHeight;
+  camera.aspect = width / height;
+  camera.updateProjectionMatrix();
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.65));
+  renderer.setSize(width, height);
+  makeReflectionTarget();
+  if (!userMovedCamera) fitCameraToModel();
+}
+window.addEventListener('resize', onResize);
+
+function animate() {
+  requestAnimationFrame(animate);
+  const dt = Math.min(clock.getDelta(), 0.05);
+  elapsed += dt;
+
+  controls.update();
+  updateCameraBounds();
+  camera.updateMatrixWorld();
+  sky.position.copy(camera.position);
+
+  waterUniforms.uTime.value = elapsed;
+  updateCars(dt, elapsed);
+  updateSakura(dt, elapsed);
+  dynamicPetals.update(dt, elapsed);
+  updateClouds(dt, elapsed);
+  updateBirds(dt, elapsed);
+
+  if (firstFrame) {
+    renderer.shadowMap.needsUpdate = true;
+    firstFrame = false;
+  }
+  // 水面倒影以 30Hz 更新，画面仍然连续，但把镜面渲染成本减半
+  reflectionFrame++;
+  if (reflectionFrame % 2 === 0) updateReflection();
+  renderer.render(scene, camera);
+}
+
+root.position.y = 0;
+animate();
+</script>
+</body>
+</html>

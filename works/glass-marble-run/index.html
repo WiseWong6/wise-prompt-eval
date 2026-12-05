@@ -1,0 +1,1577 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>玻璃弹珠轨道塔</title>
+<style>
+  html, body {
+    margin: 0;
+    height: 100%;
+    background: #f6efe8;
+    overflow: hidden;
+  }
+  canvas { display: block; cursor: grab; }
+  canvas:active { cursor: grabbing; }
+  body::after {
+    content: "";
+    pointer-events: none;
+    position: fixed;
+    inset: 0;
+    background: radial-gradient(ellipse at center, transparent 52%, rgba(176, 116, 78, 0.18) 100%);
+  }
+</style>
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"
+  }
+}
+</script>
+<script>
+  function showErr(message) {
+    const el = document.createElement('pre');
+    el.textContent = String(message || '页面出错');
+    el.style.cssText = 'position:fixed;left:16px;bottom:16px;max-width:min(560px,80vw);white-space:pre-wrap;color:#6d3a28;background:rgba(255,248,242,.92);padding:10px 12px;border-radius:10px;font:13px/1.45 ui-sans-serif,sans-serif;z-index:5';
+    document.body.appendChild(el);
+  }
+  window.addEventListener('error', (e) => showErr(e.message));
+  window.addEventListener('unhandledrejection', (e) => showErr(e.reason && (e.reason.stack || e.reason.message) || e.reason));
+</script>
+</head>
+<body>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+const G = 16;
+const MARBLE_R = 0.056;
+const BASE_Y = 0.12;
+const SPIRAL_R = 0.46;
+const TURNS = 1.62;
+const END_ANG = -0.62;
+const START_ANG = END_ANG - TURNS * Math.PI * 2;
+const SPIRAL_Y0 = 2.16;
+const SPIRAL_Y1 = 1.46;
+const THROAT_Y = 2.30;
+const HOLD_Y = 2.7;
+const BOWL_X = 0.22;
+const BOWL_Z = 0.78;
+const BOWL_INNER_R = 0.40;
+const BOWL_CENTER_LIFT = 0.50;
+const WAVE_EVERY = 1.85;
+const COLOR_EVERY = 1.65;
+
+const UP = new THREE.Vector3(0, 1, 0);
+const fp = new THREE.Vector3();
+const ft = new THREE.Vector3();
+const fr = new THREE.Vector3();
+const fu = new THREE.Vector3();
+const tmp = new THREE.Vector3();
+const tmp2 = new THREE.Vector3();
+
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+
+const PALETTES = [
+  { bed: '#f2b89c', ceramic: '#f0c2ae', wood: '#d09260', rail: '#b47b49', felt: '#f7e6d6', gem: '#ffe4d2', light: '#fff1e6' },
+  { bed: '#9ed3c3', ceramic: '#d4f1e6', wood: '#c49a62', rail: '#a68452', felt: '#e5f5ee', gem: '#d8fff3', light: '#eefcf7' },
+  { bed: '#cbb4e8', ceramic: '#e6dff8', wood: '#c9a078', rail: '#ae8868', felt: '#f3ecfb', gem: '#f0e6ff', light: '#f7f2ff' },
+  { bed: '#f0e0a2', ceramic: '#fbf3d2', wood: '#e0ae64', rail: '#c4964e', felt: '#fbf6e2', gem: '#fff3c4', light: '#fff9e8' },
+];
+
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.setClearColor(0xf6efe8, 1);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.0;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.domElement.addEventListener('contextmenu', (e) => e.preventDefault());
+document.body.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color('#f6efe8');
+
+const camera = new THREE.PerspectiveCamera(44, window.innerWidth / window.innerHeight, 0.06, 60);
+camera.position.set(2.35, 3.65, 3.05);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.target.set(0.08, 1.22, 0.1);
+controls.enableDamping = true;
+controls.dampingFactor = 0.065;
+controls.enablePan = false;
+controls.minDistance = 1.45;
+controls.maxDistance = 7.2;
+controls.minPolarAngle = 0.42;
+controls.maxPolarAngle = 1.28;
+controls.autoRotate = true;
+controls.autoRotateSpeed = 1.15;
+controls.rotateSpeed = 0.72;
+controls.zoomSpeed = 0.75;
+let resumeTimer = 0;
+controls.addEventListener('start', () => {
+  controls.autoRotate = false;
+  resumeTimer = 0;
+});
+controls.addEventListener('end', () => {
+  resumeTimer = performance.now() + 1500;
+});
+
+function makeCircleTexture() {
+  const c = document.createElement('canvas');
+  c.width = 64;
+  c.height = 64;
+  const g = c.getContext('2d');
+  const grd = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+  grd.addColorStop(0, 'rgba(255,255,255,1)');
+  grd.addColorStop(0.45, 'rgba(255,255,255,0.75)');
+  grd.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = grd;
+  g.fillRect(0, 0, 64, 64);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+function makeShadowTexture() {
+  const c = document.createElement('canvas');
+  c.width = 256;
+  c.height = 256;
+  const g = c.getContext('2d');
+  const grd = g.createRadialGradient(128, 128, 18, 128, 128, 128);
+  grd.addColorStop(0, 'rgba(92,58,36,0.34)');
+  grd.addColorStop(0.45, 'rgba(92,58,36,0.14)');
+  grd.addColorStop(1, 'rgba(92,58,36,0)');
+  g.fillStyle = grd;
+  g.fillRect(0, 0, 256, 256);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+function makeGrain() {
+  const c = document.createElement('canvas');
+  c.width = 256;
+  c.height = 256;
+  const g = c.getContext('2d');
+  g.fillStyle = '#e8e8e8';
+  g.fillRect(0, 0, 256, 256);
+  for (let y = 0; y < 256; y += 2) {
+    const v = 214 + Math.sin(y * 0.31) * 16 + Math.random() * 12;
+    g.strokeStyle = `rgb(${v | 0},${v | 0},${v | 0})`;
+    g.beginPath();
+    g.moveTo(0, y);
+    for (let x = 0; x <= 256; x += 18) g.lineTo(x, y + Math.sin(x * 0.08 + y * 0.2) * 1.4);
+    g.stroke();
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(2, 2);
+  tex.colorSpace = THREE.NoColorSpace;
+  return tex;
+}
+
+const grainTex = makeGrain();
+const pal0 = PALETTES[0];
+
+const bedMat = new THREE.MeshStandardMaterial({
+  color: pal0.bed,
+  roughness: 0.94,
+  metalness: 0,
+  envMapIntensity: 0.28,
+  side: THREE.DoubleSide,
+});
+const woodMat = new THREE.MeshStandardMaterial({
+  color: pal0.wood,
+  roughness: 0.74,
+  metalness: 0.02,
+  envMapIntensity: 0.32,
+  roughnessMap: grainTex,
+});
+const railMat = new THREE.MeshStandardMaterial({
+  color: pal0.rail,
+  roughness: 0.7,
+  metalness: 0.03,
+  envMapIntensity: 0.3,
+  roughnessMap: grainTex,
+});
+const ceramicMat = new THREE.MeshPhysicalMaterial({
+  color: pal0.ceramic,
+  roughness: 0.46,
+  metalness: 0,
+  clearcoat: 0.26,
+  clearcoatRoughness: 0.4,
+  envMapIntensity: 0.55,
+});
+const feltMat = new THREE.MeshStandardMaterial({
+  color: pal0.felt,
+  roughness: 1,
+  metalness: 0,
+  envMapIntensity: 0.18,
+});
+const gemMat = new THREE.MeshPhysicalMaterial({
+  color: pal0.gem,
+  roughness: 0.18,
+  metalness: 0,
+  transmission: 0.55,
+  thickness: 0.08,
+  clearcoat: 1,
+  emissive: new THREE.Color(pal0.gem),
+  emissiveIntensity: 0.35,
+  envMapIntensity: 1,
+});
+
+const GLASS_BASE = ['#fff4ee', '#f3fffb', '#f7f2ff', '#fff8e8', '#ffffff', '#ffeef4'].map((h) => new THREE.Color(h));
+
+function attachGlassSpots(mat) {
+  mat.onBeforeCompile = (shader) => {
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vLocal;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\n\tvLocal = position;');
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vLocal;')
+      .replace(
+        '#include <opaque_fragment>',
+        `#include <opaque_fragment>
+        {
+          vec3 lp = normalize(vLocal);
+          float s1 = pow(clamp(dot(lp, normalize(vec3(0.42, 0.62, 0.55))), 0.0, 1.0), 12.0);
+          float s2 = pow(clamp(dot(lp, normalize(vec3(-0.58, 0.22, -0.28))), 0.0, 1.0), 10.0);
+          float s3 = pow(clamp(dot(lp, normalize(vec3(0.12, -0.72, 0.28))), 0.0, 1.0), 16.0);
+          gl_FragColor.rgb += vec3(1.0, 0.985, 0.96) * s1 * 1.35;
+          gl_FragColor.rgb += vec3(1.0, 0.9, 0.78) * s2 * 0.75;
+          gl_FragColor.rgb += vec3(0.82, 0.93, 1.0) * s3 * 0.5;
+        }`
+      );
+  };
+}
+
+function makeGlass(tint) {
+  const mat = new THREE.MeshPhysicalMaterial({
+    color: 0xffffff,
+    metalness: 0,
+    roughness: 0.035,
+    transmission: 1,
+    thickness: 0.12,
+    ior: 1.52,
+    dispersion: 0.16,
+    clearcoat: 1,
+    clearcoatRoughness: 0.04,
+    attenuationColor: tint.clone(),
+    attenuationDistance: 0.42,
+    iridescence: 0.16,
+    iridescenceIOR: 1.28,
+    iridescenceThicknessRange: [120, 420],
+    specularIntensity: 1,
+    envMapIntensity: 1.3,
+    transparent: true,
+  });
+  attachGlassSpots(mat);
+  return mat;
+}
+
+const glassMats = GLASS_BASE.map((c) => makeGlass(c));
+
+const pmrem = new THREE.PMREMGenerator(renderer);
+scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+scene.environmentIntensity = 0.9;
+
+scene.add(new THREE.HemisphereLight(0xfff7f0, 0xe6d3c2, 0.62));
+const key = new THREE.DirectionalLight(0xfff3e8, 2.7);
+key.position.set(4.4, 7.4, 3.4);
+key.castShadow = true;
+key.shadow.mapSize.set(2048, 2048);
+key.shadow.camera.near = 1.2;
+key.shadow.camera.far = 18;
+key.shadow.camera.left = -2.4;
+key.shadow.camera.right = 2.4;
+key.shadow.camera.top = 2.4;
+key.shadow.camera.bottom = -2.4;
+key.shadow.bias = -0.00022;
+key.shadow.normalBias = 0.028;
+const keyTarget = new THREE.Object3D();
+keyTarget.position.set(0.15, 0.9, 0.15);
+scene.add(keyTarget);
+key.target = keyTarget;
+scene.add(key);
+const fill = new THREE.DirectionalLight(0xd5e4ff, 0.48);
+fill.position.set(-4.2, 3.1, -2.2);
+scene.add(fill);
+const rim = new THREE.DirectionalLight(0xffffff, 0.78);
+rim.position.set(-2.4, 4.8, -4.2);
+scene.add(rim);
+const funnelLight = new THREE.PointLight(0xfff6ea, 6, 2.4, 2);
+funnelLight.position.set(0, 2.7, 0);
+scene.add(funnelLight);
+const bowlGlow = new THREE.PointLight(0xfff1d2, 0, 1.8, 2);
+scene.add(bowlGlow);
+
+const bgGeo = new THREE.SphereGeometry(28, 40, 24);
+const bgColors = [];
+const bgPos = bgGeo.attributes.position;
+const cTop = new THREE.Color('#f6cbb6');
+const cMid = new THREE.Color('#f8efe6');
+const cBot = new THREE.Color('#e6d0be');
+const cTmp = new THREE.Color();
+for (let i = 0; i < bgPos.count; i++) {
+  const y = bgPos.getY(i) / 28;
+  if (y >= 0) cTmp.copy(cMid).lerp(cTop, Math.pow(y, 0.8));
+  else cTmp.copy(cMid).lerp(cBot, Math.pow(-y, 0.65));
+  bgColors.push(cTmp.r, cTmp.g, cTmp.b);
+}
+bgGeo.setAttribute('color', new THREE.Float32BufferAttribute(bgColors, 3));
+const bg = new THREE.Mesh(bgGeo, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, depthWrite: false }));
+bg.frustumCulled = false;
+bg.renderOrder = -2;
+scene.add(bg);
+
+const floor = new THREE.Mesh(
+  new THREE.PlaneGeometry(40, 40),
+  new THREE.MeshStandardMaterial({ color: '#f0e2d4', roughness: 1, metalness: 0, envMapIntensity: 0.12 })
+);
+floor.rotation.x = -Math.PI / 2;
+floor.position.y = 0;
+floor.receiveShadow = true;
+scene.add(floor);
+
+const contact = new THREE.Mesh(
+  new THREE.PlaneGeometry(2, 2),
+  new THREE.MeshBasicMaterial({ map: makeShadowTexture(), transparent: true, depthWrite: false, toneMapped: false })
+);
+contact.rotation.x = -Math.PI / 2;
+contact.position.y = 0.006;
+contact.renderOrder = -1;
+scene.add(contact);
+
+function frameInto(curve, u) {
+  const uu = clamp(u, 0, 1);
+  curve.getPointAt(uu, fp);
+  curve.getTangentAt(uu, ft);
+  if (ft.lengthSq() < 1e-8) ft.set(0, 0, 1);
+  ft.normalize();
+  fr.crossVectors(UP, ft);
+  if (fr.lengthSq() < 1e-8) fr.set(1, 0, 0);
+  fr.normalize();
+  fu.crossVectors(ft, fr).normalize();
+}
+
+function makeCurve(points) {
+  const clean = [];
+  for (const p of points) {
+    if (!clean.length || clean[clean.length - 1].distanceToSquared(p) > 1e-8) clean.push(p);
+  }
+  return new THREE.CatmullRomCurve3(clean, false, 'centripetal', 0.5);
+}
+
+const segments = [];
+function addSegment(points, opts) {
+  const curve = makeCurve(points);
+  const length = curve.getLength();
+  const seg = {
+    curve,
+    length,
+    exit: opts.exit,
+    next: opts.next ?? null,
+    jump: opts.jump || 0,
+    landOn: opts.landOn ?? null,
+    halfClear: opts.halfClear ?? 0.042,
+    bedWidth: opts.bedWidth ?? 0.26,
+    railOffset: opts.railOffset ?? 0.112,
+    railRadius: opts.railRadius ?? 0.02,
+    samples: opts.samples ?? 48,
+  };
+  segments.push(seg);
+  return segments.length - 1;
+}
+
+function spiralPoint(t) {
+  const ang = START_ANG + (END_ANG - START_ANG) * t;
+  const y = SPIRAL_Y0 + (SPIRAL_Y1 - SPIRAL_Y0) * t;
+  return new THREE.Vector3(Math.cos(ang) * SPIRAL_R, y, Math.sin(ang) * SPIRAL_R);
+}
+
+function cubic(a, b, c, d, t, target) {
+  const u = 1 - t;
+  target.copy(a).multiplyScalar(u * u * u)
+    .addScaledVector(b, 3 * u * u * t)
+    .addScaledVector(c, 3 * u * t * t)
+    .addScaledVector(d, t * t * t);
+  return target;
+}
+
+const spiralStart = spiralPoint(0);
+const startTan = new THREE.Vector3(-Math.sin(START_ANG), 0, Math.cos(START_ANG)).normalize();
+const throatExit = new THREE.Vector3(Math.cos(START_ANG) * 0.1, THROAT_Y + 0.012, Math.sin(START_ANG) * 0.1);
+const feedB = throatExit.clone().lerp(spiralStart, 0.38);
+feedB.y = THROAT_Y - 0.02;
+const feedC = spiralStart.clone().addScaledVector(startTan, -0.2);
+feedC.y = spiralStart.y + 0.05;
+const feederPts = [];
+for (let i = 0; i <= 28; i++) {
+  feederPts.push(cubic(throatExit, feedB, feedC, spiralStart, i / 28, new THREE.Vector3()).clone());
+}
+
+const spiralPts = [];
+for (let i = 0; i <= 150; i++) spiralPts.push(spiralPoint(i / 150));
+
+const endTan = new THREE.Vector3(-Math.sin(END_ANG), 0, Math.cos(END_ANG)).normalize();
+const spiralEnd = spiralPoint(1);
+
+function rampPoints(origin, dir, length, drop, steps) {
+  const pts = [];
+  for (let i = 0; i <= steps; i++) {
+    const t = i / steps;
+    pts.push(origin.clone().addScaledVector(dir, length * t).add(new THREE.Vector3(0, -drop * t, 0)));
+  }
+  return pts;
+}
+
+const ramp1Pts = rampPoints(spiralEnd, endTan, 0.42, 0.07, 16);
+const ramp1End = ramp1Pts[ramp1Pts.length - 1];
+const ramp2Origin = ramp1End.clone().addScaledVector(endTan, 0.04).add(new THREE.Vector3(0, -0.03, 0));
+const ramp2Pts = rampPoints(ramp2Origin, endTan, 0.4, 0.08, 16);
+const ramp2End = ramp2Pts[ramp2Pts.length - 1];
+
+const seesaw = {
+  len: 0.66,
+  half: 0.33,
+  width: 0.2,
+  angle: 0.36,
+  omega: 0,
+  dir: endTan.clone(),
+  side: new THREE.Vector3(),
+  pivot: ramp2End.clone().addScaledVector(endTan, 0.18).add(new THREE.Vector3(0, -0.075, 0)),
+  group: new THREE.Group(),
+};
+seesaw.side.crossVectors(seesaw.dir, UP).normalize();
+
+function seesawAxes(angle, outTx, outN) {
+  const cp = Math.cos(angle);
+  const sp = Math.sin(angle);
+  outTx.copy(seesaw.dir).multiplyScalar(cp).addScaledVector(UP, -sp);
+  outN.copy(UP).multiplyScalar(cp).addScaledVector(seesaw.dir, sp);
+}
+
+const txTmp = new THREE.Vector3();
+const nTmp = new THREE.Vector3();
+seesawAxes(0.5, txTmp, nTmp);
+const exitHint = seesaw.pivot.clone().addScaledVector(txTmp, seesaw.half);
+const lowerStart = exitHint.clone().addScaledVector(seesaw.dir, -0.02).add(new THREE.Vector3(0, -0.07, 0));
+const bowlInner = new THREE.Vector3(BOWL_X, BASE_Y + BOWL_CENTER_LIFT, BOWL_Z);
+const rimWorldY = BASE_Y + 0.36;
+const toStart = tmp.set(lowerStart.x - BOWL_X, 0, lowerStart.z - BOWL_Z);
+if (toStart.lengthSq() < 1e-6) toStart.set(1, 0, 0);
+toStart.normalize();
+const lowerEnd = new THREE.Vector3(BOWL_X, rimWorldY + 0.055, BOWL_Z).addScaledVector(toStart, BOWL_INNER_R + 0.05);
+const lowerMid = lowerStart.clone().lerp(lowerEnd, 0.5);
+lowerMid.x += (lowerStart.z - lowerEnd.z) * 0.22;
+lowerMid.z += (lowerEnd.x - lowerStart.x) * 0.22;
+const lowerPts = [];
+for (let i = 0; i <= 32; i++) {
+  const t = i / 32;
+  const u = 1 - t;
+  const p = new THREE.Vector3();
+  p.copy(lowerStart).multiplyScalar(u * u).addScaledVector(lowerMid, 2 * u * t).addScaledVector(lowerEnd, t * t);
+  p.y = lowerStart.y + (lowerEnd.y - lowerStart.y) * t;
+  lowerPts.push(p);
+}
+
+const IDX = {
+  feeder: addSegment(feederPts, { exit: 'track', next: 1, samples: 36 }),
+  spiral: addSegment(spiralPts, { exit: 'track', next: 2, samples: 140 }),
+  ramp1: addSegment(ramp1Pts, { exit: 'air', jump: 0.7, landOn: 3, samples: 20 }),
+  ramp2: addSegment(ramp2Pts, { exit: 'air', jump: 0.15, landOn: 'seesaw', samples: 18 }),
+  lower: addSegment(lowerPts, { exit: 'air', jump: 0.25, landOn: 'bowl', samples: 40, bedWidth: 0.28 }),
+};
+segments[IDX.feeder].next = IDX.spiral;
+segments[IDX.spiral].next = IDX.ramp1;
+segments[IDX.ramp1].landOn = IDX.ramp2;
+
+let reach = 0.9;
+for (const seg of segments) {
+  for (let i = 0; i <= 12; i++) {
+    seg.curve.getPointAt(i / 12, fp);
+    reach = Math.max(reach, Math.hypot(fp.x, fp.z));
+  }
+}
+reach = Math.max(reach, Math.hypot(BOWL_X, BOWL_Z) + 0.55, Math.hypot(seesaw.pivot.x, seesaw.pivot.z) + 0.5);
+const platformR = reach + 0.34;
+contact.scale.set(platformR * 1.15, platformR * 1.15, 1);
+contact.position.set(0.05, 0.006, 0.08);
+
+const plinthMat = woodMat.clone();
+plinthMat.roughnessMap = null;
+plinthMat.roughness = 0.82;
+const feltH = 0.024;
+const plinthTop = BASE_Y - feltH - 0.006;
+const plinthH = plinthTop - 0.008;
+const plinth = new THREE.Mesh(new THREE.CylinderGeometry(platformR, platformR + 0.04, plinthH, 80), plinthMat);
+plinth.position.y = 0.008 + plinthH / 2;
+plinth.castShadow = true;
+plinth.receiveShadow = false;
+scene.add(plinth);
+const felt = new THREE.Mesh(new THREE.CylinderGeometry(platformR - 0.06, platformR - 0.045, feltH, 80), feltMat);
+felt.position.y = BASE_Y - feltH / 2;
+felt.receiveShadow = false;
+felt.castShadow = false;
+scene.add(felt);
+
+const poleH = 2.02 - BASE_Y;
+const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.046, 0.052, poleH, 20), woodMat);
+pole.position.y = BASE_Y + poleH / 2;
+pole.castShadow = true;
+pole.receiveShadow = true;
+scene.add(pole);
+const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.08, 0.04, 16), railMat);
+collar.position.y = BASE_Y + 0.02;
+collar.castShadow = true;
+scene.add(collar);
+
+for (const y of [0.48, 0.92, 1.36]) {
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.078, 0.011, 8, 24), bedMat);
+  ring.rotation.x = Math.PI / 2;
+  ring.position.y = y;
+  ring.castShadow = true;
+  scene.add(ring);
+}
+
+function addStrut(a, b, radius, mat) {
+  const dir = b.clone().sub(a);
+  const len = dir.length();
+  if (len < 1e-4) return;
+  const mesh = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius, len, 8), mat);
+  mesh.position.copy(a).add(b).multiplyScalar(0.5);
+  mesh.quaternion.setFromUnitVectors(UP, dir.multiplyScalar(1 / len));
+  mesh.castShadow = true;
+  mesh.receiveShadow = true;
+  scene.add(mesh);
+}
+
+const pegGeo = new THREE.SphereGeometry(0.024, 10, 8);
+for (let i = 1; i <= 7; i++) {
+  const t = i / 8;
+  const p = spiralPoint(t);
+  const radial = tmp.set(p.x, 0, p.z);
+  if (radial.lengthSq() < 1e-6) continue;
+  radial.normalize();
+  const a = new THREE.Vector3(radial.x * 0.055, p.y - 0.025, radial.z * 0.055);
+  const b = new THREE.Vector3(p.x - radial.x * 0.12, p.y - 0.025, p.z - radial.z * 0.12);
+  addStrut(a, b, 0.016, woodMat);
+  const peg = new THREE.Mesh(pegGeo, railMat);
+  peg.position.copy(b);
+  peg.castShadow = true;
+  scene.add(peg);
+}
+
+const hinge = seesaw.pivot.clone().add(new THREE.Vector3(0, -0.02, 0));
+const standTop = new THREE.Vector3(hinge.x, hinge.y - 0.1, hinge.z);
+addStrut(new THREE.Vector3(hinge.x, BASE_Y, hinge.z), standTop, 0.026, woodMat);
+const footA = standTop.clone().addScaledVector(seesaw.side, 0.11);
+const footB = standTop.clone().addScaledVector(seesaw.side, -0.11);
+addStrut(footA, hinge, 0.014, woodMat);
+addStrut(footB, hinge, 0.014, woodMat);
+const axle = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, seesaw.width + 0.06, 10), railMat);
+axle.quaternion.setFromUnitVectors(UP, seesaw.side);
+axle.position.copy(hinge);
+axle.castShadow = true;
+scene.add(axle);
+const rampPost = ramp1End.clone();
+addStrut(new THREE.Vector3(rampPost.x, BASE_Y, rampPost.z), new THREE.Vector3(rampPost.x, rampPost.y - 0.03, rampPost.z), 0.022, woodMat);
+
+function buildBed(seg) {
+  const samples = seg.samples;
+  const hw = seg.bedWidth / 2;
+  const thick = 0.028;
+  const positions = [];
+  const indices = [];
+  for (let i = 0; i <= samples; i++) {
+    frameInto(seg.curve, i / samples);
+    const corners = [
+      fp.clone().addScaledVector(fr, -hw),
+      fp.clone().addScaledVector(fr, hw),
+      fp.clone().addScaledVector(fr, hw).addScaledVector(fu, -thick),
+      fp.clone().addScaledVector(fr, -hw).addScaledVector(fu, -thick),
+    ];
+    for (const c of corners) positions.push(c.x, c.y, c.z);
+  }
+  const quad = (a, b, c, d) => indices.push(a, b, c, a, c, d);
+  for (let i = 0; i < samples; i++) {
+    const a = i * 4;
+    const b = (i + 1) * 4;
+    quad(a, a + 1, b + 1, b);
+    quad(a + 1, a + 2, b + 2, b + 1);
+    quad(a + 2, a + 3, b + 3, b + 2);
+    quad(a + 3, a, b, b + 3);
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geo.setIndex(indices);
+  geo.computeVertexNormals();
+  const mesh = new THREE.Mesh(geo, bedMat);
+  mesh.castShadow = true;
+  mesh.receiveShadow = true;
+  scene.add(mesh);
+}
+
+const capGeo = new THREE.SphereGeometry(1, 10, 8);
+function buildRails(seg) {
+  for (const sign of [-1, 1]) {
+    const pts = [];
+    for (let i = 0; i <= seg.samples; i++) {
+      frameInto(seg.curve, i / seg.samples);
+      pts.push(fp.clone().addScaledVector(fr, sign * seg.railOffset).addScaledVector(fu, seg.railRadius * 0.25));
+    }
+    const curve = makeCurve(pts);
+    const geo = new THREE.TubeGeometry(curve, seg.samples, seg.railRadius, 7, false);
+    const mesh = new THREE.Mesh(geo, railMat);
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    scene.add(mesh);
+    for (const end of [pts[0], pts[pts.length - 1]]) {
+      const cap = new THREE.Mesh(capGeo, railMat);
+      cap.scale.setScalar(seg.railRadius);
+      cap.position.copy(end);
+      cap.castShadow = true;
+      scene.add(cap);
+    }
+  }
+}
+
+for (const seg of segments) {
+  buildBed(seg);
+  buildRails(seg);
+}
+
+function funnelMesh() {
+  const H = 0.42;
+  const pts = [
+    new THREE.Vector2(0.05, 0),
+    new THREE.Vector2(0.1, 0.012),
+    new THREE.Vector2(0.112, 0.07),
+    new THREE.Vector2(0.17, 0.14),
+    new THREE.Vector2(0.25, 0.24),
+    new THREE.Vector2(0.33, 0.34),
+    new THREE.Vector2(0.39, 0.4),
+    new THREE.Vector2(0.415, 0.445),
+    new THREE.Vector2(0.37, 0.46),
+    new THREE.Vector2(0.345, 0.43),
+    new THREE.Vector2(0.27, 0.32),
+    new THREE.Vector2(0.19, 0.22),
+    new THREE.Vector2(0.125, 0.12),
+    new THREE.Vector2(0.078, 0.05),
+    new THREE.Vector2(0.052, 0.012),
+  ];
+  const geo = new THREE.LatheGeometry(pts, 48);
+  const mesh = new THREE.Mesh(geo, ceramicMat);
+  mesh.position.y = THROAT_Y;
+  mesh.castShadow = true;
+  mesh.receiveShadow = true;
+  scene.add(mesh);
+  return H;
+}
+funnelMesh();
+const poleTop = new THREE.Vector3(0, 2.02, 0);
+for (let i = 0; i < 3; i++) {
+  const a = (i / 3) * Math.PI * 2 + 0.4;
+  const rim = new THREE.Vector3(Math.cos(a) * 0.22, THROAT_Y + 0.16, Math.sin(a) * 0.22);
+  addStrut(poleTop, rim, 0.014, woodMat);
+}
+
+function bowlMesh() {
+  const cy = BOWL_CENTER_LIFT;
+  const R = BOWL_INNER_R;
+  const thick = 0.042;
+  const pts = [
+    new THREE.Vector2(0.025, 0),
+    new THREE.Vector2(0.13, 0),
+    new THREE.Vector2(0.145, 0.04),
+    new THREE.Vector2(0.07, 0.058),
+  ];
+  const phis = [];
+  for (let i = 0; i <= 14; i++) phis.push(0.18 + (i / 14) * 1.02);
+  for (const phi of phis) {
+    const nx = Math.sin(phi);
+    const ny = -Math.cos(phi);
+    pts.push(new THREE.Vector2(nx * R + nx * thick, cy + ny * R + ny * thick));
+  }
+  const phiR = phis[phis.length - 1];
+  const nx = Math.sin(phiR);
+  const ny = -Math.cos(phiR);
+  const ix = nx * R;
+  const iy = cy + ny * R;
+  pts.push(new THREE.Vector2(ix + nx * thick + 0.02, iy + 0.028));
+  pts.push(new THREE.Vector2(Math.max(0.05, ix - 0.008), iy + 0.04));
+  for (let i = phis.length - 1; i >= 0; i--) {
+    const phi = phis[i];
+    const sx = Math.sin(phi);
+    const sy = -Math.cos(phi);
+    pts.push(new THREE.Vector2(sx * R, cy + sy * R));
+  }
+  pts.push(new THREE.Vector2(0.03, cy - R + 0.03));
+  const geo = new THREE.LatheGeometry(pts, 48);
+  const group = new THREE.Group();
+  const shell = new THREE.Mesh(geo, ceramicMat);
+  shell.castShadow = true;
+  shell.receiveShadow = true;
+  group.add(shell);
+  const disc = new THREE.Mesh(new THREE.CircleGeometry(0.14, 20), ceramicMat);
+  disc.rotation.x = -Math.PI / 2;
+  disc.position.y = cy - R + 0.012;
+  disc.receiveShadow = true;
+  group.add(disc);
+  group.position.set(BOWL_X, BASE_Y, BOWL_Z);
+  scene.add(group);
+}
+bowlMesh();
+bowlGlow.position.copy(bowlInner);
+
+seesaw.group.position.copy(seesaw.pivot);
+scene.add(seesaw.group);
+const plank = new THREE.Mesh(new THREE.BoxGeometry(seesaw.len, 0.03, seesaw.width), bedMat);
+plank.position.y = -0.015;
+plank.castShadow = true;
+plank.receiveShadow = true;
+seesaw.group.add(plank);
+const seesawRailGeo = new THREE.CylinderGeometry(0.018, 0.018, seesaw.len, 8);
+seesawRailGeo.rotateZ(Math.PI / 2);
+for (const z of [-1, 1]) {
+  const rail = new THREE.Mesh(seesawRailGeo, railMat);
+  rail.position.set(0, 0.012, z * (seesaw.width * 0.5 - 0.01));
+  rail.castShadow = true;
+  seesaw.group.add(rail);
+}
+const gem = new THREE.Mesh(new THREE.SphereGeometry(0.032, 18, 14), gemMat);
+gem.position.copy(seesaw.pivot).addScaledVector(seesaw.side, 0.16).add(new THREE.Vector3(0, -0.05, 0));
+gem.castShadow = true;
+scene.add(gem);
+
+function applySeesawVisual() {
+  const x = seesaw.dir;
+  const z = seesaw.side;
+  const y = tmp2.crossVectors(z, x).normalize();
+  const basis = new THREE.Matrix4().makeBasis(x, y, z);
+  seesaw.group.quaternion.setFromRotationMatrix(basis);
+  seesaw.group.rotateZ(-seesaw.angle);
+}
+
+const sphereGeo = new THREE.SphereGeometry(MARBLE_R, 32, 22);
+const blobGeo = new THREE.CircleGeometry(MARBLE_R * 0.82, 14);
+const blobMat = new THREE.MeshBasicMaterial({
+  color: 0x6a4632,
+  transparent: true,
+  opacity: 0.2,
+  depthWrite: false,
+  toneMapped: false,
+});
+blobMat.polygonOffset = true;
+blobMat.polygonOffsetFactor = -3;
+blobMat.polygonOffsetUnits = -3;
+
+const marbles = [];
+function createMarble(i) {
+  const mat = glassMats[i % glassMats.length];
+  const mesh = new THREE.Mesh(sphereGeo, mat);
+  mesh.castShadow = false;
+  mesh.receiveShadow = false;
+  scene.add(mesh);
+  const blob = new THREE.Mesh(blobGeo, blobMat);
+  blob.visible = false;
+  blob.renderOrder = 1;
+  scene.add(blob);
+  const m = {
+    mesh,
+    blob,
+    radius: MARBLE_R,
+    state: 'hold',
+    seg: IDX.spiral,
+    s: 0,
+    u: 0,
+    v: 0,
+    uVel: 0,
+    ang: Math.random() * Math.PI * 2,
+    releaseIn: null,
+    coneY: HOLD_Y,
+    coneV: 0,
+    pos: new THREE.Vector3(),
+    vel: new THREE.Vector3(),
+    tangent: new THREE.Vector3(),
+    right: new THREE.Vector3(),
+    up: new THREE.Vector3(0, 1, 0),
+    localX: 0,
+    vx: 0,
+    tripped: false,
+    landOn: null,
+    airTime: 0,
+    bounces: 0,
+    asleep: false,
+    asleepFor: 0,
+    appear: 1,
+    vanish: 0,
+    pulse: 0,
+  };
+  marbles.push(m);
+  return m;
+}
+for (let i = 0; i < 26; i++) createMarble(i);
+
+function placeTrack(m, segIndex, s, speed) {
+  m.state = 'track';
+  m.seg = segIndex;
+  m.s = s;
+  m.v = speed;
+  m.u = (Math.random() - 0.5) * 0.02;
+  m.uVel = 0;
+  m.appear = 1;
+  m.releaseIn = null;
+}
+
+for (let i = 0; i < 4; i++) {
+  const m = marbles[i];
+  m.state = 'hold';
+  m.ang = (i / 4) * Math.PI * 2 + 0.2;
+  m.appear = 1;
+}
+for (let i = 4; i < 8; i++) {
+  marbles[i].state = 'reserve';
+  marbles[i].mesh.visible = false;
+}
+const spiralLen = segments[IDX.spiral].length;
+[0.12, 0.28, 0.44, 0.58, 0.73, 0.86].forEach((t, n) => {
+  placeTrack(marbles[8 + n], IDX.spiral, spiralLen * t, 0.95 + n * 0.04);
+});
+placeTrack(marbles[14], IDX.spiral, spiralLen * 0.94, 1.05);
+placeTrack(marbles[15], IDX.ramp1, segments[IDX.ramp1].length * 0.35, 1.05);
+placeTrack(marbles[16], IDX.lower, segments[IDX.lower].length * 0.5, 0.95);
+placeTrack(marbles[17], IDX.lower, segments[IDX.lower].length * 0.78, 1.05);
+for (let i = 18; i < 26; i++) {
+  const m = marbles[i];
+  m.state = 'bowl';
+  m.appear = 1;
+  const a = Math.random() * Math.PI * 2;
+  const rad = Math.random() * 0.08;
+  m.pos.set(BOWL_X + Math.cos(a) * rad, BASE_Y + 0.34 + Math.random() * 0.05, BOWL_Z + Math.sin(a) * rad);
+  m.vel.set(0, 0, 0);
+}
+
+const SPARK_MAX = 84;
+const sparkPos = new Float32Array(SPARK_MAX * 3);
+const sparkCol = new Float32Array(SPARK_MAX * 3);
+const sparkGeo = new THREE.BufferGeometry();
+sparkGeo.setAttribute('position', new THREE.BufferAttribute(sparkPos, 3));
+sparkGeo.setAttribute('color', new THREE.BufferAttribute(sparkCol, 3));
+const sparkMat = new THREE.PointsMaterial({
+  size: 0.042,
+  map: makeCircleTexture(),
+  vertexColors: true,
+  transparent: true,
+  opacity: 1,
+  depthWrite: false,
+  blending: THREE.AdditiveBlending,
+  sizeAttenuation: true,
+  toneMapped: false,
+});
+const sparkPoints = new THREE.Points(sparkGeo, sparkMat);
+sparkPoints.frustumCulled = false;
+scene.add(sparkPoints);
+const sparks = [];
+for (let i = 0; i < SPARK_MAX; i++) {
+  sparks.push({ x: 0, y: -8, z: 0, vx: 0, vy: 0, vz: 0, life: 0, max: 1 });
+  sparkPos[i * 3 + 1] = -8;
+}
+
+let palIndex = 0;
+let mixT = 1;
+const fromCol = {
+  bed: new THREE.Color(pal0.bed),
+  ceramic: new THREE.Color(pal0.ceramic),
+  wood: new THREE.Color(pal0.wood),
+  rail: new THREE.Color(pal0.rail),
+  felt: new THREE.Color(pal0.felt),
+  gem: new THREE.Color(pal0.gem),
+  light: new THREE.Color(pal0.light),
+};
+const toCol = {
+  bed: fromCol.bed.clone(),
+  ceramic: fromCol.ceramic.clone(),
+  wood: fromCol.wood.clone(),
+  rail: fromCol.rail.clone(),
+  felt: fromCol.felt.clone(),
+  gem: fromCol.gem.clone(),
+  light: fromCol.light.clone(),
+};
+const baseKey = new THREE.Color(0xfff3e8);
+let colorCd = 0.45;
+let waveIn = 1.05;
+let refillIn = 0.5;
+let gemFlash = 0;
+
+function triggerPalette() {
+  fromCol.bed.copy(bedMat.color);
+  fromCol.ceramic.copy(ceramicMat.color);
+  fromCol.wood.copy(woodMat.color);
+  fromCol.rail.copy(railMat.color);
+  fromCol.felt.copy(feltMat.color);
+  fromCol.gem.copy(gemMat.color);
+  fromCol.light.copy(toCol.light);
+  palIndex = (palIndex + 1) % PALETTES.length;
+  const p = PALETTES[palIndex];
+  toCol.bed.set(p.bed);
+  toCol.ceramic.set(p.ceramic);
+  toCol.wood.set(p.wood);
+  toCol.rail.set(p.rail);
+  toCol.felt.set(p.felt);
+  toCol.gem.set(p.gem);
+  toCol.light.set(p.light);
+  mixT = 0;
+}
+
+function updatePalette(dt) {
+  const accent = tmpColor.copy(fromCol.ceramic).lerp(toCol.ceramic, mixT >= 1 ? 1 : mixT);
+  glassMats.forEach((mat, i) => {
+    mat.attenuationColor.copy(GLASS_BASE[i]).lerp(accent, 0.38);
+  });
+  if (mixT >= 1) return;
+  mixT = Math.min(1, mixT + dt / 0.88);
+  const k = mixT * mixT * (3 - 2 * mixT);
+  bedMat.color.copy(fromCol.bed).lerp(toCol.bed, k);
+  ceramicMat.color.copy(fromCol.ceramic).lerp(toCol.ceramic, k);
+  woodMat.color.copy(fromCol.wood).lerp(toCol.wood, k);
+  railMat.color.copy(fromCol.rail).lerp(toCol.rail, k);
+  feltMat.color.copy(fromCol.felt).lerp(toCol.felt, k);
+  gemMat.color.copy(fromCol.gem).lerp(toCol.gem, k);
+  gemMat.emissive.copy(gemMat.color);
+  key.color.copy(baseKey).lerp(toCol.light, 0.22 * k + 0.05);
+}
+const tmpColor = new THREE.Color();
+
+function burstSparks() {
+  const tint = toCol.gem;
+  for (let i = 0; i < SPARK_MAX; i++) {
+    const sp = sparks[i];
+    const a = Math.random() * Math.PI * 2;
+    const rad = Math.random() * 0.16;
+    sp.x = bowlInner.x + Math.cos(a) * rad;
+    sp.y = bowlInner.y - 0.12 + Math.random() * 0.06;
+    sp.z = bowlInner.z + Math.sin(a) * rad;
+    const speed = 0.35 + Math.random() * 1.15;
+    sp.vx = Math.cos(a) * speed * (0.35 + Math.random());
+    sp.vz = Math.sin(a) * speed * (0.35 + Math.random());
+    sp.vy = 0.8 + Math.random() * 1.7;
+    sp.life = 0.32 + Math.random() * 0.38;
+    sp.max = sp.life;
+    const useTint = Math.random() > 0.45;
+    sparkCol[i * 3] = useTint ? tint.r : 1;
+    sparkCol[i * 3 + 1] = useTint ? tint.g : 0.97;
+    sparkCol[i * 3 + 2] = useTint ? tint.b : 0.9;
+  }
+  sparkGeo.attributes.color.needsUpdate = true;
+  bowlGlow.intensity = 18;
+}
+
+function triggerShow(m) {
+  triggerPalette();
+  seesaw.omega += 5.2;
+  burstSparks();
+  gemFlash = 1;
+  if (m) m.pulse = 0.45;
+}
+
+function poseTrack(m) {
+  const seg = segments[m.seg];
+  const u = clamp(m.s / seg.length, 0, 1);
+  frameInto(seg.curve, u);
+  m.tangent.copy(ft);
+  m.right.copy(fr);
+  m.up.copy(fu);
+  m.pos.copy(fp).addScaledVector(fr, m.u).addScaledVector(fu, m.radius);
+}
+
+function roll(mesh, axis, speed, dt, radius) {
+  if (speed < 0.0008 || axis.lengthSq() < 1e-8) return;
+  mesh.rotateOnWorldAxis(axis, (speed * dt) / radius);
+}
+
+function launchAir(m, vel, landOn) {
+  m.state = 'air';
+  m.vel.copy(vel);
+  m.landOn = landOn;
+  m.airTime = 0;
+  m.bounces = 0;
+  m.blob.visible = false;
+}
+
+function maybeTrigger(m) {
+  if (colorCd > 0) return;
+  colorCd = COLOR_EVERY;
+  triggerShow(m);
+}
+
+function integrate(m, dt) {
+  if (m.state === 'reserve') return;
+  if (m.state === 'vanish') {
+    m.vanish -= dt;
+    if (m.vanish <= 0) {
+      m.state = 'hold';
+      m.appear = 0;
+      m.ang = Math.random() * Math.PI * 2;
+      m.releaseIn = null;
+      m.vanish = 0;
+    }
+    return;
+  }
+  if (m.state === 'hold') {
+    if (m.appear < 1) m.appear = Math.min(1, m.appear + dt * 2.4);
+    if (m.releaseIn != null) {
+      m.releaseIn -= dt;
+      if (m.releaseIn <= 0) {
+        m.state = 'cone';
+        m.coneY = HOLD_Y;
+        m.coneV = 0.25;
+        m.releaseIn = null;
+      }
+    }
+    m.ang += dt * 0.55;
+    const rr = 0.19;
+    m.pos.set(Math.cos(m.ang) * rr, HOLD_Y, Math.sin(m.ang) * rr);
+    roll(m.mesh, UP, 0.2, dt, m.radius);
+    return;
+  }
+  if (m.state === 'cone') {
+    m.coneV = Math.min(1.35, m.coneV + 2.4 * dt);
+    m.coneY -= m.coneV * dt;
+    let target = START_ANG;
+    let d = target - m.ang;
+    while (d > Math.PI) d -= Math.PI * 2;
+    while (d < -Math.PI) d += Math.PI * 2;
+    m.ang += d * Math.min(1, dt * 3.2);
+    const localY = m.coneY - THROAT_Y;
+    const t = clamp((localY - 0.02) / 0.38, 0, 1);
+    const inner = 0.06 + t * 0.27;
+    const cr = Math.max(0.02, inner - m.radius - 0.008);
+    m.pos.set(Math.cos(m.ang) * cr, m.coneY, Math.sin(m.ang) * cr);
+    roll(m.mesh, tmp.set(-Math.sin(m.ang), 0, Math.cos(m.ang)), m.coneV, dt, m.radius);
+    if (m.coneY <= THROAT_Y + 0.02) {
+      placeTrack(m, IDX.feeder, 0.01, Math.max(0.45, m.coneV));
+      poseTrack(m);
+    }
+    return;
+  }
+  if (m.state === 'track') {
+    const seg = segments[m.seg];
+    poseTrack(m);
+    const accel = -G * m.tangent.y - 1.2 * m.v;
+    m.v += accel * dt;
+    m.v = clamp(m.v, 0.14, 1.4);
+    m.s += m.v * dt;
+    m.uVel += (-8 * m.u - 3.2 * m.uVel) * dt;
+    m.u += m.uVel * dt;
+    const limit = seg.halfClear;
+    if (m.u > limit) { m.u = limit; m.uVel *= -0.28; }
+    if (m.u < -limit) { m.u = -limit; m.uVel *= -0.28; }
+    if (m.s >= seg.length) {
+      poseTrack(m);
+      if (seg.exit === 'track') {
+        m.seg = seg.next;
+        m.s = 0.01;
+        poseTrack(m);
+      } else {
+        const vel = m.tangent.clone().multiplyScalar(Math.max(m.v, 0.3));
+        if (seg.jump) vel.addScaledVector(m.up, seg.jump);
+        launchAir(m, vel, seg.landOn);
+      }
+    } else {
+      poseTrack(m);
+    }
+    return;
+  }
+  if (m.state === 'air') {
+    m.vel.y -= G * dt;
+    m.pos.addScaledVector(m.vel, dt);
+    m.airTime += dt;
+    const hspeed = Math.hypot(m.vel.x, m.vel.z);
+    if (hspeed > 0.05) {
+      tmp.set(m.vel.x, 0, m.vel.z);
+      tmp2.crossVectors(UP, tmp).normalize();
+      roll(m.mesh, tmp2, hspeed, dt, m.radius);
+    }
+    if (m.landOn === 'seesaw' && tryLandSeesaw(m)) return;
+    if (typeof m.landOn === 'number' && tryLandSegment(m, m.landOn)) return;
+    if (m.landOn === 'bowl' && tryEnterBowl(m)) return;
+    if (m.airTime > 0.55 && m.landOn === 'seesaw' && tryLandSegment(m, IDX.lower)) return;
+    if (m.pos.y < BASE_Y + 0.02 || m.airTime > 1.35) dropIntoBowl(m);
+    return;
+  }
+  if (m.state === 'seesaw') {
+    const along = G * Math.sin(seesaw.angle) - 0.85 * m.vx;
+    m.vx += along * dt;
+    if (m.vx < 0.05 && m.localX < 0.02) m.vx += 0.7 * dt;
+    m.vx = clamp(m.vx, -0.4, 1.7);
+    m.localX += m.vx * dt;
+    if (!m.tripped && m.localX > 0.02) {
+      m.tripped = true;
+      if (colorCd <= 0) maybeTrigger(m);
+      else seesaw.omega += 1.7;
+    }
+    seesawAxes(seesaw.angle, txTmp, nTmp);
+    m.pos.copy(seesaw.pivot).addScaledVector(txTmp, m.localX).addScaledVector(nTmp, m.radius);
+    m.up.copy(nTmp);
+    if (m.localX > seesaw.half - 0.012) {
+      const vel = txTmp.clone().multiplyScalar(Math.max(0.45, m.vx)).addScaledVector(nTmp, 0.12);
+      m.tripped = false;
+      launchAir(m, vel, IDX.lower);
+    }
+    return;
+  }
+  if (m.state === 'bowl') {
+    if (!m.asleep) {
+      m.vel.y -= G * dt;
+      m.vel.multiplyScalar(Math.exp(-0.35 * dt));
+      m.pos.addScaledVector(m.vel, dt);
+    } else {
+      m.asleepFor += dt;
+      m.vel.multiplyScalar(0.9);
+    }
+  }
+}
+
+function constrainBowl(m) {
+  tmp.copy(m.pos).sub(bowlInner);
+  const dist = tmp.length();
+  const limit = BOWL_INNER_R - m.radius;
+  if (dist > limit && dist > 1e-6) {
+    tmp.multiplyScalar(1 / dist);
+    const vn = m.vel.dot(tmp);
+    m.pos.copy(bowlInner).addScaledVector(tmp, limit);
+    if (vn > 0) {
+      m.vel.addScaledVector(tmp, -(1 + 0.28) * vn);
+      m.vel.multiplyScalar(0.9);
+    }
+  }
+  if (m.pos.y > rimWorldY + 0.02 && Math.hypot(m.pos.x - BOWL_X, m.pos.z - BOWL_Z) < 0.2) {
+    m.vel.y = Math.min(m.vel.y, 0);
+  }
+}
+
+function separateList(list, iterations) {
+  for (let n = 0; n < iterations; n++) {
+    for (let i = 0; i < list.length; i++) {
+      for (let j = i + 1; j < list.length; j++) {
+        const a = list[i];
+        const b = list[j];
+        tmp.copy(b.pos).sub(a.pos);
+        const dist = tmp.length();
+        const minD = a.radius + b.radius;
+        if (dist < minD && dist > 1e-6) {
+          tmp.multiplyScalar(1 / dist);
+          const pen = (minD - dist) * 0.55;
+          a.pos.addScaledVector(tmp, -pen);
+          b.pos.addScaledVector(tmp, pen);
+          const rel = b.vel.dot(tmp) - a.vel.dot(tmp);
+          if (rel < 0) {
+            const jimp = rel * 0.45;
+            a.vel.addScaledVector(tmp, jimp);
+            b.vel.addScaledVector(tmp, -jimp);
+          }
+        }
+      }
+    }
+  }
+}
+
+function resolveTrackCollisions() {
+  const group = new Map();
+  for (const m of marbles) {
+    if (m.state !== 'track') continue;
+    if (!group.has(m.seg)) group.set(m.seg, []);
+    group.get(m.seg).push(m);
+  }
+  for (const list of group.values()) {
+    for (let n = 0; n < 2; n++) {
+      for (let i = 0; i < list.length; i++) {
+        for (let j = i + 1; j < list.length; j++) {
+          const a = list[i];
+          const b = list[j];
+          const ds = b.s - a.s;
+          const du = b.u - a.u;
+          const dist = Math.hypot(ds, du);
+          const minD = a.radius + b.radius;
+          if (dist < minD && dist > 1e-6) {
+            const nx = ds / dist;
+            const ny = du / dist;
+            const pen = (minD - dist) * 0.5;
+            a.s -= nx * pen;
+            a.u -= ny * pen;
+            b.s += nx * pen;
+            b.u += ny * pen;
+            const rel = (b.v - a.v) * nx + (b.uVel - a.uVel) * ny;
+            if (rel < 0) {
+              const jimp = rel * 0.82;
+              a.v += jimp * nx;
+              a.uVel += jimp * ny;
+              b.v -= jimp * nx;
+              b.uVel -= jimp * ny;
+              a.v = clamp(a.v, 0.12, 1.4);
+              b.v = clamp(b.v, 0.12, 1.4);
+            }
+          }
+        }
+      }
+    }
+  }
+}
+
+function resolveSeesawCollisions() {
+  const list = marbles.filter((m) => m.state === 'seesaw');
+  for (let n = 0; n < 2; n++) {
+    for (let i = 0; i < list.length; i++) {
+      for (let j = i + 1; j < list.length; j++) {
+        const a = list[i];
+        const b = list[j];
+        const minD = a.radius + b.radius;
+        const ds = b.localX - a.localX;
+        if (Math.abs(ds) < minD) {
+          const dir = ds === 0 ? 1 : Math.sign(ds);
+          const pen = (minD - Math.abs(ds)) * 0.5;
+          a.localX -= dir * pen;
+          b.localX += dir * pen;
+          if ((b.vx - a.vx) * dir < 0) {
+            const avg = (a.vx + b.vx) * 0.5;
+            a.vx = avg - dir * Math.abs(a.vx - avg) * 0.2;
+            b.vx = avg + dir * Math.abs(b.vx - avg) * 0.2;
+          }
+        }
+      }
+    }
+  }
+}
+
+function tryLandSegment(m, segIndex) {
+  const seg = segments[segIndex];
+  let best = Infinity;
+  let bestU = 0;
+  const steps = 18;
+  for (let i = 0; i <= steps; i++) {
+    const u = i / steps;
+    seg.curve.getPointAt(u, fp);
+    const d = fp.distanceToSquared(m.pos);
+    if (d < best) { best = d; bestU = u; }
+  }
+  const span = 1 / steps;
+  for (let k = 0; k < 3; k++) {
+    const u0 = clamp(bestU - span, 0, 1);
+    const u1 = clamp(bestU + span, 0, 1);
+    best = Infinity;
+    for (let i = 0; i <= 6; i++) {
+      const u = u0 + ((u1 - u0) * i) / 6;
+      seg.curve.getPointAt(u, fp);
+      const d = fp.distanceToSquared(m.pos);
+      if (d < best) { best = d; bestU = u; }
+    }
+  }
+  frameInto(seg.curve, bestU);
+  tmp.copy(m.pos).sub(fp);
+  const lateral = tmp.dot(fr);
+  const height = tmp.dot(fu);
+  const vn = m.vel.dot(fu);
+  if (Math.abs(lateral) > seg.bedWidth * 0.48) return false;
+  if (height > m.radius + 0.09 || height < -0.04) return false;
+  if (vn > 0.35 && height > m.radius) return false;
+  if (vn < -1.15 && m.bounces < 1) {
+    m.vel.addScaledVector(fu, -(1.45) * vn);
+    m.bounces += 1;
+    m.pos.copy(fp).addScaledVector(fr, clamp(lateral, -seg.halfClear, seg.halfClear)).addScaledVector(fu, m.radius + 0.01);
+    return false;
+  }
+  m.state = 'track';
+  m.seg = segIndex;
+  m.s = bestU * seg.length;
+  m.u = clamp(lateral, -seg.halfClear, seg.halfClear);
+  m.uVel = 0;
+  const forward = m.vel.dot(ft);
+  m.v = clamp(Math.max(0.2, forward), 0.2, 1.4);
+  poseTrack(m);
+  return true;
+}
+
+function tryLandSeesaw(m) {
+  seesawAxes(seesaw.angle, txTmp, nTmp);
+  tmp.copy(m.pos).sub(seesaw.pivot);
+  const localX = tmp.dot(txTmp);
+  const localZ = tmp.dot(seesaw.side);
+  const localY = tmp.dot(nTmp);
+  if (Math.abs(localX) > seesaw.half + 0.1) return false;
+  if (Math.abs(localZ) > seesaw.width * 0.7) return false;
+  if (localY > m.radius + 0.18 || localY < -0.08) return false;
+  const vn = m.vel.dot(nTmp);
+  if (vn > 0.4 && localY > m.radius) return false;
+  m.state = 'seesaw';
+  m.localX = clamp(localX, -seesaw.half + 0.02, seesaw.half - 0.02);
+  m.vx = Math.max(0.25, m.vel.dot(txTmp));
+  m.tripped = m.localX > 0.04;
+  seesaw.omega += 1.15;
+  seesawAxes(seesaw.angle, txTmp, nTmp);
+  m.pos.copy(seesaw.pivot).addScaledVector(txTmp, m.localX).addScaledVector(nTmp, m.radius);
+  return true;
+}
+
+function tryEnterBowl(m) {
+  const dist = Math.hypot(m.pos.x - BOWL_X, m.pos.z - BOWL_Z);
+  if (dist < BOWL_INNER_R + 0.02 && m.pos.y < rimWorldY + 0.1 && m.vel.y < 0.55) {
+    m.state = 'bowl';
+    m.asleep = false;
+    m.asleepFor = 0;
+    maybeTrigger(m);
+    return true;
+  }
+  return false;
+}
+
+function dropIntoBowl(m) {
+  m.state = 'bowl';
+  m.asleep = false;
+  m.asleepFor = 0;
+  const a = Math.random() * Math.PI * 2;
+  m.pos.set(BOWL_X + Math.cos(a) * 0.05, rimWorldY + 0.02, BOWL_Z + Math.sin(a) * 0.05);
+  m.vel.set((Math.random() - 0.5) * 0.2, -0.4, (Math.random() - 0.5) * 0.2);
+  maybeTrigger(m);
+}
+
+function updateSeesaw(dt) {
+  let torque = -34 * (seesaw.angle - 0.32) - 8.2 * seesaw.omega;
+  for (const m of marbles) {
+    if (m.state === 'seesaw') torque += 52 * m.localX;
+  }
+  seesaw.omega = clamp(seesaw.omega + torque * dt, -7.5, 7.5);
+  seesaw.angle = clamp(seesaw.angle + seesaw.omega * dt, -0.35, 1.02);
+  applySeesawVisual();
+}
+
+function bowlCrowd() {
+  return marbles.filter((m) => m.state === 'bowl');
+}
+
+function promoteReserve() {
+  const m = marbles.find((item) => item.state === 'reserve');
+  if (!m) return false;
+  m.state = 'hold';
+  m.appear = 0;
+  m.ang = Math.random() * Math.PI * 2;
+  m.releaseIn = null;
+  m.mesh.visible = true;
+  return true;
+}
+
+function recycleIfNeeded() {
+  const bowl = bowlCrowd();
+  if (bowl.length <= 6) return;
+  bowl.sort((a, b) => a.pos.y - b.pos.y);
+  const donor = bowl[0];
+  if (donor && donor.state === 'bowl') {
+    donor.state = 'vanish';
+    donor.vanish = 0.18;
+    donor.asleep = true;
+  }
+}
+
+function updateWaves(dt) {
+  waveIn -= dt;
+  refillIn -= dt;
+  const holding = marbles.filter((m) => m.state === 'hold' && m.releaseIn == null);
+  if (waveIn <= 0) {
+    if (holding.length >= 4) {
+      holding.sort((a, b) => a.ang - b.ang);
+      holding.slice(0, 4).forEach((m, i) => { m.releaseIn = 0.04 + i * 0.1; });
+      waveIn = WAVE_EVERY;
+    } else {
+      waveIn = 0.25;
+    }
+  }
+  if (refillIn <= 0) {
+    const pending = marbles.filter((m) => m.state === 'hold' || m.state === 'vanish' || m.state === 'cone').length;
+    if (pending < 4 && !promoteReserve()) recycleIfNeeded();
+    refillIn = 0.28;
+  }
+}
+
+function placeBlob(m, point, normal) {
+  m.blob.visible = true;
+  m.blob.position.copy(point).addScaledVector(normal, 0.008);
+  m.blob.quaternion.setFromUnitVectors(tmp.set(0, 0, 1), normal);
+}
+
+function syncMesh(m, dt) {
+  if (m.state === 'reserve') {
+    m.mesh.visible = false;
+    m.blob.visible = false;
+    return;
+  }
+  if (m.pulse > 0) m.pulse = Math.max(0, m.pulse - dt);
+  const pop = m.pulse > 0 ? 1 + m.pulse * 0.35 : 1;
+  if (m.state === 'vanish') {
+    m.mesh.visible = true;
+    m.mesh.position.copy(m.pos);
+    m.mesh.scale.setScalar(clamp(m.vanish / 0.18, 0, 1));
+    m.blob.visible = false;
+    return;
+  }
+  m.mesh.visible = true;
+  m.mesh.position.copy(m.pos);
+  const appear = m.state === 'hold' ? m.appear : 1;
+  m.mesh.scale.setScalar(appear * pop);
+  if (m.state === 'track') {
+    roll(m.mesh, m.right, m.v, dt, m.radius);
+    tmp.copy(m.pos).addScaledVector(m.up, -m.radius);
+    placeBlob(m, tmp, m.up);
+  } else if (m.state === 'seesaw') {
+    roll(m.mesh, seesaw.side, -m.vx, dt, m.radius);
+    seesawAxes(seesaw.angle, txTmp, nTmp);
+    tmp.copy(seesaw.pivot).addScaledVector(txTmp, m.localX);
+    placeBlob(m, tmp, nTmp);
+  } else if (m.state === 'bowl') {
+    const hspeed = Math.hypot(m.vel.x, m.vel.z);
+    if (hspeed > 0.04) {
+      tmp.set(m.vel.x, 0, m.vel.z);
+      tmp2.crossVectors(UP, tmp).normalize();
+      roll(m.mesh, tmp2, hspeed, dt, m.radius);
+    }
+    tmp.copy(m.pos).sub(bowlInner);
+    if (tmp.lengthSq() > 1e-6) {
+      tmp.normalize();
+      tmp2.copy(m.pos).addScaledVector(tmp, -m.radius);
+      placeBlob(m, tmp2, tmp);
+    }
+  } else {
+    m.blob.visible = false;
+  }
+}
+
+function step(dt) {
+  colorCd = Math.max(0, colorCd - dt);
+  updateWaves(dt);
+  for (const m of marbles) integrate(m, dt);
+  resolveTrackCollisions();
+  resolveSeesawCollisions();
+  for (const m of marbles) {
+    if (m.state === 'track') poseTrack(m);
+    if (m.state === 'seesaw') {
+      seesawAxes(seesaw.angle, txTmp, nTmp);
+      m.pos.copy(seesaw.pivot).addScaledVector(txTmp, m.localX).addScaledVector(nTmp, m.radius);
+    }
+  }
+  const bowl = bowlCrowd();
+  for (const m of bowl) constrainBowl(m);
+  separateList(bowl, 3);
+  for (const m of bowl) {
+    constrainBowl(m);
+    if (m.vel.length() < 0.08) {
+      m.asleep = true;
+    } else if (m.vel.length() > 0.2) {
+      m.asleep = false;
+      m.asleepFor = 0;
+    }
+  }
+  updateSeesaw(dt);
+  for (const m of marbles) {
+    if (!Number.isFinite(m.pos.x) || !Number.isFinite(m.pos.y)) dropIntoBowl(m);
+    syncMesh(m, dt);
+  }
+  updatePalette(dt);
+  if (gemFlash > 0) {
+    gemFlash = Math.max(0, gemFlash - dt);
+    gemMat.emissiveIntensity = 0.35 + gemFlash * 2.4;
+  }
+  bowlGlow.intensity += (0 - bowlGlow.intensity) * Math.min(1, dt * 3.2);
+  let live = false;
+  for (let i = 0; i < SPARK_MAX; i++) {
+    const sp = sparks[i];
+    if (sp.life <= 0) {
+      sparkPos[i * 3 + 1] = -8;
+      continue;
+    }
+    live = true;
+    sp.life -= dt;
+    sp.vy -= 5.5 * dt;
+    sp.x += sp.vx * dt;
+    sp.y += sp.vy * dt;
+    sp.z += sp.vz * dt;
+    const fade = clamp(sp.life / sp.max, 0, 1);
+    sparkPos[i * 3] = sp.x;
+    sparkPos[i * 3 + 1] = sp.y;
+    sparkPos[i * 3 + 2] = sp.z;
+    sparkCol[i * 3] *= 0.92 + 0.08 * fade;
+    sparkCol[i * 3 + 1] *= 0.92 + 0.08 * fade;
+    sparkCol[i * 3 + 2] *= 0.92 + 0.08 * fade;
+    const base = fade;
+    sparkCol[i * 3] = sparkCol[i * 3] * 0.2 + base * (sparkCol[i * 3] > 0.2 ? sparkCol[i * 3] : 1) * 0;
+  }
+  if (live) {
+    for (let i = 0; i < SPARK_MAX; i++) {
+      const sp = sparks[i];
+      const fade = sp.life > 0 ? clamp(sp.life / sp.max, 0, 1) : 0;
+      const tint = toCol.gem;
+      const useTint = i % 2 === 0;
+      sparkCol[i * 3] = (useTint ? tint.r : 1) * fade;
+      sparkCol[i * 3 + 1] = (useTint ? tint.g : 0.97) * fade;
+      sparkCol[i * 3 + 2] = (useTint ? tint.b : 0.9) * fade;
+      if (sp.life <= 0) sparkPos[i * 3 + 1] = -8;
+    }
+    sparkGeo.attributes.position.needsUpdate = true;
+    sparkGeo.attributes.color.needsUpdate = true;
+  }
+}
+
+for (let i = 0; i < 80; i++) {
+  const bowl = bowlCrowd();
+  for (const m of bowl) {
+    m.vel.y -= G * 0.016;
+    m.vel.multiplyScalar(0.9);
+    m.pos.addScaledVector(m.vel, 0.016);
+    constrainBowl(m);
+  }
+  separateList(bowl, 2);
+}
+for (const m of bowlCrowd()) {
+  m.vel.set(0, 0, 0);
+  m.asleep = true;
+  m.asleepFor = 0.2;
+}
+for (const m of marbles) {
+  if (m.state === 'track') poseTrack(m);
+  if (m.state === 'hold') {
+    const rr = 0.19;
+    m.pos.set(Math.cos(m.ang) * rr, HOLD_Y, Math.sin(m.ang) * rr);
+  }
+  syncMesh(m, 0.016);
+}
+applySeesawVisual();
+controls.update();
+renderer.render(scene, camera);
+
+const clock = new THREE.Clock();
+function animate() {
+  requestAnimationFrame(animate);
+  if (resumeTimer && performance.now() > resumeTimer) {
+    controls.autoRotate = true;
+    resumeTimer = 0;
+  }
+  const dt = Math.min(0.033, clock.getDelta());
+  const sub = dt / 2;
+  step(sub);
+  step(sub);
+  controls.update();
+  renderer.render(scene, camera);
+}
+animate();
+
+window.addEventListener('resize', () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+</script>
+</body>
+</html>

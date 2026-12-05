@@ -1,0 +1,2583 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>深圳雨后体素夜市</title>
+  <link rel="icon" href="data:,">
+  <style>
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #060913;
+      user-select: none;
+      -webkit-user-select: none;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+    /* Subtle optical vignette purely for filmic depth — no text or UI chrome */
+    #vignette {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      background: radial-gradient(ellipse at center, rgba(0,0,0,0) 58%, rgba(4,7,16,0.52) 100%);
+    }
+    /* Minimal orbit-mode-only pill — completely hidden in cinematic mode */
+    #orbit-hint {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      padding: 7px 16px;
+      border-radius: 999px;
+      background: rgba(10, 14, 28, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      color: rgba(236, 242, 255, 0.88);
+      font-size: 12px;
+      letter-spacing: 0.04em;
+      pointer-events: none;
+      opacity: 0;
+      visibility: hidden;
+      transition: opacity 0.35s ease, visibility 0.35s ease;
+    }
+    #orbit-hint.visible {
+      opacity: 1;
+      visibility: visible;
+    }
+    #orbit-hint kbd {
+      display: inline-block;
+      padding: 1px 6px;
+      margin: 0 2px;
+      border-radius: 4px;
+      background: rgba(255, 255, 255, 0.14);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      font-family: inherit;
+      font-weight: 600;
+      color: #ffd07a;
+    }
+  </style>
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.172.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.172.0/examples/jsm/"
+    }
+  }
+  </script>
+</head>
+<body>
+  <div id="vignette"></div>
+  <div id="orbit-hint">Free Orbit · Drag to rotate · Scroll to zoom · Right-drag to pan · Press <kbd>C</kbd> for Cinematic</div>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+    import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+    import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+    import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+    import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+    import { Reflector } from 'three/addons/objects/Reflector.js';
+
+    // =========================================================================
+    // 1. DETERMINISTIC PRNG & NOISE HELPERS
+    // =========================================================================
+    let _seed = 20261119;
+    function rand() {
+      _seed = (_seed * 1664525 + 1013904223) >>> 0;
+      return _seed / 4294967296;
+    }
+    function randRange(a, b) { return a + rand() * (b - a); }
+    function randInt(a, b) { return Math.floor(randRange(a, b + 1)); }
+    function pick(arr) { return arr[Math.floor(rand() * arr.length)]; }
+
+    function hash2(x, z) {
+      let n = Math.sin(x * 127.1 + z * 311.7) * 43758.5453123;
+      return n - Math.floor(n);
+    }
+    function smoothNoise2(x, z) {
+      const ix = Math.floor(x), iz = Math.floor(z);
+      const fx = x - ix, fz = z - iz;
+      const ux = fx * fx * (3 - 2 * fx), uz = fz * fz * (3 - 2 * fz);
+      const a = hash2(ix, iz), b = hash2(ix + 1, iz);
+      const c = hash2(ix, iz + 1), d = hash2(ix + 1, iz + 1);
+      return a + (b - a) * ux + (c - a) * uz + (a - b - c + d) * ux * uz;
+    }
+    function fbm2(x, z) {
+      return smoothNoise2(x, z) * 0.6 + smoothNoise2(x * 2.1, z * 2.1) * 0.28 + smoothNoise2(x * 4.3, z * 4.3) * 0.12;
+    }
+
+    // Color jitter helper
+    function jitterHex(hex, amount = 0.06) {
+      if (amount <= 0) return hex;
+      let r = (hex >> 16) & 255;
+      let g = (hex >> 8) & 255;
+      let b = hex & 255;
+      const d = (rand() - 0.5) * 2 * amount * 255;
+      r = Math.max(0, Math.min(255, Math.round(r + d)));
+      g = Math.max(0, Math.min(255, Math.round(g + d)));
+      b = Math.max(0, Math.min(255, Math.round(b + d)));
+      return (r << 16) | (g << 8) | b;
+    }
+
+    // =========================================================================
+    // 2. VOXEL GRID ENGINE (Culled Faces + Baked 4-Neighbor Vertex AO)
+    // =========================================================================
+    // World coordinates:
+    // X: -46 .. 45 (92)
+    // Y:  -8 .. 85 (94)
+    // Z: -46 .. 45 (92)
+    const OX = -46, OY = -8, OZ = -46;
+    const SX = 92, SY = 94, SZ = 92;
+    const GRID_SIZE = SX * SY * SZ;
+
+    // Material types stored in high byte:
+    // 0: empty
+    // 1: matte solid (buildings, wood, stalls, foliage, concrete)
+    // 2: bright neon emissive (neon signs, bright headlights, embers)
+    // 3: translucent glass (display cases, storefront glass, rain curtains)
+    // 4: glossy wet (asphalt, damp tiles, metal trim)
+    // 5: soft emissive (lit apartment windows, warm lamps, backlit menus)
+    const MAT_EMPTY = 0;
+    const MAT_MATTE = 1;
+    const MAT_NEON = 2;
+    const MAT_GLASS = 3;
+    const MAT_WET = 4;
+    const MAT_WARM = 5;
+
+    const voxelData = new Uint32Array(GRID_SIZE);
+
+    function inBounds(x, y, z) {
+      const ix = x - OX, iy = y - OY, iz = z - OZ;
+      return ix >= 0 && ix < SX && iy >= 0 && iy < SY && iz >= 0 && iz < SZ;
+    }
+    function idx(x, y, z) {
+      return ((y - OY) * SZ + (z - OZ)) * SX + (x - OX);
+    }
+    function setVoxel(x, y, z, hex, mat = MAT_MATTE, jitter = 0) {
+      x = Math.round(x); y = Math.round(y); z = Math.round(z);
+      if (!inBounds(x, y, z)) return;
+      const c = jitter > 0 ? jitterHex(hex, jitter) : hex;
+      voxelData[idx(x, y, z)] = ((mat & 0xff) << 24) | (c & 0xffffff);
+    }
+    function clearVoxel(x, y, z) {
+      x = Math.round(x); y = Math.round(y); z = Math.round(z);
+      if (!inBounds(x, y, z)) return;
+      voxelData[idx(x, y, z)] = 0;
+    }
+    function getVoxelMat(x, y, z) {
+      if (!inBounds(x, y, z)) return MAT_EMPTY;
+      return (voxelData[idx(x, y, z)] >>> 24) & 0xff;
+    }
+    function isOpaque(x, y, z) {
+      const m = getVoxelMat(x, y, z);
+      return m === MAT_MATTE || m === MAT_NEON || m === MAT_WET || m === MAT_WARM;
+    }
+
+    function fillBox(x0, y0, z0, x1, y1, z1, hex, mat = MAT_MATTE, jitter = 0) {
+      const minX = Math.min(x0, x1), maxX = Math.max(x0, x1);
+      const minY = Math.min(y0, y1), maxY = Math.max(y0, y1);
+      const minZ = Math.min(z0, z1), maxZ = Math.max(z0, z1);
+      for (let y = minY; y <= maxY; y++) {
+        for (let z = minZ; z <= maxZ; z++) {
+          for (let x = minX; x <= maxX; x++) {
+            setVoxel(x, y, z, hex, mat, jitter);
+          }
+        }
+      }
+    }
+
+    function hollowBox(x0, y0, z0, x1, y1, z1, hex, mat = MAT_MATTE, jitter = 0) {
+      const minX = Math.min(x0, x1), maxX = Math.max(x0, x1);
+      const minY = Math.min(y0, y1), maxY = Math.max(y0, y1);
+      const minZ = Math.min(z0, z1), maxZ = Math.max(z0, z1);
+      for (let y = minY; y <= maxY; y++) {
+        for (let z = minZ; z <= maxZ; z++) {
+          for (let x = minX; x <= maxX; x++) {
+            if (x === minX || x === maxX || y === minY || y === maxY || z === minZ || z === maxZ) {
+              setVoxel(x, y, z, hex, mat, jitter);
+            }
+          }
+        }
+      }
+    }
+
+    // Collect sleek sub-voxel overhead cable cubes (keeps 100% pure voxel aesthetic without blocking high views!)
+    const wireCubes = [];
+
+    // Draw a sleek sub-voxel stepped catenary wire between 3D points
+    function drawWire(p0, p1, sag, color = 0x161922, mat = MAT_MATTE, lights = null) {
+      const dist = Math.hypot(p1[0] - p0[0], p1[1] - p0[1], p1[2] - p0[2]);
+      const steps = Math.max(18, Math.ceil(dist * 3.0));
+      for (let i = 0; i <= steps; i++) {
+        const t = i / steps;
+        const x = p0[0] + (p1[0] - p0[0]) * t;
+        const z = p0[2] + (p1[2] - p0[2]) * t;
+        const y = p0[1] + (p1[1] - p0[1]) * t - 4 * sag * t * (1 - t);
+        // Quantize to 0.25-voxel micro-grid for crisp voxel-stepped cable silhouette
+        wireCubes.push([
+          Math.round(x * 4) / 4,
+          Math.round(y * 4) / 4,
+          Math.round(z * 4) / 4
+        ]);
+        if (lights && i > 3 && i < steps - 3 && i % Math.round(lights.interval * 1.35) === 0) {
+          if (lights.type === 'bulb') {
+            setVoxel(Math.round(x), Math.round(y) - 1, Math.round(z), pick(lights.colors), MAT_WARM);
+          } else if (lights.type === 'lantern' && lights.list) {
+            lights.list.push({
+              x, y: y - 0.55, z,
+              color: pick(lights.colors),
+              phase: rand() * Math.PI * 2,
+              size: lights.size || 1.0
+            });
+          }
+        }
+      }
+    }
+
+    // =========================================================================
+    // 3. PIXEL-VOXEL CHINESE & NIGHT MARKET NEON GLYPHS (5x5 / 5x6)
+    // =========================================================================
+    const GLYPHS = {
+      // 夜 (Night)
+      '夜': [
+        '..#..',
+        '#####',
+        '.#.#.',
+        '##.##',
+        '.#.#.',
+        '#...#'
+      ],
+      // 市 (Market)
+      '市': [
+        '..#..',
+        '#####',
+        '..#..',
+        '#####',
+        '#.#.#',
+        '#.#.#'
+      ],
+      // 烧 (Grill/BBQ)
+      '烧': [
+        '#..#.',
+        '#.###',
+        '##.#.',
+        '#.###',
+        '#.#.#',
+        '#..##'
+      ],
+      // 烤 (Roast)
+      '烤': [
+        '#..#.',
+        '#.###',
+        '##.#.',
+        '#.###',
+        '#..#.',
+        '#..##'
+      ],
+      // 茶 (Tea)
+      '茶': [
+        '.#.#.',
+        '#####',
+        '..#..',
+        '.###.',
+        '#.#.#',
+        '..#..'
+      ],
+      // 面 (Noodle)
+      '面': [
+        '#####',
+        '..#..',
+        '#####',
+        '#.#.#',
+        '#####',
+        '#####'
+      ],
+      // 深 (Shen)
+      '深': [
+        '#.##.',
+        '.#..#',
+        '#.###',
+        '#..#.',
+        '#.###',
+        '#.#.#'
+      ],
+      // 圳 (Zhen)
+      '圳': [
+        '.#.#.',
+        '##.#.',
+        '.#.##',
+        '.#.#.',
+        '##.#.',
+        '.#.#.'
+      ],
+      // 大 (Dai/Big)
+      '大': [
+        '..#..',
+        '#####',
+        '..#..',
+        '.#.#.',
+        '#...#',
+        '#...#'
+      ],
+      // 排 (Pai)
+      '排': [
+        '#.#.#',
+        '#####',
+        '#.#.#',
+        '#.###',
+        '#.#.#',
+        '#.#.#'
+      ],
+      // 档 (Dong)
+      '档': [
+        '.#.#.',
+        '###.#',
+        '.####',
+        '##..#',
+        '.####',
+        '.#.##'
+      ],
+      // 2, 4, H
+      '2': [
+        '####',
+        '...#',
+        '####',
+        '#...',
+        '####'
+      ],
+      '4': [
+        '#..#',
+        '#..#',
+        '####',
+        '...#',
+        '...#'
+      ],
+      'H': [
+        '#..#',
+        '#..#',
+        '####',
+        '#..#',
+        '#..#'
+      ],
+      // Noodle bowl icon
+      'BOWL': [
+        '.#.#.',
+        '..#..',
+        '#####',
+        '#####',
+        '.###.'
+      ]
+    };
+
+    // Stamp a glyph onto the voxel grid
+    function stampGlyph(name, ox, oy, oz, rightDir, color, mat = MAT_NEON) {
+      const g = GLYPHS[name];
+      if (!g) return;
+      const h = g.length;
+      for (let row = 0; row < h; row++) {
+        const line = g[row];
+        for (let col = 0; col < line.length; col++) {
+          if (line[col] === '#') {
+            const wx = ox + rightDir[0] * col;
+            const wy = oy + (h - 1 - row);
+            const wz = oz + rightDir[2] * col;
+            setVoxel(wx, wy, wz, color, mat);
+          }
+        }
+      }
+    }
+
+    // Track flickering sign groups (built as separate tiny meshes so we can modulate emissive intensity!)
+    const flickerSignSpecs = [];
+    // Track dynamic world anchors (lanterns, AC fans, steam emitters, etc.)
+    const lanterns = [];
+    const acFans = [];
+    const steamSources = [];
+    const smokeSources = [];
+    const emberSources = [];
+
+    // =========================================================================
+    // 4. BUILD THE SHENZHEN NIGHT MARKET WORLD
+    // =========================================================================
+    // Wet road mask data (92x92) for the real-time planar Reflector
+    const roadMaskData = new Uint8Array(SX * SZ * 4);
+    function setRoadMask(x, z, roadVal, puddleVal, dampVal = 0) {
+      const ix = x - OX, iz = z - OZ;
+      if (ix < 0 || ix >= SX || iz < 0 || iz >= SZ) return;
+      const p = (iz * SX + ix) * 4;
+      roadMaskData[p] = Math.round(Math.min(1, Math.max(0, roadVal)) * 255);
+      roadMaskData[p + 1] = Math.round(Math.min(1, Math.max(0, puddleVal)) * 255);
+      roadMaskData[p + 2] = Math.round(Math.min(1, Math.max(0, dampVal)) * 255);
+      roadMaskData[p + 3] = 255;
+    }
+
+    function buildBaseAndStreets() {
+      // 1) Cutaway Plinth: Y = -7..-1
+      for (let x = -46; x <= 45; x++) {
+        for (let z = -46; z <= 45; z++) {
+          const edge = (x === -46 || x === 45 || z === -46 || z === 45);
+          // Deep basalt base rim
+          setVoxel(x, -7, z, edge ? 0x10141f : 0x121622, MAT_MATTE, 0.02);
+          setVoxel(x, -6, z, edge ? 0x171c2b : 0x181d2b, MAT_MATTE, 0.03);
+          setVoxel(x, -5, z, 0x1f2536, MAT_MATTE, 0.04);
+          setVoxel(x, -4, z, 0x252b3d, MAT_MATTE, 0.04);
+          setVoxel(x, -3, z, 0x2c3245, MAT_MATTE, 0.04);
+          setVoxel(x, -2, z, edge ? 0x3b4257 : 0x2a3040, MAT_MATTE, 0.03);
+          setVoxel(x, -1, z, 0x202533, MAT_MATTE, 0.02);
+        }
+      }
+
+      // Cutaway architectural detail: underground drainage culvert on South edge
+      for (let x = 3; x <= 9; x++) {
+        for (let y = -5; y <= -2; y++) {
+          for (let z = 42; z <= 45; z++) {
+            const border = (x === 3 || x === 9 || y === -2 || y === -5);
+            if (border) {
+              setVoxel(x, y, z, 0x454d63, MAT_MATTE, 0.04);
+            } else {
+              clearVoxel(x, y, z);
+            }
+          }
+        }
+      }
+      // Trickling water reflection inside culvert
+      fillBox(4, -5, 42, 8, -5, 45, 0x285a7a, MAT_WET, 0.04);
+      setVoxel(6, -5, 45, 0x45a3d4, MAT_WARM);
+
+      // Cutaway utility pipe on East edge
+      for (let y = -5; y <= -3; y++) {
+        for (let z = 2; z <= 5; z++) {
+          setVoxel(45, y, z, (y === -4 && (z === 3 || z === 4)) ? 0x141822 : 0x5c4738, MAT_MATTE, 0.03);
+        }
+      }
+
+      // 2) Streets & Sidewalks
+      // Main street: Z in [-6, 16], X in [-46, 45]
+      // North side alley: X in [-4, 10], Z in [-45, -7]
+      for (let x = -46; x <= 45; x++) {
+        for (let z = -46; z <= 45; z++) {
+          const isMainRoad = (z >= -6 && z <= 16);
+          const isSideAlley = (x >= -4 && x <= 10 && z <= -7 && z >= -44);
+
+          if (isMainRoad || isSideAlley) {
+            // Wet dark asphalt with subtle grain
+            let col = 0x1c202c;
+            const n = fbm2(x * 0.14 + 3.1, z * 0.14 - 1.7);
+            const puddleNoise = fbm2(x * 0.095 - 5.2, z * 0.095 + 2.4);
+
+            // Puddles pool near curbs and low spots
+            const nearCurb = (isMainRoad && (z <= -4 || z >= 14)) || (isSideAlley && (x <= -2 || x >= 8));
+            let puddle = Math.max(0, (puddleNoise - (nearCurb ? 0.36 : 0.45)) * 2.6);
+            puddle = Math.min(1, puddle);
+
+            // Darker wet patches where puddle sits
+            if (puddle > 0.25) col = 0x131722;
+            else if (n > 0.55) col = 0x232836;
+
+            // Crosswalk stripes near East entrance (X in [37, 42])
+            if (isMainRoad && x >= 38 && x <= 42 && z >= -4 && z <= 14 && ((z + 10) % 3 !== 0)) {
+              col = 0x70788c;
+            }
+            // Faded double-yellow / dashed center line along main street
+            if (isMainRoad && z === 5 && x < 35 && ((x + 50) % 7 < 4)) {
+              col = 0x7c6533;
+            }
+            // Side alley damp stone/concrete paver grid
+            if (isSideAlley && ((x + z) & 1) === 0 && puddle < 0.3) {
+              col = 0x242938;
+            }
+            // Storm drain grates along curbs
+            if (isMainRoad && (z === -6 || z === 16) && ((x + 48) % 14 === 0 || (x + 48) % 14 === 1)) {
+              col = 0x12151e;
+            }
+
+            setVoxel(x, 0, z, col, MAT_WET, 0.025);
+            setRoadMask(x, z, 1.0, Math.max(0.28, puddle), 0.7);
+          } else {
+            // Raised sidewalk (Y = 0 foundation + Y = 1 tiled pavement)
+            setVoxel(x, 0, z, 0x2c3242, MAT_MATTE, 0.02);
+
+            // Sidewalk tile pattern
+            const isCurb =
+              (z === -7 || z === 17) ||
+              (z < -7 && (x === -5 || x === 11));
+            const isTactileYellow =
+              ((z === -9 || z === 19) && (x < -7 || x > 13)) && (x > -43 && x < 43);
+
+            let tileCol = ((Math.floor((x + 50) / 2) + Math.floor((z + 50) / 2)) % 2 === 0)
+              ? 0x3a4052 : 0x33394a;
+            if (isCurb) tileCol = 0x525a6e;
+            else if (isTactileYellow) tileCol = 0x7a6835;
+
+            setVoxel(x, 1, z, tileCol, MAT_WET, 0.03);
+            setRoadMask(x, z, 0.0, 0.0, 0.0);
+          }
+        }
+      }
+
+      // Sidewalk bollards along corners (dark steel with tiny glowing amber/red strip)
+      const bollards = [
+        [-6, -7], [11, -7], [34, -7], [-25, -7],
+        [-6, 17], [11, 17], [26, 17], [-26, 17]
+      ];
+      for (const [bx, bz] of bollards) {
+        setVoxel(bx, 2, bz, 0x282d3a, MAT_MATTE);
+        setVoxel(bx, 3, bz, 0x3a4152, MAT_MATTE);
+        setVoxel(bx, 4, bz, 0xffaa33, MAT_WARM);
+      }
+    }
+
+    // =========================================================================
+    // 5. SHENZHEN RESIDENTIAL TOWERS ("握手楼" URBAN VILLAGE APARTMENTS)
+    // =========================================================================
+    function addACUnit(x, y, z, dirX, dirZ) {
+      // Compact 3x2x2 voxel AC condenser unit protruding from wall
+      for (let dy = 0; dy <= 1; dy++) {
+        for (let dt = -1; dt <= 1; dt++) {
+          const wx = dirZ !== 0 ? x + dt : x;
+          const wz = dirX !== 0 ? z + dt : z;
+          setVoxel(wx, y + dy, wz, 0x8d95a6, MAT_MATTE, 0.04);
+          // Front grille dark recess + spinning fan anchor
+          const fx = wx + dirX, fz = wz + dirZ;
+          setVoxel(fx, y + dy, fz, dt === 0 ? 0x1d222e : 0x7b8394, MAT_MATTE, 0.03);
+        }
+      }
+      // Copper pipe entering wall
+      setVoxel(x - dirX, y, z - dirZ, 0x2b303c, MAT_MATTE);
+      acFans.push({
+        x: x + dirX * 1.52,
+        y: y + 0.5,
+        z: z + dirZ * 1.52,
+        dirX, dirZ,
+        speed: randRange(7, 13),
+        phase: rand() * Math.PI * 2
+      });
+    }
+
+    function addLaundryLine(x, y, z, dirX, dirZ) {
+      const shirtColors = [0xd46a7e, 0x6ba6d9, 0xe8d9a5, 0x7bc29b, 0xd99b66, 0xc7c2d9];
+      // Horizontal pole sticking out 2 voxels
+      for (let t = -2; t <= 2; t++) {
+        const px = dirZ !== 0 ? x + t : x + dirX * 2;
+        const pz = dirX !== 0 ? z + t : z + dirZ * 2;
+        setVoxel(px, y, pz, 0x70788a, MAT_MATTE);
+        if (Math.abs(t) <= 1 && rand() > 0.25) {
+          const col = pick(shirtColors);
+          setVoxel(px, y - 1, pz, col, MAT_MATTE, 0.03);
+          setVoxel(px, y - 2, pz, col, MAT_MATTE, 0.03);
+        }
+      }
+    }
+
+    function buildResidentialTower(cfg) {
+      const { x0, z0, x1, z1, height, baseHex, trimHex, floorH = 8, startY = 12, windowStyle = 'classic' } = cfg;
+
+      // Upper residential shell
+      for (let y = startY; y <= height; y++) {
+        const relY = y - startY;
+        const isFloorSlab = (relY % floorH === 0);
+        for (let x = x0; x <= x1; x++) {
+          for (let z = z0; z <= z1; z++) {
+            const onBorder = (x === x0 || x === x1 || z === z0 || z === z1);
+            if (!onBorder && y < height) continue;
+
+            // Weathering gradient (slightly darker near base and under ledges)
+            let col = isFloorSlab ? trimHex : baseHex;
+            // Subtle ceramic tile vertical/horizontal seam
+            if (!isFloorSlab && ((x + z) % 4 === 0 || relY % 4 === 0)) {
+              col = jitterHex(baseHex, 0.035);
+            }
+            // Grime streaks on lower half
+            if (relY % floorH === floorH - 1) col = trimHex;
+
+            setVoxel(x, y, z, col, MAT_MATTE, 0.03);
+          }
+        }
+      }
+
+      // Roof parapet rim
+      for (let x = x0; x <= x1; x++) {
+        setVoxel(x, height + 1, z0, trimHex, MAT_MATTE, 0.03);
+        setVoxel(x, height + 1, z1, trimHex, MAT_MATTE, 0.03);
+        setVoxel(x, height + 2, z0, trimHex, MAT_MATTE, 0.03);
+        setVoxel(x, height + 2, z1, trimHex, MAT_MATTE, 0.03);
+      }
+      for (let z = z0; z <= z1; z++) {
+        setVoxel(x0, height + 1, z, trimHex, MAT_MATTE, 0.03);
+        setVoxel(x1, height + 1, z, trimHex, MAT_MATTE, 0.03);
+        setVoxel(x0, height + 2, z, trimHex, MAT_MATTE, 0.03);
+        setVoxel(x1, height + 2, z, trimHex, MAT_MATTE, 0.03);
+      }
+
+      // Windows, security cages (防盗网), AC units, balconies across all visible faces
+      const warmWindowColors = [0xffc46b, 0xffa64d, 0xffe0a3, 0xffb35c, 0xfff0cc];
+      const coolWindowColors = [0x79c2ff, 0x99e0ff, 0x82e6c8, 0xb8a3ff];
+      const darkWindowCol = 0x161c2b;
+
+      const numFloors = Math.floor((height - startY - 2) / floorH);
+      for (let f = 0; f < numFloors; f++) {
+        const fy = startY + f * floorH + 2;
+
+        // Helper to place windows on a given face
+        const placeFaceWindows = (face) => {
+          const isZFace = (face === 'S' || face === 'N');
+          const minT = (isZFace ? x0 : z0) + 2;
+          const maxT = (isZFace ? x1 : z1) - 4;
+          const step = 5;
+
+          for (let t = minT; t <= maxT; t += step) {
+            // Decide window lighting state (rich mix: ~55% warm/cool lit, ~45% dark/curtained)
+            const r = rand();
+            let lit = false;
+            let winCol = darkWindowCol;
+            let winMat = MAT_MATTE;
+            if (r < 0.42) {
+              lit = true;
+              winCol = pick(warmWindowColors);
+              winMat = MAT_WARM;
+            } else if (r < 0.56) {
+              lit = true;
+              winCol = pick(coolWindowColors);
+              winMat = MAT_WARM;
+            } else if (r < 0.63) {
+              // Half-curtained soft glow
+              lit = true;
+              winCol = 0x94623c;
+              winMat = MAT_WARM;
+            }
+
+            const hasCage = rand() < 0.34;
+            const winW = 3, winH = 4;
+
+            for (let dy = 0; dy < winH; dy++) {
+              for (let dt = 0; dt < winW; dt++) {
+                const wx = isZFace ? t + dt : (face === 'E' ? x1 : x0);
+                const wz = isZFace ? (face === 'S' ? z1 : z0) : t + dt;
+                const dirX = face === 'E' ? 1 : (face === 'W' ? -1 : 0);
+                const dirZ = face === 'S' ? 1 : (face === 'N' ? -1 : 0);
+
+                // Recessed window pane (1 voxel deep inside wall)
+                clearVoxel(wx, fy + dy, wz);
+                // Mullion bar across middle
+                const isMullion = (dy === 2 || dt === 1) && !lit;
+                const paneCol = (dy === 0 && lit && rand() < 0.2) ? 0x3b2c26 : (isMullion ? 0x262c3d : winCol);
+                setVoxel(wx - dirX, fy + dy, wz - dirZ, paneCol, lit ? winMat : MAT_WET, lit ? 0.02 : 0.01);
+
+                // Concrete windowsill & top drip ledge
+                if (dy === 0) {
+                  setVoxel(wx + dirX, fy - 1, wz + dirZ, trimHex, MAT_MATTE, 0.03);
+                }
+                if (dy === winH - 1) {
+                  setVoxel(wx + dirX, fy + winH, wz + dirZ, trimHex, MAT_MATTE, 0.03);
+                }
+
+                // Protruding security cage (防盗网) bars
+                if (hasCage && (dt === 0 || dt === winW - 1 || dy === 0 || dy === winH - 1)) {
+                  if ((dt + dy) % 2 === 0) {
+                    setVoxel(wx + dirX, fy + dy, wz + dirZ, 0x626b7d, MAT_MATTE);
+                  }
+                }
+              }
+            }
+
+            // Occasionally hang an AC unit or laundry beneath/beside the window on visible faces
+            if (face === 'S' || face === 'E' || face === 'W') {
+              const dirX = face === 'E' ? 1 : (face === 'W' ? -1 : 0);
+              const dirZ = face === 'S' ? 1 : 0;
+              const ax = isZFace ? t + 1 : (face === 'E' ? x1 + 1 : x0 - 1);
+              const az = isZFace ? z1 + 1 : t + 1;
+              if (rand() < 0.24 && fy > 15 && fy < height - 6) {
+                addACUnit(ax, fy - 2, az, dirX, dirZ);
+              } else if (rand() < 0.14 && fy > 18 && fy < height - 6) {
+                addLaundryLine(ax, fy + 1, az, dirX, dirZ);
+              }
+            }
+          }
+        };
+
+        placeFaceWindows('S');
+        placeFaceWindows('E');
+        placeFaceWindows('W');
+        // Back wall windows (fewer needed since rarely seen, still detailed for orbit)
+        if (f % 2 === 0) placeFaceWindows('N');
+      }
+
+      // Rooftop structures: stairhead shack, water tank, vents
+      const rx = Math.floor((x0 + x1) / 2);
+      const rz = Math.floor((z0 + z1) / 2);
+      fillBox(rx - 3, height + 1, rz - 3, rx + 2, height + 6, rz + 2, trimHex, MAT_MATTE, 0.04);
+      fillBox(rx - 3, height + 7, rz - 3, rx + 2, height + 7, rz + 2, 0x353c4d, MAT_MATTE, 0.03);
+      // Cylindrical-ish voxel stainless water tank
+      fillBox(x0 + 3, height + 1, z0 + 3, x0 + 6, height + 6, z0 + 6, 0x9aa4b5, MAT_WET, 0.03);
+      fillBox(x0 + 4, height + 7, z0 + 4, x0 + 5, height + 7, z0 + 5, 0x7e8899, MAT_WET);
+    }
+
+    function buildBuildings() {
+      // -----------------------------------------------------------------------
+      // TOWER A (NW Corner — Tallest Shenzhen Urban Village Tower, Y = 1..70)
+      // Footprint: X in [-24, -6], Z in [-34, -14]
+      // -----------------------------------------------------------------------
+      buildResidentialTower({
+        x0: -24, z0: -34, x1: -6, z1: -14,
+        height: 68, baseHex: 0x5c6678, trimHex: 0x3f4759, floorH: 8, startY: 12
+      });
+
+      // Telecom antenna mast + blinking red aviation beacon atop Tower A
+      fillBox(-15, 69, -24, -15, 79, -24, 0x7a8396, MAT_MATTE);
+      fillBox(-17, 74, -24, -13, 74, -24, 0x626b7d, MAT_MATTE);
+      fillBox(-15, 76, -26, -15, 76, -22, 0x626b7d, MAT_MATTE);
+      // Beacon voxel (animated via flicker spec)
+      flickerSignSpecs.push({
+        type: 'beacon',
+        voxels: [[-15, 80, -24]],
+        color: 0xff2233,
+        speed: 2.2
+      });
+
+      // Tower A Ground Floor (Y = 1..11): 24H Convenience Store (便利店)
+      hollowBox(-24, 2, -34, -6, 11, -14, 0x373e4f, MAT_MATTE, 0.03);
+      // Bright cool-white interior cavity visible through storefront glass
+      fillBox(-23, 2, -22, -7, 10, -15, 0x2a3142, MAT_MATTE);
+      fillBox(-22, 9, -20, -8, 9, -16, 0xdff6ff, MAT_WARM); // glowing fluorescent ceiling
+      // Colorful drink cooler shelves inside 24H mart
+      const drinkCols = [0xff4757, 0x2ed573, 0x1e90ff, 0xffa502, 0xeccc68, 0xffffff];
+      for (let x = -22; x <= -8; x++) {
+        for (let y = 3; y <= 8; y++) {
+          if (y === 5 || y === 8) {
+            setVoxel(x, y, -21, 0xb8d4e8, MAT_MATTE);
+          } else if (x % 2 === 0) {
+            setVoxel(x, y, -21, pick(drinkCols), MAT_WARM);
+          }
+        }
+      }
+      // Front glass wall & open sliding doorway facing Main Street (Z = -14)
+      for (let x = -23; x <= -7; x++) {
+        for (let y = 2; y <= 8; y++) {
+          if (x >= -13 && x <= -10 && y <= 7) {
+            clearVoxel(x, y, -14); // open welcoming doorway
+          } else {
+            setVoxel(x, y, -14, 0x9de6ff, MAT_GLASS);
+          }
+        }
+      }
+      // Classic 3-stripe convenience store fascia (dark backing + crisp green/orange stripe + framed "24H")
+      fillBox(-24, 9, -13, -6, 17, -13, 0x161d2b, MAT_MATTE);
+      fillBox(-24, 10, -12, -6, 10, -12, 0x00c975, MAT_WARM);
+      fillBox(-24, 9, -12, -6, 9, -12, 0xff5e2b, MAT_WARM);
+      // Stamp crisp glowing "24H" with dark separation from stripe
+      stampGlyph('2', -22, 12, -12, [1, 0, 0], 0x42f5a7, MAT_NEON);
+      stampGlyph('4', -17, 12, -12, [1, 0, 0], 0x42f5a7, MAT_NEON);
+      stampGlyph('H', -12, 12, -12, [1, 0, 0], 0xffd24d, MAT_NEON);
+
+      // Vertical Cantilevered Neon Sign on Tower A jutting into Side Alley (X = -6..0, Z = -15)
+      // 7 voxels wide: outer border at X=-6 and X=0, 5-wide glyphs cleanly inside X=-5..-1 (zero overlap!)
+      fillBox(-6, 21, -15, 0, 47, -15, 0x161929, MAT_MATTE); // dark backing frame
+      // Steel mounting brackets
+      fillBox(-6, 25, -14, -6, 25, -15, 0x555e70, MAT_MATTE);
+      fillBox(-6, 43, -14, -6, 43, -15, 0x555e70, MAT_MATTE);
+      // Glowing magenta border around vertical sign (strictly outside glyph columns -5..-1)
+      for (let y = 21; y <= 47; y++) {
+        setVoxel(-6, y, -14, 0xff2a85, MAT_WARM);
+        setVoxel(0, y, -14, 0xff2a85, MAT_WARM);
+      }
+      for (let x = -6; x <= 0; x++) {
+        setVoxel(x, 21, -14, 0xff2a85, MAT_WARM);
+        setVoxel(x, 47, -14, 0xff2a85, MAT_WARM);
+      }
+      // Characters "大 排 档" cleanly framed inside border with vertical breathing room
+      stampGlyph('大', -5, 39, -14, [1, 0, 0], 0x38e8ff, MAT_NEON);
+      stampGlyph('排', -5, 31, -14, [1, 0, 0], 0xffd94a, MAT_NEON);
+      stampGlyph('档', -5, 23, -14, [1, 0, 0], 0x38e8ff, MAT_NEON);
+
+      // -----------------------------------------------------------------------
+      // TOWER C (Far-West Shop-House + Roast Goose Shop, Y = 1..52)
+      // Footprint: X in [-44, -26], Z in [-36, -14]
+      // -----------------------------------------------------------------------
+      buildResidentialTower({
+        x0: -44, z0: -36, x1: -26, z1: -14,
+        height: 52, baseHex: 0x4e5869, trimHex: 0x363d4d, floorH: 8, startY: 12
+      });
+      // Ground floor: Chaoshan Roast Goose & Noodle Shop (烧腊)
+      hollowBox(-44, 2, -36, -26, 11, -14, 0x42302c, MAT_MATTE, 0.03);
+      fillBox(-43, 2, -20, -27, 9, -15, 0x38231c, MAT_MATTE);
+      fillBox(-42, 8, -18, -28, 8, -16, 0xffb85c, MAT_WARM); // warm golden heat lamps
+      // Hanging glazed amber roast ducks inside display window!
+      for (const dx of [-40, -37, -34, -31]) {
+        setVoxel(dx, 6, -16, 0xc75b1c, MAT_WET);
+        setVoxel(dx, 5, -16, 0xa84312, MAT_WET);
+        setVoxel(dx, 7, -16, 0x8a93a6, MAT_MATTE); // steel hook
+      }
+      // Storefront glass + open door
+      for (let x = -43; x <= -27; x++) {
+        for (let y = 2; y <= 8; y++) {
+          if (x >= -30 && x <= -28 && y <= 7) clearVoxel(x, y, -14);
+          else setVoxel(x, y, -14, 0xffd7a8, MAT_GLASS);
+        }
+      }
+      // Red & gold glowing fascia sign "烧烤"
+      fillBox(-43, 9, -13, -27, 15, -13, 0x261218, MAT_MATTE);
+      for (let x = -43; x <= -27; x++) {
+        setVoxel(x, 9, -12, 0xff3838, MAT_NEON);
+        setVoxel(x, 15, -12, 0xff3838, MAT_NEON);
+      }
+      stampGlyph('烧', -41, 10, -12, [1, 0, 0], 0xffcc33, MAT_NEON);
+      stampGlyph('烤', -34, 10, -12, [1, 0, 0], 0xffcc33, MAT_NEON);
+
+      // Subtle flickering neon sign on Tower C upper wall (magenta/cyan)
+      // Backing X in [-42, -28], Y in [27, 36]: outer border strictly separated from 5-wide glyphs!
+      const cSignVoxels = [];
+      fillBox(-42, 27, -13, -28, 36, -13, 0x181326, MAT_MATTE);
+      for (let x = -42; x <= -28; x++) {
+        cSignVoxels.push([x, 27, -12], [x, 36, -12]);
+      }
+      for (let y = 28; y <= 35; y++) {
+        cSignVoxels.push([-42, y, -12], [-28, y, -12]);
+      }
+      stampGlyph('夜', -40, 29, -12, [1, 0, 0], 0xff4db8, MAT_NEON);
+      stampGlyph('市', -34, 29, -12, [1, 0, 0], 0x38e8ff, MAT_NEON);
+      flickerSignSpecs.push({ type: 'neon', voxels: cSignVoxels, color: 0xff2ea6, phase: 1.7 });
+
+      // Galvanized kitchen exhaust duct snaking up the gap between Tower C and Tower A (X = -25)
+      fillBox(-25, 4, -18, -25, 48, -17, 0x6f788a, MAT_WET, 0.04);
+
+      // -----------------------------------------------------------------------
+      // TOWER B (North-East Warm Terracotta/Ochre Apartment Block, Y = 1..60)
+      // Footprint: X in [12, 34], Z in [-36, -14]
+      // -----------------------------------------------------------------------
+      buildResidentialTower({
+        x0: 12, z0: -36, x1: 34, z1: -14,
+        height: 60, baseHex: 0x7a6256, trimHex: 0x4d3d38, floorH: 8, startY: 12
+      });
+
+      // Tower B Ground Floor: Corner Milk Tea & Late-Night Noodle House
+      hollowBox(12, 2, -36, 34, 11, -14, 0x423532, MAT_MATTE, 0.03);
+      fillBox(13, 2, -20, 33, 9, -15, 0x3b2c24, MAT_MATTE);
+      fillBox(15, 8, -18, 31, 8, -16, 0xffd080, MAT_WARM);
+      for (let x = 14; x <= 32; x++) {
+        for (let y = 2; y <= 8; y++) {
+          if ((x >= 18 && x <= 21) || (x >= 27 && x <= 29)) {
+            if (y <= 7) clearVoxel(x, y, -14);
+          } else {
+            setVoxel(x, y, -14, 0xffdfa8, MAT_GLASS);
+          }
+        }
+      }
+      // Glowing warm teal/amber fascia "茶 面"
+      fillBox(13, 10, -13, 33, 15, -13, 0x162229, MAT_MATTE);
+      for (let x = 13; x <= 33; x++) {
+        setVoxel(x, 10, -12, 0x00e5ff, MAT_NEON);
+        setVoxel(x, 15, -12, 0x00e5ff, MAT_NEON);
+      }
+      stampGlyph('茶', 15, 10, -12, [1, 0, 0], 0xc8ff3d, MAT_NEON);
+      stampGlyph('面', 24, 10, -12, [1, 0, 0], 0xffb733, MAT_NEON);
+
+      // Vertical Cantilevered Cyan & Gold Neon Sign on Tower B jutting into Side Alley (X = 6..12, Z = -18)
+      // 7 voxels wide: outer cyan flicker border on X=6 & X=12, 5-wide glyphs cleanly inside X=7..11!
+      fillBox(6, 18, -18, 12, 42, -18, 0x141d29, MAT_MATTE);
+      fillBox(11, 22, -18, 12, 22, -18, 0x5c6678, MAT_MATTE);
+      fillBox(11, 38, -18, 12, 38, -18, 0x5c6678, MAT_MATTE);
+      const bSignVoxels = [];
+      for (let y = 18; y <= 42; y++) {
+        bSignVoxels.push([6, y, -17], [12, y, -17]);
+      }
+      for (let x = 7; x <= 11; x++) {
+        bSignVoxels.push([x, 18, -17], [x, 42, -17]);
+      }
+      flickerSignSpecs.push({ type: 'neon', voxels: bSignVoxels, color: 0x00d8f0, phase: 4.1 });
+      stampGlyph('烧', 7, 34, -17, [1, 0, 0], 0xff5a36, MAT_NEON);
+      stampGlyph('烤', 7, 27, -17, [1, 0, 0], 0xffcc33, MAT_NEON);
+      stampGlyph('BOWL', 7, 20, -17, [1, 0, 0], 0x38ffba, MAT_NEON);
+
+      // Smaller stepped corner tenement East of Tower B (X in [35, 44], Z in [-32, -16], Y = 1..30)
+      buildResidentialTower({
+        x0: 35, z0: -32, x1: 44, z1: -16,
+        height: 29, baseHex: 0x56646e, trimHex: 0x38434c, floorH: 7, startY: 9
+      });
+      hollowBox(35, 2, -32, 44, 8, -16, 0x373f4a, MAT_MATTE, 0.03);
+      // Rolling metal shutter half-closed on East shopfront
+      fillBox(36, 4, -16, 43, 8, -16, 0x4c5566, MAT_WET, 0.02);
+      fillBox(37, 2, -17, 42, 3, -17, 0xffb35c, MAT_WARM); // warm glow leaking under shutter
+
+      // -----------------------------------------------------------------------
+      // TOWER D (Recessed Alley-End Backdrop Tower, X in [-9, 14], Z in [-45, -36], Y = 1..64)
+      // -----------------------------------------------------------------------
+      buildResidentialTower({
+        x0: -9, z0: -45, x1: 14, z1: -36,
+        height: 64, baseHex: 0x4c5366, trimHex: 0x323847, floorH: 8, startY: 13
+      });
+      // Glowing recessed alley archway underpass at ground level (X in [-2, 8], Y = 1..11)
+      hollowBox(-9, 2, -45, 14, 12, -36, 0x363d4d, MAT_MATTE, 0.03);
+      for (let x = -2; x <= 8; x++) {
+        for (let y = 1; y <= 10; y++) {
+          for (let z = -44; z <= -36; z++) {
+            clearVoxel(x, y, z);
+          }
+        }
+      }
+      // Warm amber tunnel interior glow at the end of the alley!
+      fillBox(-2, 1, -44, 8, 10, -44, 0x261d24, MAT_MATTE);
+      fillBox(0, 9, -43, 6, 9, -37, 0xffaa44, MAT_WARM);
+      fillBox(1, 3, -43, 5, 7, -43, 0xff7733, MAT_WARM); // distant warm market portal glow!
+
+      // Giant Iconic Rooftop Billboard atop Tower D: "深 圳 夜 市" (Shenzhen Night Market)
+      fillBox(-8, 66, -37, 13, 75, -37, 0x161926, MAT_MATTE); // steel billboard backing
+      // Support struts
+      for (const sx of [-6, 0, 6, 11]) {
+        fillBox(sx, 65, -37, sx, 66, -37, 0x626b7d, MAT_MATTE);
+      }
+      // Bright glowing border
+      for (let x = -8; x <= 13; x++) {
+        setVoxel(x, 66, -36, 0xff2e63, MAT_NEON);
+        setVoxel(x, 75, -36, 0x00e5ff, MAT_NEON);
+      }
+      stampGlyph('深', -7, 68, -36, [1, 0, 0], 0x38f2ff, MAT_NEON);
+      stampGlyph('圳', -1, 68, -36, [1, 0, 0], 0x38f2ff, MAT_NEON);
+      stampGlyph('夜', 4, 68, -36, [1, 0, 0], 0xffd13b, MAT_NEON);
+      stampGlyph('市', 9, 68, -36, [1, 0, 0], 0xff4f8b, MAT_NEON);
+    }
+
+    // =========================================================================
+    // 6. DETAILED NIGHT MARKET STALLS, ARCHWAY, TREE, BIKES & PROPS
+    // =========================================================================
+    function buildStallFrame(x0, z0, x1, z1, awningA, awningB, counterCol, glowCol, facingDir) {
+      // Corner steel support poles
+      const corners = [[x0, z0], [x1, z0], [x0, z1], [x1, z1]];
+      for (const [cx, cz] of corners) {
+        fillBox(cx, 2, cz, cx, 8, cz, 0x4e5668, MAT_MATTE);
+      }
+      // Sloped striped tarp awning (Y = 8..10)
+      for (let x = x0 - 1; x <= x1 + 1; x++) {
+        for (let z = z0 - 1; z <= z1 + 1; z++) {
+          const stripe = ((x + 100) % 4 < 2) ? awningA : awningB;
+          // Gentle slope toward customer side
+          let ay = 9;
+          if (facingDir === 'S' && z >= z1) ay = 8;
+          if (facingDir === 'N' && z <= z0) ay = 8;
+          if ((facingDir === 'S' && z <= z0) || (facingDir === 'N' && z >= z1)) ay = 10;
+          setVoxel(x, ay, z, stripe, MAT_MATTE, 0.03);
+        }
+      }
+      // Warm hanging bare bulbs under awning
+      const midX = Math.floor((x0 + x1) / 2);
+      const midZ = Math.floor((z0 + z1) / 2);
+      setVoxel(midX - 2, 8, midZ, glowCol, MAT_NEON);
+      setVoxel(midX + 2, 8, midZ, glowCol, MAT_NEON);
+      // Counter body
+      fillBox(x0, 2, z0, x1, 4, z1, counterCol, MAT_MATTE, 0.03);
+      // Stainless steel tabletop
+      fillBox(x0, 4, z0, x1, 4, z1, 0x9aa4b8, MAT_WET, 0.02);
+      // Backlit front menu strip
+      const menuZ = facingDir === 'S' ? z1 : z0;
+      fillBox(x0 + 1, 3, menuZ, x1 - 1, 3, menuZ, glowCol, MAT_WARM, 0.04);
+    }
+
+    function buildStallsAndProps() {
+      // -----------------------------------------------------------------------
+      // STALL 1: Wok Stir-Fry Noodle Cart (炒粉 / 炒面) — North Sidewalk
+      // X in [-20, -11], Z in [-12, -8], facing South
+      // -----------------------------------------------------------------------
+      buildStallFrame(-20, -12, -11, -8, 0x1d6fe8, 0xd8e2f0, 0x3b4354, 0xffaa38, 'S');
+      // Glowing wok burner & dark iron wok
+      fillBox(-17, 5, -10, -15, 5, -9, 0x1e2129, MAT_WET);
+      setVoxel(-16, 5, -9, 0xff5a14, MAT_NEON); // fierce wok fire!
+      // Piles of golden noodles, green bok choy, red chili jars
+      fillBox(-19, 5, -9, -18, 5, -9, 0xf2c94c, MAT_MATTE);
+      fillBox(-14, 5, -9, -13, 5, -9, 0x2ecc71, MAT_MATTE);
+      setVoxel(-12, 5, -9, 0xe83b3b, MAT_WET);
+      setVoxel(-12, 6, -9, 0xe83b3b, MAT_WET);
+      // Plastic stools in front
+      for (const sx of [-19, -15, -12]) {
+        setVoxel(sx, 2, -7, 0xd93838, MAT_MATTE);
+      }
+      steamSources.push({ x: -16, y: 6.2, z: -9.5, rate: 1.4, spread: 1.0, tint: 0xfff0dd });
+      emberSources.push({ x: -16, y: 5.8, z: -9.5, rate: 0.9 });
+
+      // -----------------------------------------------------------------------
+      // STALL 2: Charcoal BBQ Skewers (湛江生蚝 / 炭火烧烤) — Far North-West
+      // X in [-38, -29], Z in [-12, -8], facing South
+      // -----------------------------------------------------------------------
+      buildStallFrame(-38, -12, -29, -8, 0xc92a2a, 0xebe5dc, 0x3a2824, 0xff7a29, 'S');
+      // Long glowing charcoal grill bed
+      fillBox(-37, 5, -10, -31, 5, -9, 0x261d1c, MAT_MATTE);
+      for (let x = -36; x <= -32; x++) {
+        setVoxel(x, 5, -9, x % 2 === 0 ? 0xff4514 : 0xff8c1a, MAT_NEON);
+      }
+      // Ice seafood tray (oysters & prawns)
+      fillBox(-30, 5, -10, -29, 5, -9, 0x99d9f2, MAT_WET);
+      setVoxel(-30, 6, -9, 0xff8a66, MAT_MATTE);
+      // Green beer crate stacks beside stall
+      fillBox(-40, 2, -10, -39, 4, -9, 0x248248, MAT_MATTE, 0.04);
+      setVoxel(-40, 5, -10, 0x39b560, MAT_GLASS);
+      setVoxel(-39, 5, -9, 0x39b560, MAT_GLASS);
+      smokeSources.push({ x: -34, y: 6.0, z: -9.5, rate: 1.7, spread: 2.2 });
+      emberSources.push({ x: -34, y: 5.8, z: -9.5, rate: 1.3 });
+
+      // -----------------------------------------------------------------------
+      // STALL 4: Steaming Oden & Dumpling Soup (汤粉 / 关东煮) — North-East
+      // X in [13, 22], Z in [-12, -8], facing South
+      // -----------------------------------------------------------------------
+      buildStallFrame(13, -12, 22, -8, 0xb8292f, 0xf2c97d, 0x5c3c28, 0xffb84d, 'S');
+      // Stacked bamboo steamers (蒸笼)
+      fillBox(14, 5, -10, 15, 7, -9, 0xc99c61, MAT_MATTE, 0.04);
+      // Glowing simmering broth vat
+      fillBox(17, 5, -10, 20, 5, -9, 0xd47b2c, MAT_WARM);
+      // Glass sneeze guard
+      fillBox(16, 5, -8, 21, 6, -8, 0xd4ecff, MAT_GLASS);
+      // Red lanterns hanging on front corners
+      lanterns.push({ x: 13, y: 7.4, z: -7.5, color: 0xff3026, phase: 0.4, size: 0.9 });
+      lanterns.push({ x: 22, y: 7.4, z: -7.5, color: 0xff3026, phase: 1.9, size: 0.9 });
+      steamSources.push({ x: 18.5, y: 6.2, z: -9.5, rate: 1.6, spread: 1.3, tint: 0xffffff });
+      steamSources.push({ x: 14.5, y: 8.0, z: -9.5, rate: 1.0, spread: 0.7, tint: 0xfff7eb });
+
+      // -----------------------------------------------------------------------
+      // STALL 5: Tropical Cut-Fruit Stand (鲜果切) — East North Sidewalk
+      // X in [25, 33], Z in [-12, -8], facing South
+      // -----------------------------------------------------------------------
+      buildStallFrame(25, -12, 33, -8, 0x269956, 0xf5d142, 0x45352b, 0xfff0a6, 'S');
+      // Vibrant fruit displays: watermelon (red/green), mango (gold), dragonfruit (hot pink), pineapple
+      fillBox(26, 5, -10, 27, 5, -9, 0xff3b5c, MAT_WET); // red cut watermelon
+      setVoxel(26, 5, -8, 0x2ecc71, MAT_MATTE);
+      fillBox(28, 5, -10, 29, 6, -9, 0xffbe2e, MAT_MATTE); // golden mangoes
+      fillBox(30, 5, -10, 31, 5, -9, 0xff4fa3, MAT_MATTE); // pink dragonfruit
+      fillBox(32, 5, -10, 32, 6, -9, 0xffe83d, MAT_MATTE); // bananas
+
+      // -----------------------------------------------------------------------
+      // STALL 3: Hand-Pounded Lemon Tea Cart (暴打柠檬茶) — South Plaza Center
+      // X in [-11, -3], Z in [19, 23], facing North toward Main Street
+      // -----------------------------------------------------------------------
+      buildStallFrame(-11, 19, -3, 23, 0xb8eb2f, 0xffe338, 0x262b38, 0xd4ff3b, 'N');
+      // Iconic neon-lime header strip
+      fillBox(-11, 9, 18, -3, 10, 18, 0xc8ff2e, MAT_NEON);
+      // Stacks of bright green perfume lemons & glowing cups
+      fillBox(-10, 5, 20, -8, 6, 21, 0x76e034, MAT_MATTE, 0.04);
+      fillBox(-6, 5, 20, -4, 5, 21, 0xfff078, MAT_WARM);
+
+      // -----------------------------------------------------------------------
+      // STALL 6: Egg Waffle & Sweet Tofu Booth (鸡蛋仔 / 糖水) — South-West
+      // X in [-38, -29], Z in [19, 23], facing North
+      // -----------------------------------------------------------------------
+      buildStallFrame(-38, 19, -29, 23, 0xff7597, 0xfff0d4, 0x4a3442, 0xffb3c6, 'N');
+      fillBox(-36, 5, 20, -34, 5, 21, 0x2b2d38, MAT_WET); // waffle iron
+      fillBox(-32, 5, 20, -30, 6, 21, 0xffe0a3, MAT_WARM); // warm sweet soup display
+      steamSources.push({ x: -35, y: 6.0, z: 20.5, rate: 0.9, spread: 0.8, tint: 0xffeef2 });
+
+      // -----------------------------------------------------------------------
+      // STALL 7: Night Market Trinkets & Tees (潮流小摊) — South-East-Center
+      // X in [1, 9], Z in [19, 23], facing North
+      // -----------------------------------------------------------------------
+      buildStallFrame(1, 19, 9, 23, 0x7a3be8, 0x28c7e8, 0x2c293d, 0x5ce8ff, 'N');
+      // Hanging colorful voxel tees along back rack
+      const teeCols = [0xff4757, 0xffe14d, 0x2ed573, 0x54a0ff, 0xff9ff3, 0xffffff];
+      for (let tx = 2; tx <= 8; tx += 2) {
+        const tc = pick(teeCols);
+        setVoxel(tx, 7, 23, tc, MAT_MATTE);
+        setVoxel(tx, 6, 23, tc, MAT_MATTE);
+      }
+      // Glowing LED vanity mirror & phone cases on counter
+      fillBox(2, 5, 20, 4, 5, 21, 0xff6bb5, MAT_WARM);
+      fillBox(6, 5, 20, 8, 6, 20, 0x99f3ff, MAT_NEON);
+
+      // -----------------------------------------------------------------------
+      // DAI PAI DONG OUTDOOR DINING PLAZA (South-West: X in [-25, -14], Z in [20, 34])
+      // -----------------------------------------------------------------------
+      const tables = [
+        [-23, 22], [-17, 22],
+        [-23, 29], [-17, 29]
+      ];
+      for (const [tx, tz] of tables) {
+        // Folding stainless table
+        fillBox(tx - 1, 3, tz - 1, tx + 1, 3, tz + 1, 0x9aa4b8, MAT_WET, 0.02);
+        setVoxel(tx - 1, 2, tz - 1, 0x525a6e, MAT_MATTE);
+        setVoxel(tx + 1, 2, tz + 1, 0x525a6e, MAT_MATTE);
+        setVoxel(tx - 1, 2, tz + 1, 0x525a6e, MAT_MATTE);
+        setVoxel(tx + 1, 2, tz - 1, 0x525a6e, MAT_MATTE);
+        // Noodle bowls, green beer bottles & warm tabletop glow
+        setVoxel(tx - 1, 4, tz, 0xfff5e0, MAT_MATTE);
+        setVoxel(tx + 1, 4, tz, 0xffcc66, MAT_MATTE);
+        setVoxel(tx, 4, tz - 1, 0x27ae60, MAT_GLASS); // green beer bottle
+        setVoxel(tx, 5, tz - 1, 0x2ecc71, MAT_GLASS);
+        // Classic red & blue plastic stools around each table
+        setVoxel(tx, 2, tz - 2, 0xd93838, MAT_MATTE);
+        setVoxel(tx, 2, tz + 2, 0x2979d9, MAT_MATTE);
+        setVoxel(tx - 2, 2, tz, 0xd93838, MAT_MATTE);
+        setVoxel(tx + 2, 2, tz, 0x2979d9, MAT_MATTE);
+      }
+      // Corner café string-light poles framing the dining plaza
+      const plazaPoles = [[-26, 19], [-13, 19], [-26, 33], [-13, 33]];
+      for (const [px, pz] of plazaPoles) {
+        fillBox(px, 2, pz, px, 10, pz, 0x2c3242, MAT_MATTE);
+      }
+      drawWire([-26, 10, 19], [-13, 10, 33], 1.3, 0x1c202c, MAT_MATTE, { type: 'bulb', interval: 4, colors: [0xffbe55, 0xffd980] });
+      drawWire([-13, 10, 19], [-26, 10, 33], 1.3, 0x1c202c, MAT_MATTE, { type: 'bulb', interval: 4, colors: [0xffbe55, 0xff9e44] });
+      drawWire([-26, 10, 19], [-13, 10, 19], 0.9, 0x1c202c, MAT_MATTE, { type: 'bulb', interval: 4, colors: [0xffd06b] });
+
+      // -----------------------------------------------------------------------
+      // EAST NIGHT MARKET ENTRANCE ARCHWAY (夜市牌坊) at X = 36
+      // Posts at Z = -8 and Z = 18; open clearance under Y = 13!
+      // -----------------------------------------------------------------------
+      // Twin crimson-and-gold pillars
+      for (const pz of [-8, 18]) {
+        fillBox(35, 2, pz - 1, 37, 3, pz + 1, 0x454d60, MAT_MATTE); // stone plinth
+        fillBox(36, 4, pz, 36, 16, pz, 0xb8202a, MAT_MATTE);
+        setVoxel(36, 7, pz, 0xf2be42, MAT_WARM);
+        setVoxel(36, 12, pz, 0xf2be42, MAT_WARM);
+      }
+      // Overhead crossbeams (Y = 14..18)
+      fillBox(35, 14, -9, 37, 15, 19, 0xa81d26, MAT_MATTE);
+      fillBox(35, 15, -10, 37, 15, 20, 0x252c3d, MAT_MATTE); // dark upturned eaves
+      fillBox(35, 16, -8, 37, 16, 18, 0xe8b23a, MAT_WARM);
+      // Central raised plaque reading "夜 市" (facing East & West!)
+      fillBox(35, 16, -2, 37, 23, 12, 0x24121a, MAT_MATTE);
+      for (let z = -2; z <= 12; z++) {
+        setVoxel(37, 16, z, 0xff3b3b, MAT_NEON);
+        setVoxel(37, 23, z, 0xffcc33, MAT_NEON);
+        setVoxel(35, 16, z, 0xff3b3b, MAT_NEON);
+        setVoxel(35, 23, z, 0xffcc33, MAT_NEON);
+      }
+      // East-facing & West-facing glowing "夜市"
+      stampGlyph('夜', 38, 17, 0, [0, 0, 1], 0xffd54f, MAT_NEON);
+      stampGlyph('市', 38, 17, 6, [0, 0, 1], 0xff5277, MAT_NEON);
+      stampGlyph('夜', 34, 17, 0, [0, 0, 1], 0xffd54f, MAT_NEON);
+      stampGlyph('市', 34, 17, 6, [0, 0, 1], 0xff5277, MAT_NEON);
+      // Twin swaying red lanterns under archway eaves
+      lanterns.push({ x: 36, y: 12.6, z: -5, color: 0xff2e24, phase: 0.2, size: 1.3 });
+      lanterns.push({ x: 36, y: 12.6, z: 15, color: 0xff2e24, phase: 2.3, size: 1.3 });
+
+      // -----------------------------------------------------------------------
+      // SHENZHEN BANYAN STREET TREE (榕树) — South-East Plaza (30, 1, 31)
+      // -----------------------------------------------------------------------
+      // Raised stone planter box
+      hollowBox(27, 2, 28, 33, 3, 34, 0x565e73, MAT_MATTE, 0.03);
+      fillBox(28, 2, 29, 32, 2, 33, 0x2b221c, MAT_MATTE, 0.04);
+      // Warm ground uplight inside planter
+      setVoxel(29, 3, 29, 0xffb84d, MAT_WARM);
+      setVoxel(32, 3, 32, 0xffb84d, MAT_WARM);
+      // Gnarled trunk & branches
+      fillBox(29, 3, 30, 31, 8, 32, 0x453429, MAT_MATTE, 0.05);
+      fillBox(28, 7, 30, 29, 10, 31, 0x453429, MAT_MATTE, 0.04);
+      fillBox(31, 8, 31, 33, 10, 33, 0x453429, MAT_MATTE, 0.04);
+      fillBox(30, 8, 28, 31, 10, 29, 0x453429, MAT_MATTE, 0.04);
+      // Iconic hanging aerial roots
+      fillBox(27, 5, 31, 27, 9, 31, 0x594538, MAT_MATTE);
+      fillBox(33, 6, 30, 33, 9, 30, 0x594538, MAT_MATTE);
+      // Lush layered voxel canopy
+      const leafPalette = [0x1c4f38, 0x246646, 0x2d7a52, 0x163d2c, 0x358c5d];
+      const clusters = [
+        [30, 12, 31, 5.2], [27, 11, 30, 3.6], [33, 11, 32, 3.8],
+        [30, 11, 27, 3.4], [30, 14, 31, 3.8], [32, 12, 28, 3.0]
+      ];
+      for (const [cx, cy, cz, rad] of clusters) {
+        const r = Math.ceil(rad);
+        for (let dx = -r; dx <= r; dx++) {
+          for (let dy = -2; dy <= 2; dy++) {
+            for (let dz = -r; dz <= r; dz++) {
+              const d = Math.hypot(dx, dy * 1.4, dz);
+              if (d <= rad - rand() * 0.7) {
+                setVoxel(cx + dx, cy + dy, cz + dz, pick(leafPalette), MAT_MATTE, 0.04);
+              }
+            }
+          }
+        }
+      }
+
+      // -----------------------------------------------------------------------
+      // SHARED BIKES ROW (Meituan Yellow & Hellobike Blue) + 24H VENDING MACHINE
+      // -----------------------------------------------------------------------
+      const bikeCols = [0xffcc00, 0xffcc00, 0x1e90ff, 0xffcc00, 0x1e90ff];
+      for (let i = 0; i < bikeCols.length; i++) {
+        const bx = 15 + i * 2;
+        const bz = 20;
+        const bc = bikeCols[i];
+        setVoxel(bx, 2, bz - 1, 0x1a1d26, MAT_MATTE); // front wheel
+        setVoxel(bx, 2, bz + 1, 0x1a1d26, MAT_MATTE); // rear wheel
+        setVoxel(bx, 3, bz, bc, MAT_MATTE);           // frame
+        setVoxel(bx, 4, bz - 1, bc, MAT_MATTE);       // basket/handlebars
+      }
+
+      // Glowing 24H Beverage Vending Machine (X in [11, 14], Z in [30, 32])
+      fillBox(11, 2, 30, 14, 8, 32, 0xd93838, MAT_MATTE, 0.02);
+      fillBox(12, 4, 30, 13, 7, 30, 0xdcf7ff, MAT_NEON); // glowing drink display
+      fillBox(12, 2, 30, 13, 3, 30, 0x1c202c, MAT_MATTE); // dispense slot
+
+      // Street trash bins, cardboard boxes, stacked plastic crates & blue water barrels
+      fillBox(-26, 2, -9, -25, 3, -8, 0x2b6cb0, MAT_MATTE); // blue water barrel
+      fillBox(23, 2, -10, 24, 3, -9, 0x9c744c, MAT_MATTE, 0.05); // cardboard boxes
+      fillBox(-12, 2, 22, -12, 3, 23, 0x9c744c, MAT_MATTE, 0.05);
+      // Small side-alley crate stacks & glowing mini-noodle counter
+      fillBox(-4, 2, -26, -3, 4, -20, 0x45352d, MAT_MATTE);
+      fillBox(-4, 5, -24, -4, 5, -22, 0xffaa38, MAT_WARM);
+      steamSources.push({ x: -3.5, y: 5.5, z: -23, rate: 0.8, spread: 0.6, tint: 0xfff0dd });
+      fillBox(9, 2, -28, 10, 4, -25, 0x2e6b4e, MAT_MATTE, 0.04); // stacked alley crates
+      fillBox(9, 2, -22, 10, 3, -21, 0x8f6b48, MAT_MATTE, 0.04);
+
+      // -----------------------------------------------------------------------
+      // UTILITY POLES, TANGLED OVERHEAD WIRES & LANTERN CANOPY
+      // -----------------------------------------------------------------------
+      const poles = [
+        [-25, -7], [-5, -7], [11, -7], [34, -7],
+        [-25, 17], [-5, 17], [11, 17], [28, 17]
+      ];
+      for (const [px, pz] of poles) {
+        fillBox(px, 2, pz, px, 21, pz, 0x292f3d, MAT_MATTE, 0.02);
+        // Crossbar insulators at top
+        fillBox(px - 1, 19, pz, px + 1, 19, pz, 0x3b4254, MAT_MATTE);
+        // Streetlamp arm jutting slightly over main street (Y = 16)
+        const armDir = pz < 0 ? 1 : -1;
+        fillBox(px, 16, pz + armDir, px, 16, pz + armDir * 2, 0x3b4254, MAT_MATTE);
+        setVoxel(px, 15, pz + armDir * 2, 0xffd27d, MAT_NEON);
+      }
+      // Pole-mounted electrical transformer box on (-5, -7)
+      fillBox(-6, 12, -8, -4, 15, -7, 0x4e5668, MAT_MATTE, 0.03);
+
+      // Tangled overhead utility cables crisscrossing high (Y = 17..23, always clear of street camera!)
+      drawWire([-25, 20, -7], [-5, 20, -7], 1.4);
+      drawWire([-25, 19, -7], [-5, 19, -7], 2.1);
+      drawWire([-5, 20, -7], [11, 20, -7], 1.3);
+      drawWire([11, 20, -7], [34, 20, -7], 1.8);
+      drawWire([-25, 19, 17], [-5, 19, 17], 1.6);
+      drawWire([-5, 19, 17], [11, 19, 17], 1.3);
+      drawWire([11, 19, 17], [28, 19, 17], 1.5);
+      // Cross-street power & telecom tangles
+      drawWire([-25, 20, -7], [-25, 19, 17], 2.2);
+      drawWire([-5, 20, -7], [-5, 19, 17], 2.0);
+      drawWire([11, 20, -7], [11, 19, 17], 2.1);
+      drawWire([-5, 21, -7], [11, 19, 17], 2.5);
+      // Wires anchoring into the apartment towers
+      drawWire([-5, 20, -7], [-6, 26, -14], 1.2);
+      drawWire([11, 20, -7], [12, 24, -14], 1.1);
+      drawWire([-25, 20, -7], [-26, 23, -14], 1.2);
+      // Tangled wires crisscrossing deep inside the narrow North Side Alley!
+      drawWire([-6, 18, -16], [12, 17, -18], 1.8);
+      drawWire([-6, 24, -22], [12, 23, -24], 2.1);
+      drawWire([-6, 17, -28], [12, 19, -27], 1.9);
+      drawWire([-6, 29, -31], [12, 27, -33], 2.0);
+
+      // Festive Red Paper Lanterns & Warm String Bulbs across Main Street & Side Alley!
+      drawWire([-25, 16, -7], [-25, 16, 17], 2.2, 0x1e222e, MAT_MATTE, {
+        type: 'lantern', interval: 11, colors: [0xff2e24, 0xff4d29, 0xffaa22], list: lanterns, size: 1.05
+      });
+      drawWire([-5, 16, -7], [-5, 16, 17], 2.1, 0x1e222e, MAT_MATTE, {
+        type: 'lantern', interval: 10, colors: [0xff2e24, 0xff3b30], list: lanterns, size: 1.1
+      });
+      drawWire([11, 16, -7], [11, 16, 17], 2.1, 0x1e222e, MAT_MATTE, {
+        type: 'lantern', interval: 10, colors: [0xff2e24, 0xff9922], list: lanterns, size: 1.1
+      });
+      drawWire([28, 16, -7], [28, 16, 17], 2.2, 0x1e222e, MAT_MATTE, {
+        type: 'lantern', interval: 11, colors: [0xff2e24, 0xff4030], list: lanterns, size: 1.05
+      });
+      // Lanterns draped down the North Side Alley!
+      drawWire([-5, 15, -15], [11, 15, -15], 1.7, 0x1e222e, MAT_MATTE, {
+        type: 'lantern', interval: 9, colors: [0xff2a24, 0xffaa22], list: lanterns, size: 1.0
+      });
+      drawWire([-5, 15, -24], [11, 15, -24], 1.7, 0x1e222e, MAT_MATTE, {
+        type: 'lantern', interval: 9, colors: [0xff2a24, 0xff3b2f], list: lanterns, size: 1.0
+      });
+      drawWire([-5, 15, -33], [11, 15, -33], 1.7, 0x1e222e, MAT_MATTE, {
+        type: 'lantern', interval: 9, colors: [0xff2a24, 0xffaa22], list: lanterns, size: 1.0
+      });
+    }
+
+    // Build all static voxel geometry
+    buildBaseAndStreets();
+    buildBuildings();
+    buildStallsAndProps();
+
+    // Safety guard: guarantee zero overlap / zero Z-fighting between static grid and animated flicker signs
+    for (const spec of flickerSignSpecs) {
+      for (const v of spec.voxels) {
+        clearVoxel(v[0], v[1], v[2]);
+      }
+    }
+
+    // =========================================================================
+    // 7. CULLED VOXEL MESHER WITH 4-NEIGHBOR VERTEX AMBIENT OCCLUSION
+    // =========================================================================
+    const FACES = [
+      { // +X
+        dir: [1, 0, 0], shade: 0.94,
+        corners: [
+          { pos: [1, 0, 1], ao: [[1, -1, 0], [1, 0, 1], [1, -1, 1]] },
+          { pos: [1, 0, 0], ao: [[1, -1, 0], [1, 0, -1], [1, -1, -1]] },
+          { pos: [1, 1, 0], ao: [[1, 1, 0], [1, 0, -1], [1, 1, -1]] },
+          { pos: [1, 1, 1], ao: [[1, 1, 0], [1, 0, 1], [1, 1, 1]] }
+        ]
+      },
+      { // -X
+        dir: [-1, 0, 0], shade: 0.90,
+        corners: [
+          { pos: [0, 0, 0], ao: [[-1, -1, 0], [-1, 0, -1], [-1, -1, -1]] },
+          { pos: [0, 0, 1], ao: [[-1, -1, 0], [-1, 0, 1], [-1, -1, 1]] },
+          { pos: [0, 1, 1], ao: [[-1, 1, 0], [-1, 0, 1], [-1, 1, 1]] },
+          { pos: [0, 1, 0], ao: [[-1, 1, 0], [-1, 0, -1], [-1, 1, -1]] }
+        ]
+      },
+      { // +Y (top)
+        dir: [0, 1, 0], shade: 1.00,
+        corners: [
+          { pos: [0, 1, 1], ao: [[-1, 1, 0], [0, 1, 1], [-1, 1, 1]] },
+          { pos: [1, 1, 1], ao: [[1, 1, 0], [0, 1, 1], [1, 1, 1]] },
+          { pos: [1, 1, 0], ao: [[1, 1, 0], [0, 1, -1], [1, 1, -1]] },
+          { pos: [0, 1, 0], ao: [[-1, 1, 0], [0, 1, -1], [-1, 1, -1]] }
+        ]
+      },
+      { // -Y (bottom)
+        dir: [0, -1, 0], shade: 0.78,
+        corners: [
+          { pos: [0, 0, 0], ao: [[-1, -1, 0], [0, -1, -1], [-1, -1, -1]] },
+          { pos: [1, 0, 0], ao: [[1, -1, 0], [0, -1, -1], [1, -1, -1]] },
+          { pos: [1, 0, 1], ao: [[1, -1, 0], [0, -1, 1], [1, -1, 1]] },
+          { pos: [0, 0, 1], ao: [[-1, -1, 0], [0, -1, 1], [-1, -1, 1]] }
+        ]
+      },
+      { // +Z
+        dir: [0, 0, 1], shade: 0.96,
+        corners: [
+          { pos: [0, 0, 1], ao: [[-1, 0, 1], [0, -1, 1], [-1, -1, 1]] },
+          { pos: [1, 0, 1], ao: [[1, 0, 1], [0, -1, 1], [1, -1, 1]] },
+          { pos: [1, 1, 1], ao: [[1, 0, 1], [0, 1, 1], [1, 1, 1]] },
+          { pos: [0, 1, 1], ao: [[-1, 0, 1], [0, 1, 1], [-1, 1, 1]] }
+        ]
+      },
+      { // -Z
+        dir: [0, 0, -1], shade: 0.88,
+        corners: [
+          { pos: [1, 0, 0], ao: [[1, 0, -1], [0, -1, -1], [1, -1, -1]] },
+          { pos: [0, 0, 0], ao: [[-1, 0, -1], [0, -1, -1], [-1, -1, -1]] },
+          { pos: [0, 1, 0], ao: [[-1, 0, -1], [0, 1, -1], [-1, 1, -1]] },
+          { pos: [1, 1, 0], ao: [[1, 0, -1], [0, 1, -1], [1, 1, -1]] }
+        ]
+      }
+    ];
+
+    const AO_CURVE = [0.44, 0.65, 0.84, 1.0];
+
+    function buildVoxelMeshes() {
+      const buckets = {};
+      for (const m of [MAT_MATTE, MAT_NEON, MAT_GLASS, MAT_WET, MAT_WARM]) {
+        buckets[m] = { pos: [], norm: [], col: [], idx: [] };
+      }
+
+      const tmpColor = new THREE.Color();
+
+      for (let iy = 0; iy < SY; iy++) {
+        const y = iy + OY;
+        for (let iz = 0; iz < SZ; iz++) {
+          const z = iz + OZ;
+          const rowOff = (iy * SZ + iz) * SX;
+          for (let ix = 0; ix < SX; ix++) {
+            const val = voxelData[rowOff + ix];
+            if (val === 0) continue;
+            const mat = (val >>> 24) & 0xff;
+            const hex = val & 0xffffff;
+            const x = ix + OX;
+
+            tmpColor.setHex(hex);
+            const r0 = tmpColor.r, g0 = tmpColor.g, b0 = tmpColor.b;
+            const bkt = buckets[mat];
+            const useAO = (mat === MAT_MATTE || mat === MAT_WET);
+
+            for (let f = 0; f < 6; f++) {
+              const face = FACES[f];
+              const nx = x + face.dir[0], ny = y + face.dir[1], nz = z + face.dir[2];
+              const nMat = getVoxelMat(nx, ny, nz);
+
+              // Cull internal faces
+              if (mat === MAT_GLASS) {
+                if (nMat !== MAT_EMPTY) continue;
+              } else {
+                if (nMat === MAT_MATTE || nMat === MAT_NEON || nMat === MAT_WET || nMat === MAT_WARM) continue;
+              }
+
+              const baseVert = bkt.pos.length / 3;
+              const aos = [3, 3, 3, 3];
+
+              for (let c = 0; c < 4; c++) {
+                const corner = face.corners[c];
+                bkt.pos.push(x + corner.pos[0] - 0.5, y + corner.pos[1] - 0.5, z + corner.pos[2] - 0.5);
+                bkt.norm.push(face.dir[0], face.dir[1], face.dir[2]);
+
+                let shade = 1.0;
+                if (useAO) {
+                  const s1 = isOpaque(x + corner.ao[0][0], y + corner.ao[0][1], z + corner.ao[0][2]) ? 1 : 0;
+                  const s2 = isOpaque(x + corner.ao[1][0], y + corner.ao[1][1], z + corner.ao[1][2]) ? 1 : 0;
+                  const cn = isOpaque(x + corner.ao[2][0], y + corner.ao[2][1], z + corner.ao[2][2]) ? 1 : 0;
+                  const aoLevel = (s1 && s2) ? 0 : (3 - (s1 + s2 + cn));
+                  aos[c] = aoLevel;
+                  shade = AO_CURVE[aoLevel] * face.shade;
+                } else if (mat === MAT_WARM) {
+                  shade = 0.92 + 0.08 * face.shade;
+                }
+                bkt.col.push(r0 * shade, g0 * shade, b0 * shade);
+              }
+
+              // Flip quad diagonal to eliminate AO anisotropy artifacts
+              if (aos[0] + aos[2] > aos[1] + aos[3]) {
+                bkt.idx.push(baseVert, baseVert + 1, baseVert + 2, baseVert, baseVert + 2, baseVert + 3);
+              } else {
+                bkt.idx.push(baseVert + 1, baseVert + 2, baseVert + 3, baseVert + 1, baseVert + 3, baseVert);
+              }
+            }
+          }
+        }
+      }
+
+      const meshes = {};
+      for (const m of [MAT_MATTE, MAT_NEON, MAT_GLASS, MAT_WET, MAT_WARM]) {
+        const b = buckets[m];
+        const geo = new THREE.BufferGeometry();
+        geo.setAttribute('position', new THREE.Float32BufferAttribute(b.pos, 3));
+        geo.setAttribute('normal', new THREE.Float32BufferAttribute(b.norm, 3));
+        geo.setAttribute('color', new THREE.Float32BufferAttribute(b.col, 3));
+        geo.setIndex(b.idx);
+        geo.computeBoundingSphere();
+
+        let material;
+        if (m === MAT_MATTE) {
+          material = new THREE.MeshStandardMaterial({
+            vertexColors: true, roughness: 0.84, metalness: 0.06
+          });
+        } else if (m === MAT_WET) {
+          material = new THREE.MeshStandardMaterial({
+            vertexColors: true, roughness: 0.34, metalness: 0.16
+          });
+        } else if (m === MAT_NEON) {
+          // Crisp saturated HDR emissive — blooms gently without washing out to white glare
+          material = new THREE.MeshBasicMaterial({
+            vertexColors: true,
+            toneMapped: false
+          });
+          const colAttr = geo.attributes.color;
+          for (let i = 0; i < colAttr.count; i++) {
+            colAttr.setXYZ(i, colAttr.getX(i) * 1.38, colAttr.getY(i) * 1.38, colAttr.getZ(i) * 1.38);
+          }
+          colAttr.needsUpdate = true;
+        } else if (m === MAT_WARM) {
+          material = new THREE.MeshBasicMaterial({
+            vertexColors: true,
+            toneMapped: false
+          });
+          const colAttr = geo.attributes.color;
+          for (let i = 0; i < colAttr.count; i++) {
+            colAttr.setXYZ(i, colAttr.getX(i) * 1.12, colAttr.getY(i) * 1.12, colAttr.getZ(i) * 1.12);
+          }
+          colAttr.needsUpdate = true;
+        } else if (m === MAT_GLASS) {
+          material = new THREE.MeshStandardMaterial({
+            vertexColors: true,
+            transparent: true,
+            opacity: 0.34,
+            roughness: 0.12,
+            metalness: 0.1,
+            depthWrite: false
+          });
+        }
+
+        const mesh = new THREE.Mesh(geo, material);
+        mesh.castShadow = (m === MAT_MATTE || m === MAT_WET);
+        mesh.receiveShadow = (m === MAT_MATTE || m === MAT_WET);
+        meshes[m] = mesh;
+      }
+      return meshes;
+    }
+
+    // =========================================================================
+    // 8. SCENE, RENDERER, NIGHT SKY DOME, LIGHTING & POST-PROCESSING
+    // =========================================================================
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.08;
+    document.body.appendChild(renderer.domElement);
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x070b18);
+    scene.fog = new THREE.FogExp2(0x0a0f22, 0.0052);
+
+    const camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.5, 420);
+
+    // Procedural humid Shenzhen night sky dome (deep indigo zenith + subtle warm-violet urban horizon glow)
+    const skyGeo = new THREE.SphereGeometry(280, 32, 20);
+    const skyMat = new THREE.ShaderMaterial({
+      side: THREE.BackSide,
+      depthWrite: false,
+      uniforms: {
+        uTop: { value: new THREE.Color(0x050814) },
+        uMid: { value: new THREE.Color(0x0e152e) },
+        uHoriz: { value: new THREE.Color(0x1f1d38) },
+        uLow: { value: new THREE.Color(0x070a14) }
+      },
+      vertexShader: `
+        varying vec3 vWorldPos;
+        void main() {
+          vec4 wp = modelMatrix * vec4(position, 1.0);
+          vWorldPos = wp.xyz;
+          gl_Position = projectionMatrix * viewMatrix * wp;
+        }
+      `,
+      fragmentShader: `
+        uniform vec3 uTop, uMid, uHoriz, uLow;
+        varying vec3 vWorldPos;
+        void main() {
+          float h = normalize(vWorldPos).y;
+          vec3 col = mix(uLow, uHoriz, smoothstep(-0.22, 0.02, h));
+          col = mix(col, uMid, smoothstep(0.02, 0.28, h));
+          col = mix(col, uTop, smoothstep(0.28, 0.78, h));
+          gl_FragColor = vec4(col, 1.0);
+        }
+      `
+    });
+    scene.add(new THREE.Mesh(skyGeo, skyMat));
+
+    // Subtle distant voxel skyline halo (faint foggy silhouettes far beyond the diorama for depth!)
+    {
+      const bgGroup = new THREE.Group();
+      const bgMat = new THREE.MeshBasicMaterial({ color: 0x10172c, fog: true });
+      const bgWinMat = new THREE.MeshBasicMaterial({ color: 0x3a486e, fog: true });
+      const bgBox = new THREE.BoxGeometry(1, 1, 1);
+      const specs = [
+        [-115, 38, -110, 22, 90, 22], [-75, 46, -125, 24, 110, 24], [-35, 34, -130, 20, 82, 20],
+        [20, 52, -135, 26, 125, 26], [70, 42, -120, 22, 100, 22], [115, 32, -105, 20, 78, 20],
+        [-130, 36, -55, 22, 85, 22], [-125, 28, 5, 20, 68, 20]
+      ];
+      for (const [x, y, z, sx, sy, sz] of specs) {
+        const m = new THREE.Mesh(bgBox, bgMat);
+        m.position.set(x, y - 10, z);
+        m.scale.set(sx, sy, sz);
+        bgGroup.add(m);
+        // Tiny crown accent band
+        const crown = new THREE.Mesh(bgBox, bgWinMat);
+        crown.position.set(x, y - 10 + sy * 0.45, z);
+        crown.scale.set(sx + 0.4, 1.6, sz + 0.4);
+        bgGroup.add(crown);
+      }
+      scene.add(bgGroup);
+    }
+
+    // Add built static voxel meshes
+    const staticMeshes = buildVoxelMeshes();
+    for (const m of Object.values(staticMeshes)) {
+      scene.add(m);
+    }
+
+    // Add sleek sub-voxel overhead wires in 1 static InstancedMesh draw call
+    if (wireCubes.length > 0) {
+      const wireGeo = new THREE.BoxGeometry(0.24, 0.24, 0.24);
+      const wireMat = new THREE.MeshStandardMaterial({ color: 0x181c28, roughness: 0.9, metalness: 0.1 });
+      const wireMesh = new THREE.InstancedMesh(wireGeo, wireMat, wireCubes.length);
+      const dummy = new THREE.Object3D();
+      for (let i = 0; i < wireCubes.length; i++) {
+        dummy.position.set(wireCubes[i][0], wireCubes[i][1], wireCubes[i][2]);
+        dummy.updateMatrix();
+        wireMesh.setMatrixAt(i, dummy.matrix);
+      }
+      wireMesh.instanceMatrix.needsUpdate = true;
+      scene.add(wireMesh);
+    }
+
+    // Build animated flickering neon sign meshes
+    const flickerMeshes = [];
+    {
+      const unitBox = new THREE.BoxGeometry(1, 1, 1);
+      for (const spec of flickerSignSpecs) {
+        const mat = new THREE.MeshBasicMaterial({
+          color: new THREE.Color(spec.color).multiplyScalar(1.38),
+          toneMapped: false
+        });
+        const im = new THREE.InstancedMesh(unitBox, mat, spec.voxels.length);
+        const dummy = new THREE.Object3D();
+        spec.voxels.forEach((v, i) => {
+          dummy.position.set(v[0], v[1], v[2]);
+          dummy.updateMatrix();
+          im.setMatrixAt(i, dummy.matrix);
+        });
+        im.instanceMatrix.needsUpdate = true;
+        scene.add(im);
+        flickerMeshes.push({ mesh: im, mat, baseColor: new THREE.Color(spec.color), spec });
+      }
+    }
+
+    // =========================================================================
+    // 9. REAL-TIME WET STREET & PUDDLE REFLECTION SHADER (Reflector + Ripples)
+    // =========================================================================
+    const roadMaskTex = new THREE.DataTexture(roadMaskData, SX, SZ, THREE.RGBAFormat);
+    roadMaskTex.magFilter = THREE.LinearFilter;
+    roadMaskTex.minFilter = THREE.LinearFilter;
+    roadMaskTex.needsUpdate = true;
+
+    const WetStreetShader = {
+      name: 'WetStreetReflectorShader',
+      uniforms: {
+        color: { value: null },
+        tDiffuse: { value: null },
+        textureMatrix: { value: null },
+        uMaskTex: { value: roadMaskTex },
+        uTime: { value: 0 }
+      },
+      vertexShader: /* glsl */`
+        uniform mat4 textureMatrix;
+        varying vec4 vUv;
+        varying vec2 vMaskUv;
+        varying vec3 vWorldPos;
+        void main() {
+          vUv = textureMatrix * vec4(position, 1.0);
+          vMaskUv = uv;
+          vec4 wp = modelMatrix * vec4(position, 1.0);
+          vWorldPos = wp.xyz;
+          gl_Position = projectionMatrix * viewMatrix * wp;
+        }
+      `,
+      fragmentShader: /* glsl */`
+        uniform vec3 color;
+        uniform sampler2D tDiffuse;
+        uniform sampler2D uMaskTex;
+        uniform float uTime;
+        varying vec4 vUv;
+        varying vec2 vMaskUv;
+        varying vec3 vWorldPos;
+
+        float hash21(vec2 p) {
+          p = fract(p * vec2(123.34, 456.21));
+          p += dot(p, p + 45.32);
+          return fract(p.x * p.y);
+        }
+
+        // Procedural raindrop ripple gradient on puddles
+        vec2 rainRipples(vec2 pos, float t) {
+          vec2 cell = floor(pos * 0.45);
+          vec2 f = fract(pos * 0.45) - 0.5;
+          vec2 offset = vec2(0.0);
+          for (int y = -1; y <= 1; y++) {
+            for (int x = -1; x <= 1; x++) {
+              vec2 nb = vec2(float(x), float(y));
+              float h = hash21(cell + nb);
+              float phase = fract(t * (0.55 + h * 0.35) + h * 7.13);
+              vec2 center = nb + (vec2(hash21(cell + nb + 13.7), hash21(cell + nb + 29.1)) - 0.5) * 0.65;
+              vec2 d = f - center;
+              float dist = length(d);
+              float ring = sin((dist - phase * 0.55) * 34.0) * exp(-dist * 7.5) * (1.0 - phase) * smoothstep(0.0, 0.08, phase);
+              offset += normalize(d + 0.0001) * ring;
+            }
+          }
+          return offset;
+        }
+
+        void main() {
+          // Flip V for DataTexture alignment with rotated plane
+          vec2 maskUv = vec2(vMaskUv.x, 1.0 - vMaskUv.y);
+          vec4 mask = texture2D(uMaskTex, maskUv);
+          if (mask.r < 0.05) discard;
+
+          float puddle = mask.g;
+          vec2 ripple = rainRipples(vWorldPos.xz, uTime) * (0.012 + 0.014 * puddle);
+          // Micro asphalt bump roughness
+          vec2 grain = (vec2(hash21(floor(vWorldPos.xz * 2.0)), hash21(floor(vWorldPos.xz * 2.0 + 19.3))) - 0.5) * (0.018 * (1.0 - puddle * 0.7));
+
+          vec4 uvProj = vUv;
+          uvProj.xy += (ripple + grain) * uvProj.w;
+          vec3 refl = texture2DProj(tDiffuse, uvProj).rgb;
+
+          // Subtle multi-tap vertical blur for damp asphalt streaks
+          vec4 uvB = uvProj;
+          uvB.y += 0.010 * uvProj.w;
+          vec3 reflBlur = texture2DProj(tDiffuse, uvB).rgb;
+          refl = mix(reflBlur, refl, 0.45 + 0.5 * puddle);
+
+          // Grazing angle Fresnel
+          vec3 viewDir = normalize(cameraPosition - vWorldPos);
+          float ndotv = clamp(viewDir.y, 0.0, 1.0);
+          float fresnel = pow(1.0 - ndotv, 2.6);
+
+          float alpha = mask.r * (0.14 + 0.44 * puddle + 0.34 * fresnel);
+          alpha = clamp(alpha, 0.0, 0.78);
+
+          // Output linear HDR directly (OutputPass handles ACES + sRGB!)
+          vec3 col = refl * color * (0.85 + 0.45 * puddle);
+          gl_FragColor = vec4(col, alpha);
+        }
+      `
+    };
+
+    const reflectorGeo = new THREE.PlaneGeometry(SX, SZ);
+    const wetReflector = new Reflector(reflectorGeo, {
+      color: 0xdbe6ff,
+      textureWidth: 768,
+      textureHeight: 768,
+      multisample: 2,
+      shader: WetStreetShader,
+      clipBias: 0.003
+    });
+    wetReflector.rotation.x = -Math.PI / 2;
+    // Center aligned with voxel grid X in [-46.5, 45.5], Z in [-46.5, 45.5], top of Y=0 road is Y=0.5
+    wetReflector.position.set(-0.5, 0.52, -0.5);
+    wetReflector.material.transparent = true;
+    wetReflector.material.depthWrite = false;
+    wetReflector.renderOrder = 2;
+    scene.add(wetReflector);
+
+    // =========================================================================
+    // 10. LIGHTING RIG (Nocturnal Moonlight + Warm/Neon Atmospheric Pools)
+    // =========================================================================
+    const hemiLight = new THREE.HemisphereLight(0x3a528a, 0x3b241d, 0.62);
+    scene.add(hemiLight);
+
+    const moonLight = new THREE.DirectionalLight(0x7ca2e8, 0.85);
+    moonLight.position.set(42, 78, 48);
+    moonLight.castShadow = true;
+    moonLight.shadow.mapSize.set(2048, 2048);
+    moonLight.shadow.camera.near = 10;
+    moonLight.shadow.camera.far = 210;
+    const d = 62;
+    moonLight.shadow.camera.left = -d;
+    moonLight.shadow.camera.right = d;
+    moonLight.shadow.camera.top = d;
+    moonLight.shadow.camera.bottom = -d;
+    moonLight.shadow.bias = -0.0005;
+    moonLight.shadow.normalBias = 0.08;
+    scene.add(moonLight);
+
+    // Curated practical point lights (warm market pools + vibrant Shenzhen neon bounce)
+    const practicalLights = [
+      // Wok & Stir-fry stall warm firelight
+      { pos: [-16, 7.5, -6], color: 0xff8c2b, intensity: 48, dist: 28, flicker: 'fire' },
+      // BBQ Grill warm ember glow
+      { pos: [-34, 7.5, -6], color: 0xff6224, intensity: 46, dist: 28, flicker: 'fire' },
+      // Oden / Dumpling & Fruit stalls warm golden light
+      { pos: [20, 8.0, -5], color: 0xffb347, intensity: 48, dist: 30, flicker: 'none' },
+      // Lemon Tea & South stalls neon lime/warm bounce
+      { pos: [-6, 8.0, 17], color: 0xc8ff4d, intensity: 34, dist: 26, flicker: 'none' },
+      // Dai Pai Dong outdoor dining plaza warm tungsten
+      { pos: [-20, 9.0, 26], color: 0xffaa44, intensity: 44, dist: 28, flicker: 'none' },
+      // East Entrance Archway crimson-gold glow
+      { pos: [36, 12.0, 5], color: 0xff5e36, intensity: 46, dist: 30, flicker: 'none' },
+      // Side Alley magenta/cyan neon canyon glow!
+      { pos: [2, 22, -18], color: 0xff2e88, intensity: 72, dist: 36, flicker: 'neon' },
+      { pos: [4, 14, -26], color: 0x00e5ff, intensity: 62, dist: 34, flicker: 'none' },
+      // Banyan tree warm uplight
+      { pos: [30, 5.5, 31], color: 0xffb84d, intensity: 28, dist: 20, flicker: 'none' },
+      // Rooftop skyline billboard glow
+      { pos: [2, 68, -32], color: 0x38d9ff, intensity: 60, dist: 36, flicker: 'none' }
+    ];
+
+    const pointLights = practicalLights.map((spec) => {
+      const l = new THREE.PointLight(spec.color, spec.intensity, spec.dist, 1.55);
+      l.position.set(...spec.pos);
+      scene.add(l);
+      return { light: l, baseIntensity: spec.intensity, spec };
+    });
+
+    // Moving headlight pool for lead delivery scooter
+    const scooterLight = new THREE.PointLight(0xfff5d6, 26, 18, 1.6);
+    scene.add(scooterLight);
+
+    // =========================================================================
+    // 11. DYNAMIC VOXEL ENTITIES (People, Scooters, Vendors, Lanterns, Fans, Cat)
+    //     Rendered via 2 ultra-fast InstancedMeshes (Matte + Emissive)!
+    // =========================================================================
+    const MAX_DYN_MATTE = 1600;
+    const MAX_DYN_GLOW = 320;
+    const dynBoxGeo = new THREE.BoxGeometry(1, 1, 1);
+
+    const dynMatteMesh = new THREE.InstancedMesh(
+      dynBoxGeo,
+      new THREE.MeshStandardMaterial({ roughness: 0.72, metalness: 0.08 }),
+      MAX_DYN_MATTE
+    );
+    dynMatteMesh.castShadow = true;
+    dynMatteMesh.receiveShadow = true;
+    dynMatteMesh.frustumCulled = false;
+    scene.add(dynMatteMesh);
+
+    const dynGlowMesh = new THREE.InstancedMesh(
+      dynBoxGeo,
+      new THREE.MeshBasicMaterial({ toneMapped: false }),
+      MAX_DYN_GLOW
+    );
+    dynGlowMesh.frustumCulled = false;
+    scene.add(dynGlowMesh);
+
+    const _m4 = new THREE.Matrix4();
+    const _pos = new THREE.Vector3();
+    const _quat = new THREE.Quaternion();
+    const _scale = new THREE.Vector3();
+    const _euler = new THREE.Euler();
+    const _col = new THREE.Color();
+    let dynMatteCount = 0;
+    let dynGlowCount = 0;
+
+    function pushDynBox(x, y, z, sx, sy, sz, hex, ry = 0, rx = 0, rz = 0, glow = 0) {
+      _pos.set(x, y, z);
+      _euler.set(rx, ry, rz, 'YXZ');
+      _quat.setFromEuler(_euler);
+      _scale.set(sx, sy, sz);
+      _m4.compose(_pos, _quat, _scale);
+      if (glow > 0) {
+        if (dynGlowCount >= MAX_DYN_GLOW) return;
+        dynGlowMesh.setMatrixAt(dynGlowCount, _m4);
+        _col.setHex(hex).multiplyScalar(glow);
+        dynGlowMesh.setColorAt(dynGlowCount, _col);
+        dynGlowCount++;
+      } else {
+        if (dynMatteCount >= MAX_DYN_MATTE) return;
+        dynMatteMesh.setMatrixAt(dynMatteCount, _m4);
+        _col.setHex(hex);
+        dynMatteMesh.setColorAt(dynMatteCount, _col);
+        dynMatteCount++;
+      }
+    }
+
+    // Helper to draw an articulated voxel person at (x, yGround, z) facing yaw
+    function drawVoxelPerson(x, y0, z, yaw, p, walkPhase, action = 'walk') {
+      const cos = Math.cos(yaw), sin = Math.sin(yaw);
+      const local = (lx, ly, lz) => [
+        x + lx * cos + lz * sin,
+        y0 + ly,
+        z - lx * sin + lz * cos
+      ];
+
+      const swing = action === 'walk' ? Math.sin(walkPhase) * 0.45 : 0;
+      const bob = action === 'walk' ? Math.abs(Math.sin(walkPhase)) * 0.12 : 0;
+
+      if (action === 'sit') {
+        // Seated diner on plastic stool
+        const [tx, ty, tz] = local(0, 1.85, 0);
+        pushDynBox(tx, ty, tz, 0.82, 1.05, 0.52, p.shirt, yaw);
+        const [hx, hy, hz] = local(0, 2.75, 0.05);
+        pushDynBox(hx, hy, hz, 0.68, 0.68, 0.68, p.skin, yaw);
+        const [hrx, hry, hrz] = local(0, 3.05, 0.0);
+        pushDynBox(hrx, hry, hrz, 0.72, 0.24, 0.72, p.hair, yaw);
+        // Legs bent forward
+        const [llx, lly, llz] = local(-0.22, 1.1, 0.35);
+        pushDynBox(llx, lly, llz, 0.32, 0.75, 0.35, p.pants, yaw);
+        const [rlx, rly, rlz] = local(0.22, 1.1, 0.35);
+        pushDynBox(rlx, rly, rlz, 0.32, 0.75, 0.35, p.pants, yaw);
+        // Eating arm motion
+        const eat = Math.sin(walkPhase) * 0.35;
+        const [ax, ay, az] = local(0.5, 1.95 + Math.max(0, eat) * 0.3, 0.35);
+        pushDynBox(ax, ay, az, 0.26, 0.65, 0.26, p.shirt, yaw, -0.7 - eat);
+        return;
+      }
+
+      // Standing / Walking / Cooking / Bargaining
+      const [llx, lly, llz] = local(-0.22, 0.65, swing * 0.35);
+      pushDynBox(llx, lly, llz, 0.32, 1.15, 0.34, p.pants, yaw, swing);
+      const [rlx, rly, rlz] = local(0.22, 0.65, -swing * 0.35);
+      pushDynBox(rlx, rly, rlz, 0.32, 1.15, 0.34, p.pants, yaw, -swing);
+
+      // Torso
+      const [tx, ty, tz] = local(0, 1.75 + bob, 0);
+      pushDynBox(tx, ty, tz, 0.84, 1.15, 0.5, p.shirt, yaw);
+
+      // Head + Hair/Cap
+      const headNod = action === 'bargain' ? Math.sin(walkPhase * 1.4) * 0.16 : 0;
+      const [hx, hy, hz] = local(0, 2.7 + bob, 0);
+      pushDynBox(hx, hy, hz, 0.68, 0.68, 0.68, p.skin, yaw, headNod);
+      const [hrx, hry, hrz] = local(0, 3.02 + bob, -0.02);
+      pushDynBox(hrx, hry, hrz, 0.74, 0.24, 0.74, p.hair, yaw, headNod);
+
+      // Arms
+      let lArmPitch = -swing * 0.8;
+      let rArmPitch = swing * 0.8;
+      if (action === 'cook') {
+        rArmPitch = -1.0 + Math.sin(walkPhase * 2.4) * 0.55;
+        lArmPitch = -0.6 + Math.cos(walkPhase * 2.4) * 0.25;
+      } else if (action === 'bargain') {
+        rArmPitch = -0.8 + Math.sin(walkPhase * 2.0) * 0.45;
+        lArmPitch = -0.4;
+      } else if (p.prop === 'phone') {
+        rArmPitch = -1.0;
+      } else if (p.prop === 'umbrella') {
+        rArmPitch = -1.25;
+      }
+      const [lax, lay, laz] = local(-0.56, 1.72 + bob, 0);
+      pushDynBox(lax, lay, laz, 0.26, 0.95, 0.28, p.shirt, yaw, lArmPitch);
+      const [rax, ray, raz] = local(0.56, 1.72 + bob, 0);
+      pushDynBox(rax, ray, raz, 0.26, 0.95, 0.28, p.shirt, yaw, rArmPitch);
+
+      // Optional props that reward close inspection!
+      if (p.prop === 'phone') {
+        const [px, py, pz] = local(0.5, 2.05 + bob, 0.58);
+        pushDynBox(px, py, pz, 0.22, 0.34, 0.08, 0x99e6ff, yaw, -0.5, 0, 1.5);
+      } else if (p.prop === 'tea') {
+        const [px, py, pz] = local(0.54, 1.85 + bob, 0.48);
+        pushDynBox(px, py, pz, 0.24, 0.42, 0.24, 0xd4ff4d, yaw, 0, 0, 1.2);
+      } else if (p.prop === 'bag') {
+        const [px, py, pz] = local(-0.62, 1.05 + bob, 0.15);
+        pushDynBox(px, py, pz, 0.32, 0.52, 0.42, p.bagCol || 0xff6b81, yaw);
+      } else if (p.prop === 'umbrella') {
+        const [px, py, pz] = local(0.42, 2.95 + bob, 0.35);
+        pushDynBox(px, py, pz, 0.1, 1.9, 0.1, 0x33394a, yaw);
+        const [ux, uy, uz] = local(0.35, 3.85 + bob, 0.3);
+        pushDynBox(ux, uy, uz, 2.1, 0.26, 2.1, p.umbCol || 0xff5277, yaw);
+        pushDynBox(ux, uy + 0.18, uz, 1.3, 0.2, 1.3, p.umbCol || 0xff5277, yaw);
+      }
+    }
+
+    // Generate Pedestrians (30 walking shoppers & locals)
+    const shirtPalette = [
+      0xe84855, 0x3185fc, 0xf9dc5c, 0x4bc0c0, 0xff8c42,
+      0x9b5de5, 0xf15bb5, 0xdce3f0, 0x2ec4b6, 0x70c1b3, 0xff6b6b
+    ];
+    const pantsPalette = [0x1f2738, 0x2c3e50, 0x3b4254, 0x4f463d, 0x252d3d];
+    const skinPalette = [0xf2c8a7, 0xe8b992, 0xf5d4b8];
+    const hairPalette = [0x151720, 0x241d1c, 0x382a24];
+    const umbPalette = [0xff4f79, 0x38d9ff, 0xffcf40, 0xc77dff, 0xe6f2ff];
+
+    function makePersonAppearance(allowUmbrella = true) {
+      const r = rand();
+      let prop = 'none';
+      if (allowUmbrella && r < 0.22) prop = 'umbrella';
+      else if (r < 0.38) prop = 'phone';
+      else if (r < 0.52) prop = 'tea';
+      else if (r < 0.68) prop = 'bag';
+      return {
+        shirt: pick(shirtPalette),
+        pants: pick(pantsPalette),
+        skin: pick(skinPalette),
+        hair: pick(hairPalette),
+        prop,
+        bagCol: pick(shirtPalette),
+        umbCol: pick(umbPalette)
+      };
+    }
+
+    // Pedestrian walking routes (closed loops along main sidewalks, street edges & north alley)
+    const pedRoutes = [
+      // North sidewalk promenade (East <-> West)
+      [[-40, -6.2], [-22, -6.2], [-4, -6.2], [14, -6.2], [32, -6.2], [38, -2.5], [32, -4.5], [14, -4.5], [-6, -4.5], [-26, -4.5], [-40, -4.5]],
+      // South sidewalk & stalls browse loop
+      [[-38, 16.5], [-18, 16.5], [-2, 16.5], [14, 16.5], [32, 16.5], [32, 14.0], [10, 14.2], [-10, 14.2], [-34, 14.2]],
+      // North Side Alley loop (weaving up and down the glowing alley!)
+      [[0.5, -6], [0.5, -18], [0.5, -31], [4.5, -34], [6.0, -24], [5.5, -10], [2.5, -4]],
+      // Cross-market diagonal wanderer
+      [[-30, 15], [-14, 14.5], [-4, 4], [2, -8], [4, -22], [1, -12], [-8, 14], [-26, 17.5]],
+      // East archway & fruit/tea loop
+      [[42, 10], [32, 13], [16, 14.5], [6, 15], [6, -5], [22, -5.5], [34, -4], [42, 2]]
+    ].map(pts => new THREE.CatmullRomCurve3(pts.map(p => new THREE.Vector3(p[0], 0.5, p[1])), true, 'centripetal', 0.5));
+
+    const pedestrians = [];
+    for (let i = 0; i < 30; i++) {
+      const routeIdx = i % pedRoutes.length;
+      pedestrians.push({
+        route: pedRoutes[routeIdx],
+        u: rand(),
+        speed: randRange(0.014, 0.025) * (rand() < 0.5 ? 1 : -1),
+        lateral: randRange(-1.1, 1.1),
+        pauseTimer: 0,
+        phase: rand() * Math.PI * 2,
+        appearance: makePersonAppearance(true)
+      });
+    }
+
+    // Animated Vendors, Bargaining Pair & Seated Diners!
+    const staticActors = [
+      // Vendors behind stalls
+      { x: -16, y: 1.5, z: -11.4, yaw: 0, action: 'cook', p: { ...makePersonAppearance(false), shirt: 0xebeef5, prop: 'none' }, phase: 0.2 },
+      { x: -34, y: 1.5, z: -11.4, yaw: 0, action: 'cook', p: { ...makePersonAppearance(false), shirt: 0xd93838, prop: 'none' }, phase: 1.4 },
+      { x: 18, y: 1.5, z: -11.4, yaw: 0, action: 'cook', p: { ...makePersonAppearance(false), shirt: 0xffd166, prop: 'none' }, phase: 2.6 },
+      { x: 29, y: 1.5, z: -11.4, yaw: 0, action: 'bargain', p: { ...makePersonAppearance(false), shirt: 0x2ecc71, prop: 'none' }, phase: 0.7 },
+      { x: -7, y: 1.5, z: 22.4, yaw: Math.PI, action: 'cook', p: { ...makePersonAppearance(false), shirt: 0xb8eb2f, prop: 'none' }, phase: 3.1 },
+      { x: -34, y: 1.5, z: 22.4, yaw: Math.PI, action: 'cook', p: { ...makePersonAppearance(false), shirt: 0xff7597, prop: 'none' }, phase: 4.0 },
+      // Bargaining pair at Trinket Stall (vendor + animated gesturing shopper)
+      { x: 5, y: 1.5, z: 22.4, yaw: Math.PI, action: 'bargain', p: { ...makePersonAppearance(false), shirt: 0x9b5de5, prop: 'none' }, phase: 0.0 },
+      { x: 5, y: 1.5, z: 17.6, yaw: 0, action: 'bargain', p: { ...makePersonAppearance(false), shirt: 0xff9f43, prop: 'bag' }, phase: 1.5 },
+      // Browsing customers at Lemon Tea & Wok
+      { x: -8, y: 1.5, z: 17.4, yaw: 0, action: 'bargain', p: { ...makePersonAppearance(false), shirt: 0x54a0ff, prop: 'tea' }, phase: 2.1 },
+      { x: -16, y: 1.5, z: -6.4, yaw: Math.PI, action: 'bargain', p: { ...makePersonAppearance(false), shirt: 0xf15bb5, prop: 'phone' }, phase: 0.9 },
+      // Seated diners in Dai Pai Dong plaza
+      { x: -23, y: 1.5, z: 20.1, yaw: 0, action: 'sit', p: makePersonAppearance(false), phase: 0.5 },
+      { x: -23, y: 1.5, z: 23.9, yaw: Math.PI, action: 'sit', p: makePersonAppearance(false), phase: 2.3 },
+      { x: -17, y: 1.5, z: 20.1, yaw: 0, action: 'sit', p: makePersonAppearance(false), phase: 1.2 },
+      { x: -15.1, y: 1.5, z: 22, yaw: -Math.PI / 2, action: 'sit', p: makePersonAppearance(false), phase: 3.5 },
+      { x: -23, y: 1.5, z: 27.1, yaw: 0, action: 'sit', p: makePersonAppearance(false), phase: 0.8 },
+      { x: -17, y: 1.5, z: 30.9, yaw: Math.PI, action: 'sit', p: makePersonAppearance(false), phase: 2.7 }
+    ];
+
+    // Electric Scooters (6 weaving Shenzhen delivery riders & commuters!)
+    // Paths run cleanly down the main road lane (Z in [-1, 11]) and turn gently into/out of side alley
+    const scooterRoutes = [
+      // Eastbound main lane weave
+      new THREE.CatmullRomCurve3([
+        new THREE.Vector3(-44, 0.5, 8.5),
+        new THREE.Vector3(-22, 0.5, 9.2),
+        new THREE.Vector3(0, 0.5, 7.6),
+        new THREE.Vector3(24, 0.5, 9.5),
+        new THREE.Vector3(44, 0.5, 8.2),
+        new THREE.Vector3(44, 0.5, 1.5),
+        new THREE.Vector3(22, 0.5, 0.8),
+        new THREE.Vector3(2, 0.5, 2.2),
+        new THREE.Vector3(-20, 0.5, 0.8),
+        new THREE.Vector3(-44, 0.5, 1.8)
+      ], true, 'centripetal', 0.5),
+      // Main street -> North Side Alley -> loop back
+      new THREE.CatmullRomCurve3([
+        new THREE.Vector3(42, 0.5, 2.4),
+        new THREE.Vector3(18, 0.5, 1.8),
+        new THREE.Vector3(4.5, 0.5, -2.5),
+        new THREE.Vector3(3.2, 0.5, -18),
+        new THREE.Vector3(3.0, 0.5, -34),
+        new THREE.Vector3(1.5, 0.5, -18),
+        new THREE.Vector3(-1.5, 0.5, 3.0),
+        new THREE.Vector3(-24, 0.5, 8.8),
+        new THREE.Vector3(-42, 0.5, 8.0),
+        new THREE.Vector3(-42, 0.5, 2.5),
+        new THREE.Vector3(-18, 0.5, 3.5),
+        new THREE.Vector3(18, 0.5, 8.2),
+        new THREE.Vector3(42, 0.5, 7.5)
+      ], true, 'centripetal', 0.5)
+    ];
+
+    const scooters = [
+      { route: scooterRoutes[0], u: 0.05, speed: 0.036, bodyCol: 0x2c3445, boxCol: 0xffcc00, jacket: 0xffcc00, helmet: 0xffcc00, isLead: true }, // Meituan yellow!
+      { route: scooterRoutes[0], u: 0.38, speed: 0.033, bodyCol: 0x3b4459, boxCol: 0x1e90ff, jacket: 0x1e90ff, helmet: 0x1e90ff, isLead: false }, // Ele.me blue!
+      { route: scooterRoutes[0], u: 0.72, speed: 0.035, bodyCol: 0xd93838, boxCol: null, jacket: 0xdce3f0, helmet: 0x2c3242, isLead: false },
+      { route: scooterRoutes[1], u: 0.15, speed: 0.029, bodyCol: 0x262c3a, boxCol: 0xffcc00, jacket: 0xffcc00, helmet: 0xffcc00, isLead: false },
+      { route: scooterRoutes[1], u: 0.62, speed: 0.031, bodyCol: 0x2eb886, boxCol: 0x1e90ff, jacket: 0x2f80ed, helmet: 0xffffff, isLead: false }
+    ];
+
+    function drawVoxelScooter(x, y0, z, yaw, sc) {
+      const cos = Math.cos(yaw), sin = Math.sin(yaw);
+      const L = (lx, ly, lz) => [x + lx * cos + lz * sin, y0 + ly, z - lx * sin + lz * cos];
+
+      // Wheels
+      let p = L(0, 0.5, 1.05); pushDynBox(p[0], p[1], p[2], 0.42, 0.85, 0.85, 0x14171f, yaw);
+      p = L(0, 0.5, -1.05); pushDynBox(p[0], p[1], p[2], 0.42, 0.85, 0.85, 0x14171f, yaw);
+      // Deck & fairing
+      p = L(0, 0.9, 0); pushDynBox(p[0], p[1], p[2], 0.85, 0.52, 2.2, sc.bodyCol, yaw);
+      p = L(0, 1.6, 0.85); pushDynBox(p[0], p[1], p[2], 0.85, 1.25, 0.58, sc.bodyCol, yaw);
+      // Handlebars
+      p = L(0, 2.35, 0.75); pushDynBox(p[0], p[1], p[2], 1.45, 0.2, 0.22, 0x222733, yaw);
+      // Glowing bright white LED headlight + red taillight!
+      p = L(0, 1.9, 1.22); pushDynBox(p[0], p[1], p[2], 0.46, 0.34, 0.18, 0xfff8de, yaw, 0, 0, 2.2);
+      p = L(0, 1.2, -1.25); pushDynBox(p[0], p[1], p[2], 0.5, 0.26, 0.16, 0xff2424, yaw, 0, 0, 2.0);
+      // Delivery insulated food box on rear rack!
+      if (sc.boxCol) {
+        p = L(0, 1.95, -0.95); pushDynBox(p[0], p[1], p[2], 1.05, 1.05, 1.05, sc.boxCol, yaw);
+      }
+      // Rider with helmet
+      p = L(0, 2.15, -0.05); pushDynBox(p[0], p[1], p[2], 0.86, 1.15, 0.58, sc.jacket, yaw, 0.18);
+      p = L(0, 3.05, 0.08); pushDynBox(p[0], p[1], p[2], 0.78, 0.78, 0.82, sc.helmet, yaw);
+      p = L(0, 2.95, 0.44); pushDynBox(p[0], p[1], p[2], 0.62, 0.32, 0.16, 0x161c2b, yaw); // visor
+    }
+
+    // =========================================================================
+    // 12. VOXEL PARTICLE SYSTEMS (Steam, BBQ Smoke, Embers, Post-Rain Drizzle)
+    // =========================================================================
+    // A) Rising Wok/Noodle Steam & BBQ Smoke (Pure Voxel Cubes!)
+    const STEAM_COUNT = 210;
+    const steamMesh = new THREE.InstancedMesh(
+      dynBoxGeo,
+      new THREE.MeshStandardMaterial({
+        color: 0xffffff,
+        transparent: true,
+        opacity: 0.34,
+        roughness: 1.0,
+        depthWrite: false
+      }),
+      STEAM_COUNT
+    );
+    steamMesh.frustumCulled = false;
+    scene.add(steamMesh);
+
+    const steamParticles = [];
+    for (let i = 0; i < STEAM_COUNT; i++) {
+      const isSmoke = i < 70;
+      const src = isSmoke ? pick(smokeSources) : pick(steamSources);
+      steamParticles.push({
+        src,
+        isSmoke,
+        age: rand(),
+        life: randRange(2.4, 4.8),
+        ox: (rand() - 0.5) * src.spread,
+        oz: (rand() - 0.5) * src.spread,
+        driftX: randRange(0.25, 0.85),
+        driftZ: randRange(-0.35, 0.35),
+        rise: randRange(1.6, 2.8),
+        rotSpd: randRange(-0.8, 0.8),
+        baseSize: isSmoke ? randRange(0.55, 1.0) : randRange(0.42, 0.82)
+      });
+    }
+
+    // B) Floating Wok & BBQ Glowing Embers (Tiny HDR Voxel Cubes!)
+    const EMBER_COUNT = 34;
+    const emberMesh = new THREE.InstancedMesh(
+      dynBoxGeo,
+      new THREE.MeshBasicMaterial({ color: new THREE.Color(0xff9422).multiplyScalar(2.4), toneMapped: false }),
+      EMBER_COUNT
+    );
+    emberMesh.frustumCulled = false;
+    scene.add(emberMesh);
+
+    const emberParticles = [];
+    for (let i = 0; i < EMBER_COUNT; i++) {
+      const src = pick(emberSources);
+      emberParticles.push({
+        src,
+        age: rand(),
+        life: randRange(1.2, 2.6),
+        ox: (rand() - 0.5) * 2.2,
+        oz: (rand() - 0.5) * 1.0,
+        swirl: randRange(1.5, 4.0),
+        phase: rand() * Math.PI * 2
+      });
+    }
+
+    // C) Light Post-Rain Drizzle (Thin Elongated Translucent Voxel Streaks!)
+    const RAIN_COUNT = 260;
+    const rainMesh = new THREE.InstancedMesh(
+      dynBoxGeo,
+      new THREE.MeshBasicMaterial({
+        color: 0xaad8ff,
+        transparent: true,
+        opacity: 0.24,
+        depthWrite: false
+      }),
+      RAIN_COUNT
+    );
+    rainMesh.frustumCulled = false;
+    scene.add(rainMesh);
+
+    const rainDrops = [];
+    for (let i = 0; i < RAIN_COUNT; i++) {
+      rainDrops.push({
+        x: randRange(-48, 48),
+        y: randRange(2, 72),
+        z: randRange(-48, 48),
+        speed: randRange(26, 38),
+        len: randRange(1.1, 2.1)
+      });
+    }
+
+    // D) Subtle Ground Puddle Splash Rings (4 tiny expanding voxel pixels)
+    const SPLASH_COUNT = 32;
+    const splashMesh = new THREE.InstancedMesh(
+      dynBoxGeo,
+      new THREE.MeshBasicMaterial({
+        color: 0xbce2ff,
+        transparent: true,
+        opacity: 0.32,
+        depthWrite: false
+      }),
+      SPLASH_COUNT
+    );
+    splashMesh.frustumCulled = false;
+    scene.add(splashMesh);
+
+    const splashes = [];
+    for (let i = 0; i < SPLASH_COUNT; i++) {
+      splashes.push({
+        x: randRange(-40, 40),
+        z: randRange(-5, 15),
+        age: rand(),
+        life: randRange(0.55, 1.1)
+      });
+    }
+
+    // =========================================================================
+    // 13. POST-PROCESSING PIPELINE (RenderPass + Selective UnrealBloom + ACES)
+    // =========================================================================
+    const composer = new EffectComposer(renderer);
+    composer.addPass(new RenderPass(scene, camera));
+
+    const bloomPass = new UnrealBloomPass(
+      new THREE.Vector2(window.innerWidth, window.innerHeight),
+      0.32,  // refined nocturnal halo — keeps neon letters razor-crisp and saturated
+      0.42,  // radius
+      0.94   // threshold — only HDR emissive neon/lanterns/embers bloom softly
+    );
+    composer.addPass(bloomPass);
+    composer.addPass(new OutputPass());
+
+    // =========================================================================
+    // 14. 30-SECOND SEAMLESS LOOPING CINEMATIC FLYTHROUGH & 'C' ORBIT TOGGLE
+    // =========================================================================
+    const LOOP_DURATION = 30.0;
+
+    // Safe closed-curve point & tangent sampling (immune to CatmullRomCurve3 endpoint wrap edge cases)
+    function sampleClosedPoint(curve, u, out) {
+      const uu = (((u % 1) + 1) % 1) * 0.9996 + 0.0002;
+      return curve.getPointAt(uu, out);
+    }
+    const _tanTmp = new THREE.Vector3();
+    function sampleClosedTangent(curve, u, out) {
+      const u1 = (((u % 1) + 1) % 1) * 0.9996 + 0.0002;
+      const u2 = ((((u + 0.004) % 1) + 1) % 1) * 0.9996 + 0.0002;
+      curve.getPointAt(u1, out);
+      curve.getPointAt(u2, _tanTmp);
+      out.subVectors(_tanTmp, out);
+      if (out.lengthSq() < 1e-8) out.set(1, 0, 0);
+      else out.normalize();
+      return out;
+    }
+
+    // 12 carefully verified closed-spline control points (zero obstacle collisions!)
+    const camPosPoints = [
+      new THREE.Vector3(76, 42, 74),    // 0.0s: Full Hero 3/4 establishing diorama vista + skyline
+      new THREE.Vector3(64, 21, 32),    // 2.5s: Smooth sweep toward East entrance
+      new THREE.Vector3(48, 9.2, 7.5),  // 5.0s: Approach East glowing archway
+      new THREE.Vector3(28, 7.2, 5.2),  // 7.5s: Glide cleanly under archway & past fruit/oden
+      new THREE.Vector3(9.5, 6.4, 7.2), // 10.0s: Intimate street cruise past wok steam & lemon tea
+      new THREE.Vector3(-4.5, 6.8, 10.0),// 12.5s: Dramatic peek up into glowing North side-alley!
+      new THREE.Vector3(-23, 7.8, 10.2),// 15.0s: Cruise past sizzling BBQ embers & roast goose
+      new THREE.Vector3(-44, 15.5, 30), // 17.5s: Sweep out past Dai Pai Dong dining plaza
+      new THREE.Vector3(-26, 26, 52),   // 20.0s: Tilt up along lit Shenzhen towers & AC units
+      new THREE.Vector3(12, 52, 72),    // 22.5s: High isometric miniature dollhouse overview
+      new THREE.Vector3(56, 50, 60),    // 25.0s: Orbit high over rooftops & banyan tree
+      new THREE.Vector3(72, 46, 68)     // 27.5s: Graceful descent back into hero shot
+    ];
+
+    const camLookPoints = [
+      new THREE.Vector3(-2, 16, -8),    // 0.0s
+      new THREE.Vector3(8, 10, -2),     // 2.5s
+      new THREE.Vector3(12, 8.2, 1.5),  // 5.0s
+      new THREE.Vector3(-6, 7.5, -4.5), // 7.5s
+      new THREE.Vector3(-16, 6.5, -7.5),// 10.0s
+      new THREE.Vector3(2.5, 19.0, -26),// 12.5s: Look up the neon-stacked alley canyon!
+      new THREE.Vector3(-29, 6.5, -8.5),// 15.0s
+      new THREE.Vector3(-8, 11.5, -6),  // 17.5s
+      new THREE.Vector3(-2, 23.0, -14), // 20.0s
+      new THREE.Vector3(-2, 14.0, -8),  // 22.5s
+      new THREE.Vector3(-4, 15.0, -9),  // 25.0s
+      new THREE.Vector3(-3, 16.0, -8)   // 27.5s
+    ];
+
+    const camPosCurve = new THREE.CatmullRomCurve3(camPosPoints, true, 'centripetal', 0.5);
+    const camLookCurve = new THREE.CatmullRomCurve3(camLookPoints, true, 'centripetal', 0.5);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.06;
+    controls.minDistance = 8;
+    controls.maxDistance = 155;
+    controls.maxPolarAngle = Math.PI * 0.495;
+    controls.enabled = false;
+
+    const orbitHintEl = document.getElementById('orbit-hint');
+    let isCinematic = true;
+    let cinematicTime = 0;
+    let blendAlpha = 1.0; // smooth transition when returning to cinematic mode
+    const blendFromPos = new THREE.Vector3();
+    const blendFromLook = new THREE.Vector3();
+    const currentLook = new THREE.Vector3();
+    const targetCamPos = new THREE.Vector3();
+    const targetCamLook = new THREE.Vector3();
+
+    // Initialize camera at t = 0
+    sampleClosedPoint(camPosCurve, 0, camera.position);
+    sampleClosedPoint(camLookCurve, 0, currentLook);
+    camera.lookAt(currentLook);
+
+    function toggleCameraMode() {
+      isCinematic = !isCinematic;
+      if (!isCinematic) {
+        controls.target.copy(currentLook);
+        controls.enabled = true;
+        controls.update();
+        orbitHintEl.classList.add('visible');
+        document.body.style.cursor = 'grab';
+      } else {
+        controls.enabled = false;
+        blendFromPos.copy(camera.position);
+        blendFromLook.copy(controls.target);
+        blendAlpha = 0.0;
+        orbitHintEl.classList.remove('visible');
+        document.body.style.cursor = 'default';
+      }
+    }
+
+    window.addEventListener('keydown', (e) => {
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      if (e.key === 'c' || e.key === 'C') {
+        toggleCameraMode();
+      }
+    });
+
+    // Expose a clean debug hook (harmless, invisible, used for deterministic inspection if needed)
+    window.__diorama = {
+      setCinematicTime(sec) {
+        isCinematic = true;
+        blendAlpha = 1.0;
+        cinematicTime = ((sec % LOOP_DURATION) + LOOP_DURATION) % LOOP_DURATION;
+        const u = cinematicTime / LOOP_DURATION;
+        sampleClosedPoint(camPosCurve, u, camera.position);
+        sampleClosedPoint(camLookCurve, u, currentLook);
+        camera.lookAt(currentLook);
+      },
+      getMode() { return isCinematic ? 'cinematic' : 'orbit'; }
+    };
+
+    // =========================================================================
+    // 15. ANIMATION LOOP
+    // =========================================================================
+    let lastTime = performance.now();
+    let worldTime = 0;
+    const _vA = new THREE.Vector3();
+    const _vB = new THREE.Vector3();
+    const _tang = new THREE.Vector3();
+
+    function animate(now) {
+      requestAnimationFrame(animate);
+      const dt = Math.min(0.05, (now - lastTime) / 1000);
+      lastTime = now;
+      worldTime += dt;
+
+      // Update wet reflector rain ripples
+      wetReflector.material.uniforms.uTime.value = worldTime;
+
+      // 1) Camera Update
+      if (isCinematic) {
+        cinematicTime = (cinematicTime + dt) % LOOP_DURATION;
+        const u = cinematicTime / LOOP_DURATION;
+        sampleClosedPoint(camPosCurve, u, targetCamPos);
+        sampleClosedPoint(camLookCurve, u, targetCamLook);
+
+        if (blendAlpha < 1.0) {
+          blendAlpha = Math.min(1.0, blendAlpha + dt * 1.4);
+          const s = blendAlpha * blendAlpha * (3 - 2 * blendAlpha);
+          camera.position.lerpVectors(blendFromPos, targetCamPos, s);
+          currentLook.lerpVectors(blendFromLook, targetCamLook, s);
+        } else {
+          camera.position.copy(targetCamPos);
+          currentLook.copy(targetCamLook);
+        }
+        camera.lookAt(currentLook);
+      } else {
+        controls.update();
+        currentLook.copy(controls.target);
+      }
+
+      // 2) Subtle Neon Breathing & Aviation Beacon (smooth, no jarring wall strobes!)
+      for (const fm of flickerMeshes) {
+        if (fm.spec.type === 'beacon') {
+          const pulse = 0.45 + 1.55 * Math.pow(0.5 + 0.5 * Math.sin(worldTime * fm.spec.speed), 3.0);
+          fm.mat.color.copy(fm.baseColor).multiplyScalar(pulse);
+        } else {
+          // Gentle warm neon hum with an occasional brief soft dip every ~9 seconds
+          const t = worldTime + fm.spec.phase;
+          const cycle = t % 9.2;
+          let mult = 1.38 + 0.06 * Math.sin(t * 2.1);
+          if (cycle > 8.75 && cycle < 8.95) {
+            mult = 0.72;
+          }
+          fm.mat.color.copy(fm.baseColor).multiplyScalar(mult);
+        }
+      }
+
+      // Gentle firelight & ambient neon breathing
+      for (const pl of pointLights) {
+        if (pl.spec.flicker === 'fire') {
+          pl.light.intensity = pl.baseIntensity * (0.94 + 0.06 * Math.sin(worldTime * 4.5 + pl.spec.pos[0]));
+        } else if (pl.spec.flicker === 'neon') {
+          pl.light.intensity = pl.baseIntensity * (0.96 + 0.04 * Math.sin(worldTime * 1.8));
+        }
+      }
+
+      // 3) Dynamic Voxel Entities Batch
+      dynMatteCount = 0;
+      dynGlowCount = 0;
+
+      // 3a. Swaying Paper Lanterns (body + gold caps + tassel)
+      for (const lan of lanterns) {
+        const swayX = Math.sin(worldTime * 1.9 + lan.phase) * 0.16;
+        const swayZ = Math.cos(worldTime * 1.4 + lan.phase) * 0.12;
+        const s = lan.size;
+        pushDynBox(lan.x + swayX * 0.8, lan.y - 0.55 * s, lan.z + swayZ * 0.8, 0.95 * s, 1.05 * s, 0.95 * s, lan.color, 0, swayZ * 0.6, -swayX * 0.6, 1.42);
+        pushDynBox(lan.x + swayX * 0.4, lan.y + 0.02 * s, lan.z + swayZ * 0.4, 0.55 * s, 0.2 * s, 0.55 * s, 0xf2be42, 0, 0, 0, 0);
+        pushDynBox(lan.x + swayX * 1.1, lan.y - 1.12 * s, lan.z + swayZ * 1.1, 0.5 * s, 0.18 * s, 0.5 * s, 0xf2be42, 0, 0, 0, 0);
+        pushDynBox(lan.x + swayX * 1.4, lan.y - 1.55 * s, lan.z + swayZ * 1.4, 0.16 * s, 0.65 * s, 0.16 * s, 0xffd152, 0, 0, 0, 0);
+      }
+
+      // 3b. Spinning AC Condenser Fans
+      for (const fan of acFans) {
+        const angle = worldTime * fan.speed + fan.phase;
+        if (fan.dirZ !== 0) {
+          pushDynBox(fan.x, fan.y, fan.z, 1.15, 0.24, 0.12, 0x3b4459, 0, 0, angle);
+          pushDynBox(fan.x, fan.y, fan.z, 0.24, 1.15, 0.12, 0x3b4459, 0, 0, angle);
+        } else {
+          pushDynBox(fan.x, fan.y, fan.z, 0.12, 1.15, 0.24, 0x3b4459, 0, angle, 0);
+          pushDynBox(fan.x, fan.y, fan.z, 0.12, 0.24, 1.15, 0x3b4459, 0, angle, 0);
+        }
+      }
+
+      // 3c. Animated Wok Flames & BBQ Embers Dancing
+      const flameH = 0.65 + 0.45 * Math.sin(worldTime * 15.0) + 0.2 * Math.cos(worldTime * 23.0);
+      pushDynBox(-16, 5.6 + flameH * 0.4, -9.2, 0.75, flameH, 0.75, 0xff7b1a, worldTime * 2.0, 0, 0, 2.3);
+      pushDynBox(-16, 5.5 + flameH * 0.25, -9.2, 0.42, flameH * 0.7, 0.42, 0xffe066, -worldTime * 2.5, 0, 0, 2.5);
+
+      // 3d. Curled-up Ginger Street Cat near Lemon Tea / Cardboard Boxes (-12, 1.5, 24.5)
+      pushDynBox(-12.2, 1.85, 24.5, 0.85, 0.55, 0.65, 0xe88b35, 0.4); // body
+      pushDynBox(-11.75, 2.05, 24.8, 0.48, 0.46, 0.48, 0xf29f4b, 0.2); // head
+      pushDynBox(-11.88, 2.35, 24.85, 0.14, 0.16, 0.14, 0xd97324, 0.2); // ear L
+      pushDynBox(-11.6, 2.35, 24.78, 0.14, 0.16, 0.14, 0xd97324, 0.2); // ear R
+      const tailWag = Math.sin(worldTime * 2.6) * 0.45;
+      pushDynBox(-12.75, 1.95, 24.3, 0.65, 0.18, 0.18, 0xe88b35, 0.4 + tailWag); // wagging tail!
+
+      // 3e. Static-location Animated Vendors, Bargaining Pair & Seated Diners
+      for (const act of staticActors) {
+        drawVoxelPerson(act.x, act.y, act.z, act.yaw, act.p, worldTime * 2.4 + act.phase, act.action);
+      }
+
+      // 3f. Walking Voxel Pedestrians
+      for (const ped of pedestrians) {
+        ped.u = (ped.u + ped.speed * dt + 1.0) % 1.0;
+        sampleClosedPoint(ped.route, ped.u, _vA);
+        sampleClosedTangent(ped.route, ped.u, _tang);
+        if (ped.speed < 0) _tang.negate();
+        // Slight lateral lane offset perpendicular to tangent
+        const ox = -_tang.z * ped.lateral;
+        const oz = _tang.x * ped.lateral;
+        const yaw = Math.atan2(_tang.x, _tang.z);
+        // Check if on raised sidewalk vs road
+        const px = _vA.x + ox, pz = _vA.z + oz;
+        const onSidewalk = (pz < -6.3 || pz > 16.3) && !(px > -4.3 && px < 10.3 && pz < -6.3);
+        const yGround = onSidewalk ? 1.5 : 0.5;
+        drawVoxelPerson(px, yGround, pz, yaw, ped.appearance, worldTime * 6.8 + ped.phase, 'walk');
+      }
+
+      // 3g. Weaving Electric Scooters
+      for (const sc of scooters) {
+        sc.u = (sc.u + sc.speed * dt) % 1.0;
+        sampleClosedPoint(sc.route, sc.u, _vA);
+        sampleClosedTangent(sc.route, sc.u, _tang);
+        const yaw = Math.atan2(_tang.x, _tang.z);
+        // Gentle real-world handlebar weave
+        const weave = Math.sin(worldTime * 3.1 + sc.u * 18) * 0.25;
+        const sx = _vA.x - _tang.z * weave;
+        const sz = _vA.z + _tang.x * weave;
+        drawVoxelScooter(sx, 0.5, sz, yaw, sc);
+        if (sc.isLead) {
+          scooterLight.position.set(sx + _tang.x * 2.8, 2.4, sz + _tang.z * 2.8);
+        }
+      }
+
+      dynMatteMesh.count = dynMatteCount;
+      dynMatteMesh.instanceMatrix.needsUpdate = true;
+      if (dynMatteMesh.instanceColor) dynMatteMesh.instanceColor.needsUpdate = true;
+
+      dynGlowMesh.count = dynGlowCount;
+      dynGlowMesh.instanceMatrix.needsUpdate = true;
+      if (dynGlowMesh.instanceColor) dynGlowMesh.instanceColor.needsUpdate = true;
+
+      // 4) Rising Voxel Steam & BBQ Smoke
+      for (let i = 0; i < STEAM_COUNT; i++) {
+        const sp = steamParticles[i];
+        sp.age += dt / sp.life;
+        if (sp.age >= 1.0) {
+          sp.age -= 1.0;
+          sp.ox = (rand() - 0.5) * sp.src.spread;
+          sp.oz = (rand() - 0.5) * sp.src.spread;
+        }
+        const a = sp.age;
+        const fade = Math.sin(a * Math.PI);
+        const sz = sp.baseSize * (0.45 + a * 1.45) * (0.35 + 0.65 * fade);
+        const px = sp.src.x + sp.ox + Math.sin(worldTime * 1.2 + i) * 0.45 * a + sp.driftX * a * 2.4;
+        const py = sp.src.y + a * sp.rise * 3.4;
+        const pz = sp.src.z + sp.oz + sp.driftZ * a * 2.0;
+
+        _pos.set(px, py, pz);
+        _euler.set(a * sp.rotSpd, a * sp.rotSpd * 1.3, 0);
+        _quat.setFromEuler(_euler);
+        _scale.set(sz, sz, sz);
+        _m4.compose(_pos, _quat, _scale);
+        steamMesh.setMatrixAt(i, _m4);
+
+        const tint = sp.isSmoke ? 0xb5bcc9 : (sp.src.tint || 0xfff5e8);
+        _col.setHex(tint).multiplyScalar(0.55 + 0.45 * fade);
+        steamMesh.setColorAt(i, _col);
+      }
+      steamMesh.instanceMatrix.needsUpdate = true;
+      if (steamMesh.instanceColor) steamMesh.instanceColor.needsUpdate = true;
+
+      // 5) Floating Wok & BBQ Glowing Embers
+      for (let i = 0; i < EMBER_COUNT; i++) {
+        const ep = emberParticles[i];
+        ep.age += dt / ep.life;
+        if (ep.age >= 1.0) {
+          ep.age -= 1.0;
+          ep.ox = (rand() - 0.5) * 2.0;
+          ep.oz = (rand() - 0.5) * 0.9;
+        }
+        const a = ep.age;
+        const sz = 0.16 * (1.0 - a * 0.85);
+        _pos.set(
+          ep.src.x + ep.ox + Math.sin(worldTime * ep.swirl + ep.phase) * 0.65 * a,
+          ep.src.y + a * 6.5,
+          ep.src.z + ep.oz + Math.cos(worldTime * ep.swirl + ep.phase) * 0.45 * a
+        );
+        _quat.identity();
+        _scale.set(sz, sz, sz);
+        _m4.compose(_pos, _quat, _scale);
+        emberMesh.setMatrixAt(i, _m4);
+      }
+      emberMesh.instanceMatrix.needsUpdate = true;
+
+      // 6) Light Post-Rain Drizzle Streaks
+      for (let i = 0; i < RAIN_COUNT; i++) {
+        const rd = rainDrops[i];
+        rd.y -= rd.speed * dt;
+        rd.x += 2.2 * dt;
+        if (rd.y < 0.8) {
+          rd.y = randRange(58, 76);
+          rd.x = randRange(-48, 48);
+          rd.z = randRange(-48, 48);
+        }
+        _pos.set(rd.x, rd.y, rd.z);
+        _euler.set(0, 0, -0.07);
+        _quat.setFromEuler(_euler);
+        _scale.set(0.06, rd.len, 0.06);
+        _m4.compose(_pos, _quat, _scale);
+        rainMesh.setMatrixAt(i, _m4);
+      }
+      rainMesh.instanceMatrix.needsUpdate = true;
+
+      // 7) Subtle Expanding Puddle Splash Rings
+      for (let i = 0; i < SPLASH_COUNT; i++) {
+        const sp = splashes[i];
+        sp.age += dt / sp.life;
+        if (sp.age >= 1.0) {
+          sp.age -= 1.0;
+          sp.x = randRange(-40, 40);
+          sp.z = randRange(-5, 15);
+        }
+        const r = 0.2 + sp.age * 1.1;
+        const h = (1.0 - sp.age) * 0.06;
+        _pos.set(sp.x, 0.56, sp.z);
+        _quat.identity();
+        _scale.set(r, h, r);
+        _m4.compose(_pos, _quat, _scale);
+        splashMesh.setMatrixAt(i, _m4);
+      }
+      splashMesh.instanceMatrix.needsUpdate = true;
+
+      // 8) Render through HDR EffectComposer
+      composer.render();
+    }
+
+    // Resize Handler
+    window.addEventListener('resize', () => {
+      const w = window.innerWidth, h = window.innerHeight;
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+      renderer.setSize(w, h);
+      composer.setSize(w, h);
+      bloomPass.resolution.set(w, h);
+    });
+
+    requestAnimationFrame(animate);
+  </script>
+</body>
+</html>

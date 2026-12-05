@@ -1,0 +1,2260 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>热带海湾</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='2' y='2' width='28' height='28' rx='8' fill='%2320b3a0'/%3E%3Cpath d='M7 20c3-3 6 3 9 0s6 3 9 0' stroke='%23fff8ec' stroke-width='2.4' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
+<style>
+  :root {
+    --bg-0: #f7f2e8;
+    --bg-1: #eee4d2;
+    --ink: #292018;
+    --muted: rgba(41, 32, 24, 0.52);
+    --faint: rgba(41, 32, 24, 0.28);
+    --glass: rgba(253, 250, 243, 0.58);
+    --glass-strong: rgba(253, 250, 243, 0.82);
+    --stroke: rgba(41, 32, 24, 0.14);
+    --accent: #0d7c66;
+    --accent-ink: #0a5c4d;
+    --fps-ok: #0d7c66;
+    --fps-mid: #b07d2a;
+    --fps-bad: #b04a2a;
+    --shadow: 0 18px 48px rgba(41, 32, 24, 0.14);
+    --radius: 18px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg-0: #171310;
+      --bg-1: #0e0b08;
+      --ink: #efe7d8;
+      --muted: rgba(239, 231, 216, 0.55);
+      --faint: rgba(239, 231, 216, 0.26);
+      --glass: rgba(28, 24, 20, 0.55);
+      --glass-strong: rgba(28, 24, 20, 0.85);
+      --stroke: rgba(239, 231, 216, 0.14);
+      --accent: #35c2a5;
+      --accent-ink: #6fd6bd;
+      --fps-ok: #35c2a5;
+      --fps-mid: #d9a04a;
+      --fps-bad: #d97a4a;
+      --shadow: 0 18px 48px rgba(0, 0, 0, 0.5);
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    margin: 0;
+    overflow: hidden;
+    background: var(--bg-0);
+    color: var(--ink);
+    font-family: "Avenir Next", "PingFang SC", "Helvetica Neue", "Noto Sans SC", sans-serif;
+    -webkit-font-smoothing: antialiased;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    background:
+      radial-gradient(120% 90% at 50% 8%, var(--bg-0) 0%, var(--bg-1) 100%);
+  }
+  @media (prefers-color-scheme: dark) {
+    body::before {
+      background:
+        radial-gradient(130% 100% at 50% 0%, #221d17 0%, var(--bg-1) 78%);
+    }
+  }
+  #stage { position: fixed; inset: 0; z-index: 1; }
+  #stage canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    touch-action: none;
+    outline: none;
+  }
+
+  /* ── 左上字标 ─────────────────────────────── */
+  .brand {
+    position: fixed;
+    top: clamp(18px, 4vh, 40px);
+    left: clamp(18px, 3.4vw, 46px);
+    z-index: 5;
+    pointer-events: none;
+    max-width: min(46vw, 430px);
+  }
+  .brand-kicker {
+    font-size: 10px;
+    letter-spacing: 0.32em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 10px;
+    white-space: nowrap;
+  }
+  .brand h1 {
+    margin: 0;
+    font-family: Georgia, "Times New Roman", "Songti SC", "STSong", serif;
+    font-weight: 500;
+    font-size: clamp(30px, 4.6vw, 52px);
+    line-height: 1.02;
+    letter-spacing: 0.01em;
+    color: var(--ink);
+    text-shadow: 0 1px 0 rgba(255,255,255,0.18);
+  }
+  @media (prefers-color-scheme: dark) {
+    .brand h1 { text-shadow: 0 1px 0 rgba(0,0,0,0.4); }
+  }
+  .brand-rule {
+    width: 46px;
+    height: 1px;
+    background: var(--faint);
+    margin: 12px 0 10px;
+  }
+  .brand-meta {
+    font-size: 10.5px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--muted);
+    white-space: nowrap;
+  }
+  .brand-meta b { color: var(--accent-ink); font-weight: 600; }
+
+  /* ── 右侧竖排说明 ─────────────────────────── */
+  .vnote {
+    position: fixed;
+    right: clamp(14px, 2.4vw, 30px);
+    top: 50%;
+    transform: translateY(-50%);
+    z-index: 5;
+    writing-mode: vertical-rl;
+    font-size: 10px;
+    letter-spacing: 0.42em;
+    color: var(--muted);
+    pointer-events: none;
+    white-space: nowrap;
+  }
+
+  /* ── 位置标签 ─────────────────────────────── */
+  .loc {
+    position: fixed;
+    left: clamp(18px, 3.4vw, 46px);
+    bottom: clamp(18px, 4.5vh, 40px);
+    z-index: 5;
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    pointer-events: none;
+    background: var(--glass);
+    border: 1px solid var(--stroke);
+    border-radius: 14px;
+    padding: 10px 16px 10px 12px;
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    box-shadow: var(--shadow);
+  }
+  .loc-dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 18%, transparent);
+    flex: none;
+  }
+  .loc-name {
+    font-family: Georgia, "Songti SC", serif;
+    font-size: 14px;
+    letter-spacing: 0.04em;
+    color: var(--ink);
+    white-space: nowrap;
+  }
+  .loc-sub {
+    margin-top: 3px;
+    font-size: 9.5px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--muted);
+    white-space: nowrap;
+  }
+
+  /* ── FPS ─────────────────────────────────── */
+  .fps {
+    position: fixed;
+    top: clamp(18px, 4vh, 40px);
+    right: clamp(18px, 3vw, 44px);
+    z-index: 5;
+    font-size: 10px;
+    letter-spacing: 0.2em;
+    font-variant-numeric: tabular-nums;
+    color: var(--muted);
+    border: 1px solid var(--stroke);
+    background: var(--glass);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    border-radius: 999px;
+    padding: 5px 11px;
+    pointer-events: none;
+  }
+  .fps.ok { color: var(--fps-ok); }
+  .fps.mid { color: var(--fps-mid); }
+  .fps.bad { color: var(--fps-bad); }
+
+  /* ── 胶囊工具栏 ───────────────────────────── */
+  .dock {
+    position: fixed;
+    left: 50%;
+    bottom: clamp(16px, 4vh, 36px);
+    transform: translateX(-50%);
+    z-index: 6;
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    background: var(--glass);
+    border: 1px solid var(--stroke);
+    border-radius: 999px;
+    padding: 5px;
+    backdrop-filter: blur(18px) saturate(1.15);
+    -webkit-backdrop-filter: blur(18px) saturate(1.15);
+    box-shadow: var(--shadow);
+  }
+  .dock button {
+    appearance: none;
+    border: 0;
+    background: transparent;
+    color: var(--ink);
+    font: inherit;
+    font-size: 12px;
+    letter-spacing: 0.06em;
+    padding: 8px 14px;
+    border-radius: 999px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    transition: background 0.18s ease, color 0.18s ease;
+    white-space: nowrap;
+  }
+  .dock button:hover { background: color-mix(in srgb, var(--ink) 8%, transparent); }
+  .dock button.active { background: var(--accent); color: #fdfaf3; }
+  .dock button.active:hover { background: var(--accent-ink); }
+  @media (prefers-color-scheme: dark) {
+    .dock button.active { color: #10201b; }
+    .dock button.active:hover { color: #10201b; }
+  }
+  .dock svg { width: 15px; height: 15px; flex: none; }
+  .dock .sep { width: 1px; height: 18px; background: var(--stroke); margin: 0 4px; }
+
+  /* ── 页脚提示 ─────────────────────────────── */
+  .hint {
+    position: fixed;
+    right: clamp(18px, 3vw, 44px);
+    bottom: clamp(18px, 4.5vh, 40px);
+    z-index: 5;
+    font-size: 10px;
+    letter-spacing: 0.16em;
+    color: var(--muted);
+    text-align: right;
+    line-height: 1.9;
+    pointer-events: none;
+  }
+
+  /* ── 设置面板 ─────────────────────────────── */
+  .panel {
+    position: fixed;
+    top: 50%;
+    right: clamp(14px, 2.6vw, 34px);
+    transform: translateY(-50%) translateX(calc(100% + 40px));
+    z-index: 7;
+    width: min(300px, calc(100vw - 32px));
+    max-height: min(76vh, 640px);
+    overflow-y: auto;
+    background: var(--glass-strong);
+    border: 1px solid var(--stroke);
+    border-radius: var(--radius);
+    backdrop-filter: blur(24px) saturate(1.2);
+    -webkit-backdrop-filter: blur(24px) saturate(1.2);
+    box-shadow: var(--shadow);
+    padding: 18px 20px 14px;
+    transition: transform 0.42s cubic-bezier(0.32, 0.72, 0, 1);
+    scrollbar-width: thin;
+  }
+  .panel.open { transform: translateY(-50%) translateX(0); }
+  .panel h2 {
+    margin: 0 0 2px;
+    font-family: Georgia, "Songti SC", serif;
+    font-size: 17px;
+    font-weight: 500;
+    letter-spacing: 0.04em;
+  }
+  .panel .panel-sub {
+    font-size: 9.5px;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 12px;
+  }
+  .sec {
+    margin-top: 14px;
+    font-size: 9.5px;
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+    color: var(--accent-ink);
+    padding-bottom: 6px;
+    border-bottom: 1px solid var(--stroke);
+  }
+  .ctl { margin-top: 12px; }
+  .ctl-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-bottom: 5px;
+  }
+  .ctl label { font-size: 12px; letter-spacing: 0.05em; color: var(--ink); }
+  .ctl .val {
+    font-size: 10px;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.08em;
+    color: var(--muted);
+  }
+  input[type="range"] {
+    appearance: none;
+    -webkit-appearance: none;
+    width: 100%;
+    height: 22px;
+    margin: 0;
+    background: transparent;
+    cursor: pointer;
+  }
+  input[type="range"]::-webkit-slider-runnable-track {
+    height: 2px;
+    background: color-mix(in srgb, var(--ink) 18%, transparent);
+    border-radius: 2px;
+  }
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 14px;
+    height: 14px;
+    margin-top: -6px;
+    border-radius: 50%;
+    background: var(--accent);
+    border: 2.5px solid var(--glass-strong);
+    box-shadow: 0 1px 6px rgba(0,0,0,0.25);
+  }
+  input[type="range"]::-moz-range-track {
+    height: 2px;
+    background: color-mix(in srgb, var(--ink) 18%, transparent);
+    border-radius: 2px;
+  }
+  input[type="range"]::-moz-range-thumb {
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: var(--accent);
+    border: 2.5px solid var(--glass-strong);
+  }
+  .swatches {
+    display: flex;
+    gap: 9px;
+    align-items: center;
+    margin-top: 4px;
+  }
+  .sw {
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    border: 2px solid transparent;
+    cursor: pointer;
+    padding: 0;
+    appearance: none;
+    box-shadow: inset 0 0 0 1px rgba(0,0,0,0.12);
+    transition: transform 0.15s ease, border-color 0.15s ease;
+  }
+  .sw:hover { transform: scale(1.12); }
+  .sw.active { border-color: var(--ink); }
+  .sw-custom {
+    position: relative;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    overflow: hidden;
+    border: 1.5px dashed var(--muted);
+    cursor: pointer;
+    display: grid;
+    place-items: center;
+    color: var(--muted);
+    font-size: 12px;
+    background: transparent;
+  }
+  .sw-custom input {
+    position: absolute;
+    inset: -6px;
+    opacity: 0;
+    cursor: pointer;
+  }
+
+  /* ── 开场遮罩 ─────────────────────────────── */
+  .veil {
+    position: fixed;
+    inset: 0;
+    z-index: 20;
+    display: grid;
+    place-items: center;
+    background: var(--bg-0);
+    transition: opacity 0.9s ease;
+    pointer-events: none;
+  }
+  .veil.hide { opacity: 0; }
+  .veil-title {
+    font-family: Georgia, "Songti SC", serif;
+    font-size: clamp(26px, 4vw, 40px);
+    letter-spacing: 0.14em;
+    color: var(--ink);
+    opacity: 0.9;
+  }
+  .veil-sub {
+    margin-top: 14px;
+    font-size: 10px;
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+    color: var(--muted);
+    text-align: center;
+  }
+
+  /* ── 窄屏：面板变底部抽屉 ──────────────────── */
+  @media (max-width: 700px) {
+    .vnote, .hint { display: none; }
+    .brand { max-width: 62vw; }
+    .loc { left: 12px; right: auto; bottom: 74px; padding: 8px 12px 8px 10px; }
+    .loc-name { font-size: 12.5px; }
+    .dock { bottom: 12px; max-width: calc(100vw - 20px); }
+    .dock button { padding: 8px 10px; }
+    .dock button .lbl { display: none; }
+    .dock button .lbl.always { display: inline; }
+    .panel {
+      top: auto;
+      right: 10px;
+      left: 10px;
+      bottom: 64px;
+      width: auto;
+      max-height: 56vh;
+      transform: translateY(calc(100% + 90px));
+      padding: 16px 18px 12px;
+    }
+    .panel.open { transform: translateY(0); }
+    .fps { top: auto; bottom: 74px; right: 12px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .panel, .veil, .dock button, .sw { transition: none !important; }
+  }
+</style>
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+  }
+}
+</script>
+</head>
+<body>
+<div id="stage"></div>
+
+<header class="brand">
+  <div class="brand-kicker">Miniature Bay · 一格水中的热带海岸</div>
+  <h1 id="uiName">热带海湾</h1>
+  <div class="brand-rule"></div>
+  <div class="brand-meta" id="uiMeta">SEED —— · ——°N ——°E · 60 HZ SIM</div>
+</header>
+
+<aside class="vnote">微缩海湾 — 玻璃格中的潮汐与礁岸 · THREE R160 · GPU RIPPLE SOLVER</aside>
+
+<div class="loc">
+  <span class="loc-dot"></span>
+  <div>
+    <div class="loc-name" id="locName">热带海湾</div>
+    <div class="loc-sub" id="locSub">— · 潮位 +0.00 m</div>
+  </div>
+</div>
+
+<div class="fps" id="fps">— FPS</div>
+
+<nav class="dock" id="dock">
+  <button id="btnReset" title="复位镜头 (R)">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg>
+    <span class="lbl">重置</span>
+  </button>
+  <button id="btnPanel" title="打开水体与光照设置">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 8h10M18 8h2M4 16h2M10 16h10"/><circle cx="16" cy="8" r="2.4"/><circle cx="8" cy="16" r="2.4"/></svg>
+    <span class="lbl">调整岛屿</span>
+  </button>
+  <span class="sep"></span>
+  <button id="btnNew" title="换一颗种子 (N)">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 5.6L19 10l-5.1 1.4L12 17l-1.9-5.6L5 10l5.1-1.4z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg>
+    <span class="lbl">新岛屿</span>
+  </button>
+  <button id="btnFull" title="全屏 (F)">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
+    <span class="lbl">全屏</span>
+  </button>
+</nav>
+
+<div class="hint">拖动环视 · 滚轮推近<br>点击水面投石 · 光标划过起涟漪</div>
+
+<aside class="panel" id="panel">
+  <h2>水体与光</h2>
+  <div class="panel-sub">Water &amp; Sun · 全部实时</div>
+
+  <div class="sec">Water</div>
+  <div class="ctl">
+    <div class="ctl-row"><label>水色</label><span class="val" id="valWater"></span></div>
+    <div class="swatches" id="swatches">
+      <button class="sw" data-c="#23b3a2" style="background:#23b3a2" title="绿松石"></button>
+      <button class="sw" data-c="#2fbfae" style="background:#2fbfae" title="浅礁"></button>
+      <button class="sw" data-c="#2b9fc4" style="background:#2b9fc4" title="远海"></button>
+      <button class="sw" data-c="#1e7fae" style="background:#1e7fae" title="深海"></button>
+      <button class="sw" data-c="#57c4b0" style="background:#57c4b0" title="薄荷"></button>
+      <label class="sw-custom" title="自定义水色">+<input type="color" id="inpWater" value="#23b3a2"></label>
+    </div>
+  </div>
+  <div class="ctl"><div class="ctl-row"><label>波高</label><span class="val" id="valWave">1.00</span></div>
+    <input type="range" id="rngWave" min="0" max="2.5" step="0.01" value="1"></div>
+  <div class="ctl"><div class="ctl-row"><label>涟漪强度</label><span class="val" id="valRipple">1.00</span></div>
+    <input type="range" id="rngRipple" min="0" max="2" step="0.01" value="1"></div>
+  <div class="ctl"><div class="ctl-row"><label>阻尼</label><span class="val" id="valDamp">0.988</span></div>
+    <input type="range" id="rngDamp" min="0.90" max="0.999" step="0.001" value="0.988"></div>
+  <div class="ctl"><div class="ctl-row"><label>潮位</label><span class="val" id="valTide">+0.00 m</span></div>
+    <input type="range" id="rngTide" min="-0.35" max="0.35" step="0.005" value="0"></div>
+  <div class="ctl"><div class="ctl-row"><label>清晰度</label><span class="val" id="valClarity">1.00</span></div>
+    <input type="range" id="rngClarity" min="0.35" max="2.4" step="0.01" value="1"></div>
+
+  <div class="sec">Light &amp; Lens</div>
+  <div class="ctl"><div class="ctl-row"><label>焦散</label><span class="val" id="valCaustics">0.90</span></div>
+    <input type="range" id="rngCaustics" min="0" max="1.6" step="0.01" value="0.9"></div>
+  <div class="ctl"><div class="ctl-row"><label>太阳方位角</label><span class="val" id="valAz">215°</span></div>
+    <input type="range" id="rngAz" min="0" max="360" step="1" value="215"></div>
+  <div class="ctl"><div class="ctl-row"><label>太阳高度角</label><span class="val" id="valEl">38°</span></div>
+    <input type="range" id="rngEl" min="12" max="80" step="1" value="38"></div>
+  <div class="ctl"><div class="ctl-row"><label>移轴模糊</label><span class="val" id="valTilt">0.80</span></div>
+    <input type="range" id="rngTilt" min="0" max="1.6" step="0.01" value="0.8"></div>
+</aside>
+
+<div class="veil" id="veil">
+  <div style="text-align:center">
+    <div class="veil-title">热带海湾</div>
+    <div class="veil-sub" id="veilSub">正在雕琢海岸线 …</div>
+  </div>
+</div>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+
+/* =========================================================================
+   一格海湾 · Crescent Lagoon
+   10×10 圆角透明水块中的程序化月牙形热带海湾微缩景观。
+   管线：不透明场景(MSAA HalfFloat + DepthTexture)
+       → 复制到第二 RT → 水体网格(手动物深度测试 + Beer–Lambert)
+       → 全屏 ACES / sRGB / 移轴模糊（画布透明，CSS 背景透出）。
+   结构：
+     00 工具与随机
+     01 常量与全局状态
+     02 GLSL 公共块
+     03 渲染器 / 相机 / 后处理目标
+     04 圆角水块几何
+     05 地形生成（SDF 月牙 + fbm + 裙边 + AO 烘焙）
+     06 岩石与植被实例
+     07 材质
+     08 波动方程模拟
+     09 交互与 UI
+     10 帧循环 / 自适应画质 / 开场动画
+   ========================================================================= */
+
+/* ── 00 工具与随机 ─────────────────────────────────────────── */
+
+function mulberry32(seed) {
+  let a = seed >>> 0;
+  return function () {
+    a |= 0; a = (a + 0x6D2B79F5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const lerp = (a, b, t) => a + (b - a) * t;
+const sstep = (a, b, x) => {
+  const t = clamp((x - a) / (b - a), 0, 1);
+  return t * t * (3 - 2 * t);
+};
+
+/* 带种子的二维值噪声 + fbm（CPU，用于地形与布景） */
+function makeNoise(seed) {
+  const rnd = mulberry32(seed);
+  const perm = new Uint8Array(512);
+  const vals = new Float32Array(256);
+  const p = Array.from({ length: 256 }, (_, i) => i);
+  for (let i = 255; i > 0; i--) { const j = (rnd() * (i + 1)) | 0; [p[i], p[j]] = [p[j], p[i]]; }
+  for (let i = 0; i < 512; i++) perm[i] = p[i & 255];
+  for (let i = 0; i < 256; i++) vals[i] = rnd();
+  const lat = (x0, x1, f) => x0 + (x1 - x0) * f;
+  function noise(x, y) {
+    const xi = Math.floor(x), yi = Math.floor(y);
+    const xf = x - xi, yf = y - yi;
+    const u = xf * xf * (3 - 2 * xf), v = yf * yf * (3 - 2 * yf);
+    const h = (X, Y) => vals[perm[(perm[X & 255] + (Y & 255)) & 255]];
+    return lat(lat(h(xi, yi), h(xi + 1, yi), u), lat(h(xi, yi + 1), h(xi + 1, yi + 1), u), v);
+  }
+  function fbm(x, y, oct = 4) {
+    let s = 0, a = 0.5, f = 1;
+    for (let i = 0; i < oct; i++) { s += a * noise(x * f, y * f); f *= 2.03; a *= 0.5; }
+    return s;
+  }
+  return { noise, fbm, rnd: mulberry32(seed ^ 0x9e3779b9) };
+}
+
+/* 岛屿命名与坐标 */
+const ADJ = ['Amber', 'Salt', 'Pearl', 'Coral', 'Jade', 'Fig', 'Palm', 'Aqua', 'Cinnamon', 'Tide', 'Mango', 'Nacre', 'Jasmine', 'Drift', 'Ember'];
+const NOUN = ['Atoll', 'Cove', 'Cay', 'Sound', 'Reach', 'Bight', 'Haven', 'Shoal', 'Key', 'Bay'];
+const ZH_A = ['琥珀', '珊瑚', '翡翠', '盐雾', '月牙', '茉莉', '松烟', '蜜色', '青屿', '海盐', '浮玉', '晚风'];
+const ZH_B = ['湾', '屿', '礁', '澳', '环', '泽'];
+
+/* ── 01 常量与全局状态 ─────────────────────────────────────── */
+
+const BLOCK_HALF = 5.0;          // 水块半宽
+const CORNER_R = 0.6;            // 垂直棱圆角
+const RIM_R = 0.26;              // 顶缘圆角
+const FLOOR_Y = 0.24;            // 底板顶面
+const TERRAIN_HALF = 4.88;       // 地形裁剪半宽（略小于水块）
+const WATER_Y0 = 2.0;            // 默认水位
+const TIDE_MIN = -0.35, TIDE_MAX = 0.35;
+
+const isTouch = matchMedia('(pointer: coarse)').matches;
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const SIM_RES = isTouch ? 160 : 256;
+const MSAA = isTouch ? 2 : 4;
+const TREE_BUDGET = isTouch ? 2000 : 3600;
+
+const state = {
+  seed: (Math.random() * 90000 + 10000) | 0,
+  waterY: reducedMotion ? WATER_Y0 : 0.34,
+  waterYTarget: WATER_Y0,
+  time: 0,
+  intro: { active: !reducedMotion, t: 0, dur: 3.4, camDone: reducedMotion, fillDone: reducedMotion },
+  renderScale: 1,
+  ripple: 1,
+  drops: [],
+  idleTimer: 2.5,
+  frames: 0, fpsTime: 0, fps: 0,
+  adaptTime: 0,
+  interacted: false,
+};
+
+/* ── 02 GLSL 公共块 ────────────────────────────────────────── */
+
+const GLSL_NOISE = /* glsl */`
+float hash12(vec2 p){ vec3 p3 = fract(vec3(p.xyx) * 0.1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
+float vnoise(vec2 p){
+  vec2 i = floor(p); vec2 f = fract(p);
+  vec2 u = f * f * (3.0 - 2.0 * f);
+  float a = hash12(i);
+  float b = hash12(i + vec2(1.0, 0.0));
+  float c = hash12(i + vec2(0.0, 1.0));
+  float d = hash12(i + vec2(1.0, 1.0));
+  return mix(mix(a, b, u.x), mix(c, d, u.x), u.y);
+}
+float fbm2(vec2 p){
+  float s = 0.0; float a = 0.5;
+  for (int i = 0; i < 4; i++) { s += a * vnoise(p); p = p * 2.07 + vec2(13.7, 9.2); a *= 0.5; }
+  return s;
+}`;
+
+const GLSL_SKY = /* glsl */`
+uniform vec3 uSkyHi; uniform vec3 uSkyLo; uniform vec3 uSunDir; uniform vec3 uSunCol;
+vec3 skyColor(vec3 d){
+  float t = clamp(d.y, -0.15, 1.0) * 0.5 + 0.5;
+  vec3 c = mix(uSkyLo, uSkyHi, pow(t, 0.75));
+  c += uSunCol * 0.16 * pow(max(dot(d, uSunDir), 0.0), 14.0);
+  return c;
+}`;
+
+/* 程序化凹凸：世界位置差分 → 扰动法线 */
+const GLSL_BUMP = /* glsl */`
+float bfield(vec3 p){
+  return vnoise(vec2(p.x * 4.7 + p.y * 1.9, p.z * 4.7 - p.y * 2.3)) * 0.62
+       + vnoise(vec2(p.x * 13.0 - p.y * 5.1, p.z * 13.0 + p.y * 4.2)) * 0.38;
+}
+vec2 dHdxy(vec3 p, float scale){
+  float h0 = scale * bfield(p);
+  float hx = scale * bfield(p + dFdx(p));
+  float hy = scale * bfield(p + dFdy(p));
+  return vec2(hx - h0, hy - h0);
+}
+vec3 perturbN(vec3 n, vec3 p, vec2 dhd){
+  vec3 sx = dFdx(p); vec3 sy = dFdy(p);
+  vec3 r1 = cross(sy, n); vec3 r2 = cross(n, sx);
+  float det = dot(sx, r1);
+  vec3 grad = sign(det) * (dhd.x * r1 + dhd.y * r2);
+  return normalize(abs(det) * n - grad);
+}`;
+
+/* 沉积岩分层着色（地形 / 岩石共用） */
+const GLSL_ROCK = /* glsl */`
+uniform float uWaterY;
+vec3 layeredRock(vec3 wp, vec3 n, float bare){
+  float steep = 1.0 - clamp(n.y, 0.0, 1.0);
+  float warp = fbm2(wp.xz * 1.35) * 3.2;
+  float strata = smoothstep(0.10, 0.90, sin(wp.y * 9.0 + warp));
+  vec3 col = mix(vec3(0.585, 0.505, 0.400), vec3(0.452, 0.383, 0.310), strata * 0.55);
+  col *= 0.90 + 0.20 * vnoise(wp.xz * 9.0 + wp.y * 3.0);
+  float stain = vnoise(vec2(wp.x * 3.2 + wp.z * 1.7, wp.y * 0.32 + wp.z * 2.9))
+              * vnoise(vec2(wp.z * 2.6 - wp.x, wp.y * 0.28 + wp.x * 3.3));
+  col *= mix(1.0, 0.70, stain * steep * 1.2);
+  float moss = smoothstep(0.55, 0.92, n.y) * smoothstep(uWaterY + 0.15, uWaterY + 0.62, wp.y);
+  col = mix(col, vec3(0.335, 0.365, 0.212), moss * (1.0 - bare) * 0.6);
+  float cap = smoothstep(uWaterY + 0.18, uWaterY + 0.55, wp.y);
+  col = mix(col, vec3(0.845, 0.800, 0.675), cap * (0.3 + 0.7 * bare));
+  float above = wp.y - uWaterY;
+  float brown = smoothstep(0.20, 0.02, abs(above - 0.07));
+  col = mix(col, col * vec3(0.50, 0.38, 0.28), brown * steep);
+  float wet = smoothstep(0.17, 0.0, above) * step(0.0, above) + smoothstep(-0.06, 0.0, above) * step(above, 0.0);
+  col = mix(col, col * 0.56, clamp(wet, 0.0, 1.0));
+  float sub = smoothstep(0.02, -0.14, above);
+  col = mix(col, col * vec3(0.50, 0.54, 0.42), sub * (0.5 + 0.5 * smoothstep(0.0, -1.4, above)));
+  return col;
+}`;
+
+/* 动态焦散（自发光，随深度衰减） */
+const GLSL_CAUSTIC = /* glsl */`
+uniform float uCaustics;
+float causticField(vec2 p, float t){
+  float n1 = fbm2(p * 1.9 + vec2(t * 0.23, t * 0.17));
+  float n2 = fbm2(p * 1.9 * 1.27 + vec2(-t * 0.19, t * 0.13) + 5.7);
+  return pow(clamp(1.0 - abs(n1 - n2) * 3.4, 0.0, 1.0), 2.8);
+}
+vec3 addCaustics(vec3 lit, vec3 wp, vec3 n, float time){
+  float uw = smoothstep(uWaterY + 0.02, uWaterY - 0.06, wp.y);
+  if (uw > 0.001 && uCaustics > 0.001) {
+    float ca = causticField(wp.xz * 1.7, time);
+    float fade = exp(-(uWaterY - wp.y) * 0.9);
+    float lam = 0.35 + 0.65 * max(dot(n, uSunDir), 0.0);
+    lit += uSunCol * ca * fade * uw * uCaustics * lam * 0.5;
+  }
+  return lit;
+}`;
+
+/* ── 03 渲染器 / 相机 / 后处理目标 ─────────────────────────── */
+
+const stageEl = document.getElementById('stage');
+let renderer;
+try {
+  renderer = new THREE.WebGLRenderer({ antialias: false, alpha: true, powerPreference: 'high-performance' });
+} catch (e) {
+  document.getElementById('veilSub').textContent = '无法创建 WebGL 上下文';
+  throw e;
+}
+renderer.autoClear = false;
+renderer.toneMapping = THREE.NoToneMapping;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+stageEl.appendChild(renderer.domElement);
+
+const gl = renderer.getContext();
+const halfFloatOK = !!(gl.getExtension('EXT_color_buffer_float') || gl.getExtension('EXT_color_buffer_half_float'));
+const RT_TYPE = halfFloatOK ? THREE.HalfFloatType : THREE.UnsignedByteType;
+
+const camera = new THREE.PerspectiveCamera(42, 1, 0.5, 120);
+camera.position.set(14, 6.2, 13.5);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.target.set(0, 1.45, 0);
+controls.enableDamping = true;
+controls.dampingFactor = 0.08;
+controls.enablePan = false;
+controls.minDistance = 6.5;
+controls.maxDistance = 34;
+controls.minPolarAngle = THREE.MathUtils.degToRad(4);
+controls.maxPolarAngle = THREE.MathUtils.degToRad(80);
+controls.autoRotate = !reducedMotion;
+controls.autoRotateSpeed = 0.45;
+
+/* 灯光：自定义着色器吃 uniform，标准材质吃三的光 */
+const sunDir = new THREE.Vector3();
+const dirLight = new THREE.DirectionalLight(0xfff2dd, 2.6);
+dirLight.castShadow = true;
+dirLight.shadow.mapSize.set(1024, 1024);
+dirLight.shadow.camera.left = -8; dirLight.shadow.camera.right = 8;
+dirLight.shadow.camera.top = 8; dirLight.shadow.camera.bottom = -8;
+dirLight.shadow.camera.near = 10; dirLight.shadow.camera.far = 46;
+dirLight.shadow.radius = 7;
+dirLight.shadow.bias = -0.0004;
+dirLight.shadow.normalBias = 0.03;
+const hemiLight = new THREE.HemisphereLight(0xeaf2f6, 0xcaa87e, 1.1);
+
+/* 共享 uniform（同一对象引用跨材质） */
+const shared = {
+  uTime: { value: 0 },
+  uWaterY: { value: state.waterY },
+  uSunDir: { value: sunDir },
+  uSunCol: { value: new THREE.Color(1.0, 0.88, 0.72).multiplyScalar(2.15) },
+  uSkyCol: { value: new THREE.Color(0.60, 0.71, 0.80).multiplyScalar(1.02) },
+  uGndCol: { value: new THREE.Color(0.42, 0.35, 0.28).multiplyScalar(0.6) },
+  uSkyHi: { value: new THREE.Color(0.58, 0.72, 0.86).multiplyScalar(1.05) },
+  uSkyLo: { value: new THREE.Color(1.0, 0.955, 0.90) },
+  uCaustics: { value: 0.9 },
+  uClarity: { value: 1.0 },
+  uWaveAmp: { value: 1.0 },
+  uTouchMode: { value: isTouch ? 1 : 0 },
+  uGlint: { value: 1.0 },
+  uFoamK: { value: 1.0 },
+  uRippleN: { value: 1.0 },
+};
+
+function applySun(azDeg, elDeg) {
+  const az = THREE.MathUtils.degToRad(azDeg), el = THREE.MathUtils.degToRad(elDeg);
+  sunDir.set(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el)).normalize();
+  dirLight.position.copy(sunDir).multiplyScalar(28);
+}
+applySun(215, 38);
+
+/* 后处理全屏三角 */
+const postGeo = new THREE.BufferGeometry();
+postGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3));
+const POST_VS = /* glsl */`
+varying vec2 vUv;
+void main(){ vUv = position.xy * 0.5 + 0.5; gl_Position = vec4(position.xy, 0.0, 1.0); }`;
+const postScene = new THREE.Scene();
+const postCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+const postQuad = new THREE.Mesh(postGeo, null);
+postQuad.frustumCulled = false;
+postScene.add(postQuad);
+
+let sceneRT = null, copyRT = null;
+function buildTargets() {
+  const size = renderer.getDrawingBufferSize(new THREE.Vector2());
+  if (sceneRT) { sceneRT.dispose(); copyRT.dispose(); }
+  sceneRT = new THREE.WebGLRenderTarget(Math.max(size.x, 2), Math.max(size.y, 2), { type: RT_TYPE, samples: MSAA, depthBuffer: true });
+  const dt = new THREE.DepthTexture(Math.max(size.x, 2), Math.max(size.y, 2));
+  dt.format = THREE.DepthFormat;
+  dt.type = THREE.UnsignedIntType;
+  sceneRT.depthTexture = dt;
+  copyRT = new THREE.WebGLRenderTarget(Math.max(size.x, 2), Math.max(size.y, 2), { type: RT_TYPE, depthBuffer: true });
+  copyMat.uniforms.tSrc.value = sceneRT.texture;
+  waterMat.uniforms.tScene.value = sceneRT.texture;
+  waterMat.uniforms.tDepth.value = sceneRT.depthTexture;
+  compMat.uniforms.tSrc.value = copyRT.texture;
+  rawMat.uniforms.tSrc.value = copyRT.texture;
+  const res = new THREE.Vector2(size.x, size.y);
+  waterMat.uniforms.uRes.value.copy(res);
+  compMat.uniforms.uRes.value.copy(res);
+}
+
+/* ── 04 圆角水块几何 ───────────────────────────────────────── */
+
+/* 圆角矩形周界路径（等距采样 + 外法线，绕向一致） */
+function roundedRectPath(half, corner, perEdge, perCorner) {
+  const pts = [];
+  const c = half - corner;
+  const edges = [
+    { a: [half, -c], b: [half, c], n: [1, 0] },
+    { a: [c, half], b: [-c, half], n: [0, 1] },
+    { a: [-half, c], b: [-half, -c], n: [-1, 0] },
+    { a: [-c, -half], b: [c, -half], n: [0, -1] },
+  ];
+  const corners = [
+    { cc: [c, c], a0: 0 },
+    { cc: [-c, c], a0: Math.PI / 2 },
+    { cc: [-c, -c], a0: Math.PI },
+    { cc: [c, -c], a0: Math.PI * 1.5 },
+  ];
+  const order = [edges[0], corners[0], edges[1], corners[1], edges[2], corners[2], edges[3], corners[3]];
+  for (const s of order) {
+    if (s.a) {
+      for (let i = 0; i < perEdge; i++) {
+        const t = i / perEdge;
+        pts.push({ x: lerp(s.a[0], s.b[0], t), z: lerp(s.a[1], s.b[1], t), nx: s.n[0], nz: s.n[1] });
+      }
+    } else {
+      for (let i = 0; i < perCorner; i++) {
+        const a = s.a0 + (i / perCorner) * Math.PI / 2;
+        pts.push({ x: s.cc[0] + Math.cos(a) * corner, z: s.cc[1] + Math.sin(a) * corner, nx: Math.cos(a), nz: Math.sin(a) });
+      }
+    }
+  }
+  return pts;
+}
+
+/* 把平面网格点收拢到圆角矩形内 */
+function clampToRounded(x, z, half, corner) {
+  const c = half - corner;
+  const cx = clamp(x, -c, c), cz = clamp(z, -c, c);
+  const dx = x - cx, dz = z - cz;
+  const d = Math.hypot(dx, dz);
+  if (d <= corner || d < 1e-6) return [x, z];
+  return [cx + (dx / d) * corner, cz + (dz / d) * corner];
+}
+
+/* 水块 = 顶面(随潮位移动+波浪位移) + 环壁(顶缘圆角弧 + 可拉伸直壁)
+   aKind: 0 顶面 / 1 直壁 / 2 顶缘弧；aAux: 弧参数 θ∈[0,1] 或直壁深度 t∈[0,1] */
+function buildWaterBlock() {
+  const rimPath = roundedRectPath(BLOCK_HALF - RIM_R, CORNER_R - RIM_R, 30, 16);
+  const silPath = rimPath.map(p => ({ x: p.x + p.nx * RIM_R, z: p.z + p.nz * RIM_R, nx: p.nx, nz: p.nz }));
+  const N = rimPath.length;
+  const RIM_SEG = 10;
+
+  const pos = [], nor = [], kind = [], aux = [], idx = [];
+  const topGrid = 96;
+  const topHalf = BLOCK_HALF - RIM_R;
+  const topCorner = CORNER_R - RIM_R;
+  const topGeo = new THREE.PlaneGeometry(topHalf * 2, topHalf * 2, topGrid, topGrid);
+  topGeo.rotateX(-Math.PI / 2);
+  topGeo.deleteAttribute('uv');   // 与环壁几何保持属性集一致
+  const pp = topGeo.attributes.position;
+  for (let i = 0; i < pp.count; i++) {
+    const [cx, cz] = clampToRounded(pp.getX(i), pp.getZ(i), topHalf, topCorner);
+    pp.setXYZ(i, cx, 0, cz);
+  }
+  {
+    const nTop = topGeo.attributes.position.count;
+    const kArr = new Float32Array(nTop), aArr = new Float32Array(nTop);
+    const nArr = new Float32Array(nTop * 3);
+    for (let i = 0; i < nTop; i++) {
+      nArr[i * 3 + 1] = 1;
+      kArr[i] = 0; aArr[i] = 0;
+    }
+    topGeo.setAttribute('normal', new THREE.BufferAttribute(nArr, 3));
+    topGeo.setAttribute('aKind', new THREE.BufferAttribute(kArr, 1));
+    topGeo.setAttribute('aAux', new THREE.BufferAttribute(aArr, 1));
+  }
+
+  for (let i = 0; i < N; i++) {
+    const p = rimPath[i];
+    const base = pos.length / 3;
+    for (let s = 0; s <= RIM_SEG; s++) {
+      const th = (s / RIM_SEG) * Math.PI / 2;
+      const r = RIM_R * Math.sin(th);
+      pos.push(p.x + p.nx * r, 0, p.z + p.nz * r);
+      nor.push(p.nx * Math.sin(th), Math.cos(th), p.nz * Math.sin(th));
+      kind.push(2); aux.push(s / RIM_SEG);
+    }
+    const straightBase = pos.length / 3;
+    for (const t of [0, 1]) {
+      pos.push(silPath[i].x, 0, silPath[i].z);
+      nor.push(p.nx, 0, p.nz);
+      kind.push(1); aux.push(t);
+    }
+    const next = ((i + 1) % N);
+    const baseN = next * (RIM_SEG + 3);   // 每列 11 个弧顶点 + 2 个直壁顶点
+    const baseC = base;
+    for (let s = 0; s < RIM_SEG; s++) {
+      const a0 = baseC + s, a1 = baseC + s + 1;
+      const b0 = baseN + s, b1 = baseN + s + 1;
+      idx.push(a0, b0, a1, a1, b0, b1);   // 与裙边墙相同的朝外绕向
+    }
+    const sN = baseN + RIM_SEG + 1;       // 下一列直壁 t=0
+    idx.push(straightBase, sN, straightBase + 1, straightBase + 1, sN, sN + 1);
+  }
+
+  const wallGeo = new THREE.BufferGeometry();
+  wallGeo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  wallGeo.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+  wallGeo.setAttribute('aKind', new THREE.Float32BufferAttribute(kind, 1));
+  wallGeo.setAttribute('aAux', new THREE.Float32BufferAttribute(aux, 1));
+  wallGeo.setIndex(idx);
+
+  const merged = mergeGeometries([topGeo, wallGeo], false);
+  topGeo.dispose(); wallGeo.dispose();
+  return merged;
+}
+
+/* ── 05 地形生成 ───────────────────────────────────────────── */
+
+const GRID = 400;                 // 400×400 网格
+const GRID_N = GRID + 1;          // 401×401 顶点
+const GRID_SIZE = 10.24;          // 覆盖 [-5.12, 5.12]
+const CELL = GRID_SIZE / GRID;
+const AO_RES = 201;               // AO 半分辨率烘焙后插值
+
+let heightGrid = null, aoGrid = null;
+let terrainMesh = null, skirtMesh = null;
+let heightTex = null;
+let island = null;
+
+function islandParams(seed) {
+  const nz = makeNoise(seed);
+  const r = mulberry32(seed ^ 0x51ab3f);
+  const cz = 0.95 + r() * 0.5;
+  let R = 2.95 + r() * 0.4;
+  const plateauW = 0.95 + r() * 0.4;
+  // 保证凸出的背脊不越界
+  const maxReach = TERRAIN_HALF - 0.25;
+  const reach = cz + R + plateauW + 0.4;
+  if (reach > maxReach) { const k = (maxReach - cz - 0.4) / (R + plateauW); R *= k; }
+  return {
+    seed,
+    nz,
+    rnd: r,
+    cz, R,
+    plateauW,
+    bayW: 1.85 + r() * 0.5,
+    phiT: 1.98 + r() * 0.17,          // 尖端角（自背脊起算）：两臂包住海湾，湾口朝向镜头
+    plateauH: 2.45 + r() * 0.3,
+    warp: 0.5 + r() * 0.35,
+    stack: r() < 0.72,
+    stackSide: r() < 0.5 ? -1 : 1,
+    stackPhi: 0,
+    vegOff: r() * 40,
+    tips: [],
+    stackPos: null,
+  };
+}
+
+function islandHeight(x, z, S) {
+  const nz = S.nz;
+  const px = x, pz = z + S.cz;
+  const r = Math.hypot(px, pz);
+  const phi = Math.atan2(px, -pz);
+  const aPhi = Math.abs(phi);
+  const t = aPhi / S.phiT;
+  const rr = r + (nz.fbm(x * 0.5 + 9.7, z * 0.5, 3) - 0.5) * S.warp * 2.0;
+  // 厚臂向尖端变细
+  const env = 1 - Math.pow(sstep(0.35, 1.0, t), 1.35);
+  const wOut = S.plateauW * (0.22 + 0.78 * env);
+  const wIn = S.bayW * (0.18 + 0.82 * env);
+  const dBay = (S.R - wIn) - rr;         // >0 为湾内水面
+  const dOut = rr - (S.R + wOut);        // >0 为外海
+  const dTip = (S.phiT - aPhi) * S.R;    // 到尖端的弧长
+  const seabed = 0.52 + nz.fbm(x * 0.7, z * 0.7, 3) * 0.16 - 0.08;
+  const shoreY = S.plateauH - 0.36;
+
+  let h = seabed;
+  if (dBay >= 0) {
+    // 湾内沙滩：缓坡趋向绿松石浅水
+    const s = sstep(0.0, 2.5, dBay);
+    h = lerp(shoreY, seabed, s);
+    h += (nz.fbm(x * 2.1, z * 2.1, 2) - 0.5) * 0.045;
+  } else if (dOut >= 0) {
+    // 外侧峭壁直接陡降深水，无浅滩
+    h = seabed;
+  } else {
+    // 岛脊
+    const riseOut = sstep(0.0, 0.30, -dOut);          // 外缘近乎垂直
+    const fallIn = sstep(0.0, 1.2, -dBay);            // 内侧缓
+    const crest = S.plateauH * (0.92 + 0.16 * nz.fbm(x * 1.1 + 3.3, z * 1.1, 4))
+                + (nz.fbm(x * 2.4, z * 2.4, 3) - 0.5) * 0.42;
+    let k = Math.min(riseOut, fallIn);
+    k *= sstep(0.0, 0.55, dTip);
+    h = lerp(seabed, crest, k);
+    h += (nz.fbm(x * 3.1, z * 3.1, 2) - 0.5) * 0.06;
+  }
+
+  // 海蚀柱
+  if (S.stackPos) {
+    const dx = x - S.stackPos[0], dz = z - S.stackPos[1];
+    const ang = Math.atan2(dz, dx);
+    const wob = (nz.fbm(Math.cos(ang) * 1.3 + 4.2, Math.sin(ang) * 1.3, 2) - 0.5) * 0.16;
+    const d = Math.hypot(dx, dz) + wob;
+    const st = 1 - sstep(0.17, 0.36, d);
+    const pillar = 2.34 * st + seabed * (1 - st);
+    h = Math.max(h, pillar);
+  }
+  return h;
+}
+
+function gridIndex(xi, zi) { return zi * GRID_N + xi; }
+
+function sampleGrid(arr, x, z) {
+  const fx = clamp((x + GRID_SIZE / 2) / CELL, 0, GRID - 1e-4);
+  const fz = clamp((z + GRID_SIZE / 2) / CELL, 0, GRID - 1e-4);
+  const xi = fx | 0, zi = fz | 0;
+  const tx = fx - xi, tz = fz - zi;
+  const h00 = arr[gridIndex(xi, zi)], h10 = arr[gridIndex(xi + 1, zi)];
+  const h01 = arr[gridIndex(xi, zi + 1)], h11 = arr[gridIndex(xi + 1, zi + 1)];
+  return lerp(lerp(h00, h10, tx), lerp(h01, h11, tx), tz);
+}
+
+function vegMask(x, z, S) {
+  return S.nz.fbm(x * 0.85 + S.vegOff, z * 0.85 - S.vegOff * 0.7, 3);
+}
+
+/* 地平线 AO：半分辨率烘焙，之后双线性放大 */
+function bakeAO(S) {
+  const ao = new Float32Array(AO_RES * AO_RES);
+  const stepW = 0.115;
+  const steps = 14;
+  const DIRS = 12;
+  const dirAng = [];
+  const dr = mulberry32(S.seed ^ 0x77aa);
+  for (let i = 0; i < DIRS; i++) dirAng.push((i / DIRS) * Math.PI * 2 + dr() * 0.4);
+  const cellA = (GRID_SIZE / (AO_RES - 1));
+  for (let zi = 0; zi < AO_RES; zi++) {
+    const z = -GRID_SIZE / 2 + zi * cellA;
+    for (let xi = 0; xi < AO_RES; xi++) {
+      const x = -GRID_SIZE / 2 + xi * cellA;
+      const h0 = sampleGrid(heightGrid, x, z);
+      let occ = 0;
+      for (let d = 0; d < DIRS; d++) {
+        const ca = Math.cos(dirAng[d]), sa = Math.sin(dirAng[d]);
+        let maxSlope = 0;
+        for (let s = 1; s <= steps; s++) {
+          const dist = s * stepW;
+          const hj = sampleGrid(heightGrid, x + ca * dist, z + sa * dist);
+          const slope = (hj - h0) / dist;
+          if (slope > maxSlope) maxSlope = slope;
+        }
+        const w = 1.0;
+        occ += clamp(Math.atan(maxSlope) / (Math.PI / 2), 0, 1) * w;
+      }
+      occ /= DIRS;
+      const v = clamp(1 - occ * 1.25, 0.06, 1);
+      ao[zi * AO_RES + xi] = Math.pow(v, 1.25);
+    }
+  }
+  return ao;
+}
+function sampleAO(arr, x, z) {
+  const fx = clamp((x + GRID_SIZE / 2) / cellA, 0, AO_RES - 1 - 1e-4);
+  const fz = clamp((z + GRID_SIZE / 2) / cellA, 0, AO_RES - 1 - 1e-4);
+  const xi = fx | 0, zi = fz | 0;
+  const tx = fx - xi, tz = fz - zi;
+  const i00 = zi * AO_RES + xi;
+  const a = arr[i00], b = arr[i00 + 1], c = arr[i00 + AO_RES], d = arr[i00 + AO_RES + 1];
+  return lerp(lerp(a, b, tx), lerp(c, d, tx), tz);
+}
+let cellA = GRID_SIZE / (AO_RES - 1);
+
+/* 高度纹理：R 高度 / G 坡度 / B AO（HalfFloat，供模拟掩膜、泡沫与布景采样） */
+function buildHeightTexture(ao) {
+  const n = 256;
+  const data = new Uint16Array(n * n * 4);
+  const toHalf = THREE.DataUtils.toHalfFloat;
+  for (let zi = 0; zi < n; zi++) {
+    const z = -5 + (zi / (n - 1)) * 10;
+    for (let xi = 0; xi < n; xi++) {
+      const x = -5 + (xi / (n - 1)) * 10;
+      const h = sampleGrid(heightGrid, x, z);
+      const e = 0.05;
+      const gx = sampleGrid(heightGrid, x + e, z) - sampleGrid(heightGrid, x - e, z);
+      const gz = sampleGrid(heightGrid, x, z + e) - sampleGrid(heightGrid, x, z - e);
+      const slope = clamp(Math.hypot(gx, gz) / (2 * e) / 2.5, 0, 1);
+      const a = sampleAO(ao, x, z);
+      const i = (zi * n + xi) * 4;
+      data[i] = toHalf(h); data[i + 1] = toHalf(slope);
+      data[i + 2] = toHalf(a); data[i + 3] = toHalf(1);
+    }
+  }
+  if (heightTex) heightTex.dispose();
+  heightTex = new THREE.DataTexture(data, n, n, THREE.RGBAFormat, THREE.HalfFloatType);
+  heightTex.minFilter = THREE.LinearFilter;
+  heightTex.magFilter = THREE.LinearFilter;
+  heightTex.wrapS = heightTex.wrapT = THREE.ClampToEdgeWrapping;
+  heightTex.needsUpdate = true;
+}
+
+const yieldFrame = () => new Promise(r => setTimeout(r, 0));
+
+async function generateIsland(seed) {
+  const S = islandParams(seed);
+  S.stackPhi = S.phiT - 0.32;
+  // 海蚀柱放在其中一侧外缘
+  if (S.stack) {
+    const phi = S.stackSide * S.stackPhi;
+    S.stackPos = [Math.sin(phi) * (S.R + S.plateauW * 0.55), -Math.cos(phi) * (S.R + S.plateauW * 0.55) - S.cz];
+  }
+  S.tips = [Math.sin(S.phiT) * S.R, -Math.cos(S.phiT) * S.R - S.cz,
+            -Math.sin(S.phiT) * S.R, -Math.cos(S.phiT) * S.R - S.cz];
+
+  const veilSub = document.getElementById('veilSub');
+  if (veilSub) veilSub.textContent = '正在雕琢海岸线 …';
+  await yieldFrame();
+
+  heightGrid = new Float32Array(GRID_N * GRID_N);
+  for (let zi = 0; zi < GRID_N; zi++) {
+    const z = -GRID_SIZE / 2 + zi * CELL;
+    for (let xi = 0; xi < GRID_N; xi++) {
+      const x = -GRID_SIZE / 2 + xi * CELL;
+      heightGrid[gridIndex(xi, zi)] = islandHeight(x, z, S);
+    }
+  }
+
+  if (veilSub) veilSub.textContent = '正在烘焙地平线遮蔽 …';
+  await yieldFrame();
+  const ao = bakeAO(S);
+
+  if (veilSub) veilSub.textContent = '正在种下植被与礁石 …';
+  await yieldFrame();
+  buildHeightTexture(ao);
+  simMat.uniforms.tHeight.value = heightTex;
+  waterMat.uniforms.tHeight.value = heightTex;
+  rebuildTerrainMeshes(S, ao);
+  rebuildInstances(S, ao);
+
+  island = S;
+  return S;
+}
+
+/* 地形网格 + 边界裙边 */
+function rebuildTerrainMeshes(S, ao) {
+  if (terrainMesh) { scene.remove(terrainMesh); terrainMesh.geometry.dispose(); }
+  if (skirtMesh) { scene.remove(skirtMesh); skirtMesh.geometry.dispose(); }
+
+  const geo = new THREE.PlaneGeometry(GRID_SIZE, GRID_SIZE, GRID, GRID);
+  geo.rotateX(-Math.PI / 2);
+  const pos = geo.attributes.position;
+  const aoAttr = new Float32Array(pos.count);
+  const vegAttr = new Float32Array(pos.count);
+  for (let i = 0; i < pos.count; i++) {
+    let x = pos.getX(i), z = pos.getZ(i);
+    const h = islandHeight(x, z, S);
+    const [cx, cz] = clampToRounded(x, z, TERRAIN_HALF, 0.55);
+    pos.setXYZ(i, cx, h, cz);
+    aoAttr[i] = sampleAO(ao, x, z);
+    vegAttr[i] = sstep(0.60, 0.78, vegMask(x, z, S));
+  }
+  geo.setAttribute('aAO', new THREE.BufferAttribute(aoAttr, 1));
+  geo.setAttribute('aVeg', new THREE.BufferAttribute(vegAttr, 1));
+  geo.computeVertexNormals();
+  terrainMesh = new THREE.Mesh(geo, terrainMat);
+  terrainMesh.castShadow = true;
+  terrainMesh.frustumCulled = false;
+  scene.add(terrainMesh);
+
+  // 裙边墙：沿圆角边界把剖面延伸到水块底部
+  const path = roundedRectPath(TERRAIN_HALF, 0.55, 44, 26);
+  const N = path.length;
+  const sp = [], sn = [], sa = [], sv = [], si = [];
+  for (let i = 0; i < N; i++) {
+    const p = path[i];
+    const h = sampleGrid(heightGrid, p.x, p.z);
+    sp.push(p.x, h, p.z, p.x, -0.08, p.z);
+    sn.push(p.nx, 0, p.nz, p.nx, 0, p.nz);
+    const a = sampleAO(ao, p.x, p.z);
+    sa.push(a, a, a, a);
+    const v = sstep(0.60, 0.78, vegMask(p.x, p.z, S));
+    sv.push(v, v, v, v);
+  }
+  for (let i = 0; i < N; i++) {
+    const a0 = i * 2, a1 = i * 2 + 1;
+    const j = (i + 1) % N;
+    const b0 = j * 2, b1 = j * 2 + 1;
+    si.push(a0, b0, a1, a1, b0, b1);
+  }
+  const sg = new THREE.BufferGeometry();
+  sg.setAttribute('position', new THREE.Float32BufferAttribute(sp, 3));
+  sg.setAttribute('normal', new THREE.Float32BufferAttribute(sn, 3));
+  sg.setAttribute('aAO', new THREE.Float32BufferAttribute(sa, 1));
+  sg.setAttribute('aVeg', new THREE.Float32BufferAttribute(sv, 1));
+  sg.setIndex(si);
+  skirtMesh = new THREE.Mesh(sg, terrainMat);
+  skirtMesh.castShadow = true;
+  skirtMesh.frustumCulled = false;
+  scene.add(skirtMesh);
+}
+
+/* ── 06 岩石与植被实例 ─────────────────────────────────────── */
+
+let rockMesh = null, pebbleMesh = null, treeMesh = null;
+const _m4 = new THREE.Matrix4();
+const _q = new THREE.Quaternion();
+const _e = new THREE.Euler();
+const _v3 = new THREE.Vector3();
+const _s3 = new THREE.Vector3();
+
+function displacedRockGeometry() {
+  const g = new THREE.IcosahedronGeometry(1, 3);
+  const pos = g.attributes.position;
+  const nz = makeNoise(777);
+  for (let i = 0; i < pos.count; i++) {
+    _v3.fromBufferAttribute(pos, i);
+    const n = nz.fbm(_v3.x * 1.7 + 3.1, _v3.y * 1.7 + _v3.z * 1.3, 3) - 0.5;
+    const k = 1 + n * 0.55;
+    _v3.multiplyScalar(k);
+    _v3.y *= 0.78;
+    pos.setXYZ(i, _v3.x, _v3.y, _v3.z);
+  }
+  g.computeVertexNormals();
+  return g;
+}
+
+function displacedBlobGeometry() {
+  const g = new THREE.IcosahedronGeometry(1, 2);
+  const pos = g.attributes.position;
+  const nz = makeNoise(20481);
+  for (let i = 0; i < pos.count; i++) {
+    _v3.fromBufferAttribute(pos, i);
+    const n = nz.fbm(_v3.x * 2.4 + 8, _v3.y * 2.4 + _v3.z * 2.0, 3) - 0.5;
+    const k = 1 + n * 0.62;
+    _v3.multiplyScalar(k);
+    _v3.y = _v3.y * 0.92 - Math.min(0, _v3.y) * 0.3; // 底部略收
+    pos.setXYZ(i, _v3.x, _v3.y, _v3.z);
+  }
+  g.computeVertexNormals();
+  return g;
+}
+
+function rebuildInstances(S, ao) {
+  for (const m of [rockMesh, pebbleMesh, treeMesh]) {
+    if (m) { scene.remove(m); m.geometry.dispose(); m.dispose(); }
+  }
+
+  const rockGeo = displacedRockGeometry();
+  const blobGeo = displacedBlobGeometry();
+  const r = S.rnd;
+
+  /* 巨石：两侧尖端 + 湾内沙滩沿线 */
+  const boulders = [];
+  const placeBoulder = (x, z, s) => {
+    const h = sampleGrid(heightGrid, x, z);
+    boulders.push({ x, y: h - s * 0.32, z, s, ry: r() * Math.PI * 2, tilt: (r() - 0.5) * 0.5, ao: clamp(sampleAO(ao, x, z) * (0.55 + r() * 0.45), 0.3, 1) });
+  };
+  for (let i = 0; i < 14; i++) {
+    const side = i % 2 === 0 ? 1 : -1;
+    const phi = S.phiT * (0.8 + r() * 0.22);
+    const rad = S.R * (1 + (r() - 0.4) * 0.18);
+    const x = side * Math.sin(phi) * rad;
+    const z = -Math.cos(phi) * rad - S.cz;
+    placeBoulder(x, z, 0.14 + r() * 0.2);
+  }
+  for (let i = 0; i < 46; i++) {
+    const phi = (r() - 0.5) * S.phiT * 1.5;
+    const w = S.bayW * (0.18 + 0.82 * (1 - Math.pow(sstep(0.35, 1.0, Math.abs(phi) / S.phiT), 1.35)));
+    const rad = S.R - w * (0.7 + r() * 0.5);
+    const x = Math.sin(phi) * rad;
+    const z = -Math.cos(phi) * rad - S.cz;
+    const h = sampleGrid(heightGrid, x, z);
+    if (h > state.waterYTarget + 0.12) continue;
+    placeBoulder(x, z, 0.06 + r() * 0.15);
+  }
+  if (S.stackPos) for (let i = 0; i < 5; i++) {
+    const a = r() * Math.PI * 2;
+    placeBoulder(S.stackPos[0] + Math.cos(a) * 0.5, S.stackPos[1] + Math.sin(a) * 0.5, 0.1 + r() * 0.14);
+  }
+  rockMesh = new THREE.InstancedMesh(rockGeo, rockMat, boulders.length);
+  {
+    const col = new THREE.Color();
+    boulders.forEach((b, i) => {
+      _e.set(b.tilt, b.ry, b.tilt * 0.7);
+      _q.setFromEuler(_e);
+      _m4.compose(_v3.set(b.x, b.y, b.z), _q, _s3.set(b.s * (1 + (r() - 0.5) * 0.3), b.s, b.s * (1 + (r() - 0.5) * 0.3)));
+      rockMesh.setMatrixAt(i, _m4);
+      col.setScalar(0.35 + b.ao * 0.65);
+      rockMesh.setColorAt(i, col);
+    });
+  }
+  rockMesh.castShadow = true;
+  rockMesh.frustumCulled = false;
+  scene.add(rockMesh);
+
+  /* 海床深色小石块 */
+  const pebbles = [];
+  for (let i = 0; i < 150; i++) {
+    const x = (r() - 0.5) * 9.4, z = (r() - 0.5) * 9.4;
+    const h = sampleGrid(heightGrid, x, z);
+    if (h > state.waterYTarget - 0.25) continue;
+    pebbles.push({ x, y: h - 0.02, z, s: 0.02 + r() * 0.045, ry: r() * Math.PI * 2, tilt: (r() - 0.5) * 0.6, ao: 0.3 + r() * 0.3 });
+  }
+  pebbleMesh = new THREE.InstancedMesh(rockGeo, rockMat, Math.max(pebbles.length, 1));
+  {
+    const col = new THREE.Color();
+    pebbles.forEach((p, i) => {
+      _e.set(p.tilt, p.ry, p.tilt);
+      _q.setFromEuler(_e);
+      _m4.compose(_v3.set(p.x, p.y, p.z), _q, _s3.set(p.s * 1.4, p.s * 0.7, p.s));
+      pebbleMesh.setMatrixAt(i, _m4);
+      col.setScalar(p.ao);
+      pebbleMesh.setColorAt(i, col);
+    });
+  }
+  pebbleMesh.count = pebbles.length;
+  pebbleMesh.frustumCulled = false;
+  scene.add(pebbleMesh);
+
+  /* 菜花状树冠：每棵树 2–5 团，共约 5k 实例 */
+  const blobs = [];
+  const tmpC = new THREE.Color();
+  let attempts = 0;
+  while (blobs.length < TREE_BUDGET && attempts < 52000) {
+    attempts++;
+    const x = (r() - 0.5) * 9.4, z = (r() - 0.5) * 9.4;
+    const h = sampleGrid(heightGrid, x, z);
+    const e = 0.09;
+    const gx = sampleGrid(heightGrid, x + e, z) - sampleGrid(heightGrid, x - e, z);
+    const gz = sampleGrid(heightGrid, x, z + e) - sampleGrid(heightGrid, x, z - e);
+    const slope = Math.hypot(gx, gz) / (2 * e);
+    if (h < state.waterYTarget + 0.18 || slope > 0.5) continue;
+    const veg = vegMask(x, z, S);
+    if (veg > 0.52) continue;
+    if (Math.hypot(x, z) > TERRAIN_HALF - 0.35) continue;
+    const treeScale = 0.45 + r() * 0.65;
+    const nBlob = 2 + ((r() * 4) | 0);
+    const hue = 0.215 + r() * 0.06;
+    const sat = 0.30 + r() * 0.16;
+    const lig = 0.22 + r() * 0.12;
+    const tAO = clamp(sampleAO(ao, x, z), 0.12, 1);
+    for (let b = 0; b < nBlob; b++) {
+      const ox = (r() - 0.5) * 0.30 * treeScale;
+      const oz = (r() - 0.5) * 0.30 * treeScale;
+      const oy = 0.09 + r() * 0.18 * treeScale;
+      const sc = (0.095 + r() * 0.10) * treeScale;
+      const aoB = clamp(tAO * (0.62 + 0.38 * (oy / (0.32 * treeScale))) * (0.8 + r() * 0.2), 0.1, 1);
+      tmpC.setHSL(hue, sat, lig);
+      tmpC.multiplyScalar(0.45 + aoB * 0.55);
+      blobs.push({ x: x + ox, y: h + oy, z: z + oz, s: sc, rot: r() * Math.PI * 2, tilt: (r() - 0.5) * 0.6, c: tmpC.clone() });
+    }
+  }
+  // 峭壁表面的少量植被簇
+  let cliffTries = 0, cliffPlaced = 0;
+  while (cliffPlaced < 150 && cliffTries < 9000) {
+    cliffTries++;
+    const x = (r() - 0.5) * 9, z = (r() - 0.5) * 9;
+    const h = sampleGrid(heightGrid, x, z);
+    const e = 0.09;
+    const gx = sampleGrid(heightGrid, x + e, z) - sampleGrid(heightGrid, x - e, z);
+    const gz = sampleGrid(heightGrid, x, z + e) - sampleGrid(heightGrid, x, z - e);
+    const slope = Math.hypot(gx, gz) / (2 * e);
+    if (slope < 0.55 || slope > 2.6 || h < state.waterYTarget + 0.04 || h > S.plateauH - 0.2) continue;
+    const veg = vegMask(x, z, S);
+    if (veg > 0.7) continue;
+    const sc = 0.05 + r() * 0.08;
+    tmpC.setHSL(0.22 + r() * 0.06, 0.4, 0.24 + r() * 0.1);
+    tmpC.multiplyScalar(0.5 + clamp(sampleAO(ao, x, z), 0, 1) * 0.5);
+    blobs.push({ x, y: h - sc * 0.25, z, s: sc, rot: r() * Math.PI * 2, tilt: (r() - 0.5) * 1.2, c: tmpC.clone() });
+    cliffPlaced++;
+  }
+
+  treeMesh = new THREE.InstancedMesh(blobGeo, treeMat, blobs.length);
+  blobs.forEach((b, i) => {
+    _e.set(b.tilt, b.rot, b.tilt * 0.8);
+    _q.setFromEuler(_e);
+    _m4.compose(_v3.set(b.x, b.y, b.z), _q, _s3.set(b.s, b.s * 0.85, b.s));
+    treeMesh.setMatrixAt(i, _m4);
+    treeMesh.setColorAt(i, b.c);
+  });
+  treeMesh.castShadow = true;
+  treeMesh.frustumCulled = false;
+  scene.add(treeMesh);
+}
+
+/* ── 07 材质 ───────────────────────────────────────────────── */
+
+const SCENE_VS = /* glsl */`
+attribute float aAO;
+attribute float aVeg;
+varying vec3 vW;
+varying vec3 vN;
+varying float vAO;
+varying float vVeg;
+void main(){
+  vW = (modelMatrix * vec4(position, 1.0)).xyz;
+  vN = normalize(mat3(modelMatrix) * normal);
+  vAO = aAO;
+  vVeg = aVeg;
+  gl_Position = projectionMatrix * viewMatrix * modelMatrix * vec4(position, 1.0);
+}`;
+
+const terrainMat = new THREE.ShaderMaterial({
+  vertexShader: SCENE_VS,
+  fragmentShader: /* glsl */`
+${GLSL_NOISE}
+${GLSL_SKY}
+${GLSL_BUMP}
+${GLSL_ROCK}
+${GLSL_CAUSTIC}
+varying vec3 vW; varying vec3 vN; varying float vAO; varying float vVeg;
+uniform vec3 uGndCol;
+uniform vec3 uSkyCol;
+uniform float uTime;
+void main(){
+  vec2 dhd = dHdxy(vW, 0.85);
+  vec3 n = perturbN(normalize(vN), vW, dhd);
+  vec3 col = layeredRock(vW, n, vVeg);
+  // 湾内沙滩
+  float sandM = smoothstep(0.62, 0.82, n.y) * smoothstep(uWaterY + 0.14, uWaterY - 0.28, vW.y);
+  vec3 sandC = vec3(0.70, 0.61, 0.46) * (0.9 + 0.1 * sin(dot(vW.xz, vec2(0.8, 0.6)) * 34.0 + fbm2(vW.xz * 2.2) * 7.0));
+  col = mix(col, sandC, sandM);
+  vec3 hemi = mix(uGndCol, uSkyCol, n.y * 0.5 + 0.5);
+  float ndl = max(dot(n, uSunDir), 0.0);
+  vec3 lit = col * (uSunCol * ndl * (0.45 + 0.55 * vAO) + hemi * (0.26 + 0.74 * vAO));
+  lit = addCaustics(lit, vW, n, uTime);
+  gl_FragColor = vec4(lit, 1.0);
+}`,
+  uniforms: {
+    uTime: shared.uTime, uWaterY: shared.uWaterY, uSunDir: shared.uSunDir, uSunCol: shared.uSunCol,
+    uSkyCol: shared.uSkyCol, uGndCol: shared.uGndCol, uSkyHi: shared.uSkyHi, uSkyLo: shared.uSkyLo,
+    uCaustics: shared.uCaustics,
+  },
+});
+
+const rockMat = new THREE.ShaderMaterial({
+  vertexShader: /* glsl */`
+varying vec3 vW; varying vec3 vN; varying float vTint; varying float vBare;
+void main(){
+  vec4 mp = vec4(position, 1.0);
+  vec3 mn = normal;
+  float tint = 1.0;
+  #ifdef USE_INSTANCING
+    mp = instanceMatrix * mp;
+    mn = mat3(instanceMatrix) * mn;
+    #ifdef USE_INSTANCING_COLOR
+      tint = instanceColor.r;
+    #endif
+  #endif
+  vec4 wp = modelMatrix * mp;
+  vW = wp.xyz;
+  vN = normalize(mat3(modelMatrix) * mn);
+  vTint = tint;
+  vBare = 0.0;
+  gl_Position = projectionMatrix * viewMatrix * wp;
+}`,
+  fragmentShader: /* glsl */`
+${GLSL_NOISE}
+${GLSL_SKY}
+${GLSL_BUMP}
+${GLSL_ROCK}
+${GLSL_CAUSTIC}
+varying vec3 vW; varying vec3 vN; varying float vTint; varying float vBare;
+uniform vec3 uGndCol;
+uniform vec3 uSkyCol;
+uniform float uTime;
+void main(){
+  vec2 dhd = dHdxy(vW * 1.9, 0.9);
+  vec3 n = perturbN(normalize(vN), vW * 1.9, dhd);
+  vec3 col = layeredRock(vW, n, vBare) * vTint;
+  vec3 hemi = mix(uGndCol, uSkyCol, n.y * 0.5 + 0.5);
+  float ndl = max(dot(n, uSunDir), 0.0);
+  vec3 lit = col * (uSunCol * ndl + hemi * 0.85);
+  lit = addCaustics(lit, vW, n, uTime);
+  gl_FragColor = vec4(lit, 1.0);
+}`,
+  uniforms: {
+    uTime: shared.uTime, uWaterY: shared.uWaterY, uSunDir: shared.uSunDir, uSunCol: shared.uSunCol,
+    uSkyCol: shared.uSkyCol, uGndCol: shared.uGndCol, uSkyHi: shared.uSkyHi, uSkyLo: shared.uSkyLo,
+    uCaustics: shared.uCaustics,
+  },
+});
+
+const treeMat = new THREE.ShaderMaterial({
+  vertexShader: /* glsl */`
+varying vec3 vW; varying vec3 vN; varying vec3 vTint;
+void main(){
+  vec4 mp = vec4(position, 1.0);
+  vec3 mn = normal;
+  vec3 tint = vec3(1.0);
+  #ifdef USE_INSTANCING
+    mp = instanceMatrix * mp;
+    mn = mat3(instanceMatrix) * mn;
+    #ifdef USE_INSTANCING_COLOR
+      tint = instanceColor;
+    #endif
+  #endif
+  vec4 wp = modelMatrix * mp;
+  vW = wp.xyz;
+  vN = normalize(mat3(modelMatrix) * mn);
+  vTint = tint;
+  gl_Position = projectionMatrix * viewMatrix * wp;
+}`,
+  fragmentShader: /* glsl */`
+${GLSL_NOISE}
+${GLSL_SKY}
+${GLSL_BUMP}
+varying vec3 vW; varying vec3 vN; varying vec3 vTint;
+uniform vec3 uGndCol;
+uniform vec3 uSkyCol;
+void main(){
+  vec2 dhd = dHdxy(vW * 3.1, 0.9);
+  vec3 n = perturbN(normalize(vN), vW * 3.1, dhd);
+  float topLift = 0.70 + 0.42 * clamp(n.y, 0.0, 1.0);
+  vec3 albedo = vTint * topLift;
+  float ndl = max(dot(n, uSunDir), 0.0);
+  vec3 hemi = mix(uGndCol, uSkyCol, n.y * 0.5 + 0.5);
+  vec3 lit = albedo * (uSunCol * ndl * 0.85 + hemi * 0.8);
+  gl_FragColor = vec4(lit, 1.0);
+}`,
+  uniforms: {
+    uTime: shared.uTime, uSunDir: shared.uSunDir, uSunCol: shared.uSunCol,
+    uSkyCol: shared.uSkyCol, uGndCol: shared.uGndCol, uSkyHi: shared.uSkyHi, uSkyLo: shared.uSkyLo,
+  },
+});
+
+const waterMat = new THREE.ShaderMaterial({
+  vertexShader: /* glsl */`
+attribute float aKind;
+attribute float aAux;
+uniform float uWaterY;
+uniform float uRimR;
+uniform float uFloorY;
+uniform float uTime;
+uniform float uWaveAmp;
+uniform sampler2D tSim;
+varying vec3 vW;
+varying vec3 vN;
+varying float vKind;
+varying float vViewZ;
+void main(){
+  vKind = aKind;
+  vec3 pos = position;
+  vec3 n = normal;
+  if (aKind > 1.5) {
+    float th = aAux * 1.5707963;
+    pos.y = uWaterY - uRimR * (1.0 - cos(th));
+  } else if (aKind > 0.5) {
+    pos.y = mix(uWaterY - uRimR, uFloorY, aAux);
+  } else {
+    pos.y = uWaterY;
+    vec2 suv = pos.xz / 10.0 + 0.5;
+    float h = texture2D(tSim, suv).r;
+    float swell = sin(pos.x * 1.35 + uTime * 0.85) * 0.5
+                + sin(pos.z * 1.05 - uTime * 0.62) * 0.5
+                + sin((pos.x - pos.z) * 0.8 + uTime * 0.45) * 0.35;
+    pos.y += h * (0.35 + 1.15 * uWaveAmp) + swell * (0.005 + 0.011 * uWaveAmp);
+    n = vec3(0.0, 1.0, 0.0);
+  }
+  vec4 wp = modelMatrix * vec4(pos, 1.0);
+  vW = wp.xyz;
+  vN = n;
+  vec4 vp = viewMatrix * wp;
+  vViewZ = vp.z;
+  gl_Position = projectionMatrix * vp;
+}`,
+  fragmentShader: /* glsl */`
+${GLSL_NOISE}
+${GLSL_SKY}
+varying vec3 vW;
+varying vec3 vN;
+varying float vKind;
+varying float vViewZ;
+uniform sampler2D tScene;
+uniform sampler2D tDepth;
+uniform sampler2D tSim;
+uniform sampler2D tHeight;
+uniform mat4 uProjInv;
+uniform mat4 uCamWorld;
+uniform vec3 uCamPos;
+uniform vec2 uRes;
+uniform float uNear;
+uniform float uFar;
+uniform float uWaterY;
+uniform float uTime;
+uniform vec3 uAbsorb;
+uniform vec3 uScatterC;
+uniform float uClarity;
+uniform float uWaveAmp;
+uniform float uRippleN;
+uniform float uRefrK;
+uniform float uGlint;
+uniform float uFoamK;
+uniform float uTouchMode;
+
+vec3 worldFromUv(vec2 uv, float d){
+  vec4 v = uProjInv * vec4(uv * 2.0 - 1.0, d * 2.0 - 1.0, 1.0);
+  v.xyz /= v.w;
+  return (uCamWorld * vec4(v.xyz, 1.0)).xyz;
+}
+float waveH(vec2 p, float t){
+  return vnoise(p * 2.6 + vec2(t * 0.55, t * 0.32)) * 0.65
+       + vnoise(p * 6.4 - vec2(t * 0.44, -t * 0.21)) * 0.35;
+}
+vec2 detailGrad(vec2 p, float t){
+  float e = 0.05;
+  float h0 = waveH(p, t);
+  float hx = waveH(p + vec2(e, 0.0), t);
+  float hy = waveH(p + vec2(0.0, e), t);
+  return vec2(hx - h0, hy - h0) / e;
+}
+void main(){
+  vec2 uv = gl_FragCoord.xy / uRes;
+  vec3 vdir = normalize(vW - uCamPos);
+  vec3 nGeo = normalize(vN);
+  float topFace = step(vKind, 0.5);
+
+  /* 表面法线：宏观法线（菲涅耳/折射）与细节梯度（闪光）分离 */
+  vec2 suv = vW.xz / 10.0 + 0.5;
+  vec2 e = vec2(1.0 / 256.0, 0.0);
+  float hL = texture2D(tSim, suv - e.xy).r;
+  float hR = texture2D(tSim, suv + e.xy).r;
+  float hD = texture2D(tSim, suv - e.yx).r;
+  float hU = texture2D(tSim, suv + e.yx).r;
+  vec2 simGrad = vec2(hR - hL, hU - hD) * uRippleN;
+  vec2 detGrad = detailGrad(vW.xz, uTime) * (0.008 + 0.021 * uWaveAmp) * topFace;
+  vec3 n = (topFace > 0.5)
+    ? normalize(vec3(-(simGrad.x * 0.7 + detGrad.x * 0.3), 1.0, -(simGrad.y * 0.7 + detGrad.y * 0.3)))
+    : nGeo;
+
+  /* 重建场景深度，计算真实水体路径长度 */
+  float sceneD = texture2D(tDepth, uv).x;
+  vec3 sceneW = worldFromUv(uv, sceneD);
+  float L = distance(vW, sceneW);
+  if (sceneD > 0.99999) L = 2.4;
+  L = clamp(L, 0.02, 7.0);
+  float sceneVZ = (uNear * uFar) / ((uFar - uNear) * sceneD - uFar);
+  if (vViewZ < sceneVZ - 0.02) discard;
+
+  /* Beer–Lambert 吸收 + 深散射 */
+  vec3 T = exp(-uAbsorb * (L * uClarity));
+  float scatT = 1.0 - exp(-L * 0.65);
+  vec3 body = uScatterC * scatT * (0.8 + 0.28 * max(uSunDir.y, 0.0));
+
+  /* 屏幕空间折射（拒绝落在表面前方的采样） */
+  vec2 roff = n.xz * uRefrK * clamp(0.25 + L * 0.55, 0.2, 1.5);
+  if (length(roff) > 0.022) roff *= 0.022 / length(roff);
+  vec2 ruv = uv + roff;
+  float rd = texture2D(tDepth, ruv).x;
+  if (rd < 0.99999) {
+    vec3 rw = worldFromUv(ruv, rd);
+    if (distance(rw, uCamPos) < distance(vW, uCamPos) - 0.22) ruv = uv;
+  } else {
+    ruv = uv;
+  }
+  vec4 sc = texture2D(tScene, ruv);
+  vec3 waterCol = sc.rgb * sc.a * T + body;
+
+  /* 菲涅耳天空反射（用宏观法线，避免细节波打白全屏） */
+  float ndv = clamp(dot(n, -vdir), 0.0, 1.0);
+  float fres = 0.025 + 0.975 * pow(1.0 - ndv, 5.0);
+  vec3 rdir = reflect(vdir, n);
+  vec3 sky = skyColor(normalize(rdir));
+  waterCol += fres * sky * (0.9 - 0.3 * (1.0 - topFace));
+
+  /* 锐利阳光闪光（细节梯度 + 涟漪调制） */
+  float slopeM = length(simGrad) + length(detGrad);
+  float gpow = mix(420.0, 150.0, uTouchMode);
+  float glint = pow(max(dot(rdir, uSunDir), 0.0), gpow) * uGlint * (0.4 + 1.6 * slopeM);
+  waterCol += uSunCol * glint;
+
+  /* 泡沫：仅涟漪斜率触发轨迹；海岸泡沫只贴水线且限缓坡（呼吸感） */
+  float foamSim = smoothstep(0.10, 0.26, length(simGrad));
+  vec4 ht = texture2D(tHeight, suv);
+  float shoreBand = smoothstep(0.075, 0.012, abs(ht.r - uWaterY))
+                  * smoothstep(0.10, 0.015, ht.r - uWaterY)
+                  * smoothstep(0.9, 0.45, ht.g);
+  float breath = 0.7 + 0.3 * sin(uTime * 0.5 + vnoise(suv * 30.0) * 6.2831);
+  float foamPatch = pow(0.4 + 0.6 * vnoise(suv * 48.0 + vec2(uTime * 0.12, 0.0)), 1.4);
+  float foam = clamp(foamSim * 1.15 + shoreBand * uFoamK * breath * foamPatch, 0.0, 1.0) * topFace;
+  vec3 foamCol = mix(vec3(0.88, 0.94, 0.95), sky, 0.35);
+  waterCol = mix(waterCol, foamCol, foam * 0.85);
+
+  /* 预乘 alpha 合成 */
+  float aW = clamp(1.0 - (T.r + T.g + T.b) / 3.0, 0.0, 1.0);
+  aW = max(aW, fres * 0.85);
+  aW = max(aW, foam);
+  vec3 sp = sc.rgb * sc.a;
+  vec3 outC = sp * (1.0 - aW) + waterCol;
+  float outA = sc.a * (1.0 - aW) + aW;
+  gl_FragColor = vec4(outC, outA);
+}`,
+  uniforms: {
+    uTime: shared.uTime, uWaterY: shared.uWaterY, uSunDir: shared.uSunDir, uSunCol: shared.uSunCol,
+    uSkyHi: shared.uSkyHi, uSkyLo: shared.uSkyLo, uWaveAmp: shared.uWaveAmp, uRippleN: shared.uRippleN,
+    uGlint: shared.uGlint, uFoamK: shared.uFoamK, uTouchMode: shared.uTouchMode,
+    tScene: { value: null }, tDepth: { value: null }, tSim: { value: null }, tHeight: { value: null },
+    uProjInv: { value: new THREE.Matrix4() }, uCamWorld: { value: new THREE.Matrix4() },
+    uCamPos: { value: new THREE.Vector3() }, uRes: { value: new THREE.Vector2(2, 2) },
+    uNear: { value: 0.5 }, uFar: { value: 120 },
+    uAbsorb: { value: new THREE.Vector3(0.4, 0.25, 0.18) },
+    uScatterC: { value: new THREE.Color(0.02, 0.30, 0.34) },
+    uClarity: shared.uClarity,
+    uRefrK: { value: 0.05 },
+    uRimR: { value: RIM_R }, uFloorY: { value: FLOOR_Y },
+  },
+  depthTest: true,
+  depthWrite: true,
+  blending: THREE.NoBlending,
+});
+
+const copyMat = new THREE.ShaderMaterial({
+  vertexShader: POST_VS,
+  fragmentShader: /* glsl */`
+varying vec2 vUv;
+uniform sampler2D tSrc;
+void main(){ gl_FragColor = texture2D(tSrc, vUv); }`,
+  uniforms: { tSrc: { value: null } },
+  depthTest: false, depthWrite: false, blending: THREE.NoBlending,
+});
+
+const rawMat = new THREE.ShaderMaterial({
+  vertexShader: POST_VS,
+  fragmentShader: `varying vec2 vUv; uniform sampler2D tSrc; void main(){ gl_FragColor = texture2D(tSrc, vUv); }`,
+  uniforms: { tSrc: { value: null } },
+  depthTest: false, depthWrite: false, blending: THREE.NoBlending,
+});
+
+const compMat = new THREE.ShaderMaterial({
+  vertexShader: POST_VS,
+  fragmentShader: /* glsl */`
+varying vec2 vUv;
+uniform sampler2D tSrc;
+uniform vec2 uRes;
+uniform float uTilt;
+vec3 aces(vec3 x){
+  return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0);
+}
+vec3 srgb(vec3 c){
+  c = max(c, vec3(0.0));
+  return mix(c * 12.92, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(vec3(0.0031308), c));
+}
+void main(){
+  float band = abs(vUv.y - 0.46);
+  float px = uTilt * smoothstep(0.10, 0.44, band) * 7.0;
+  vec2 texel = px / uRes;
+  vec4 acc = texture2D(tSrc, vUv);
+  for (int i = 0; i < 12; i++) {
+    float a = float(i) * 0.5236;
+    float r = sqrt((float(i) + 0.5) / 12.0);
+    acc += texture2D(tSrc, vUv + vec2(cos(a), sin(a)) * r * texel);
+  }
+  acc /= 13.0;
+  float lum = dot(acc.rgb, vec3(0.299, 0.587, 0.114));
+  vec3 c = mix(vec3(lum), acc.rgb, 1.06);
+  c = srgb(aces(c * 1.05));
+  gl_FragColor = vec4(c * acc.a, acc.a);
+}`,
+  uniforms: { tSrc: { value: null }, uRes: { value: new THREE.Vector2(2, 2) }, uTilt: { value: 0.8 } },
+  depthTest: false, depthWrite: false, blending: THREE.NoBlending,
+});
+
+/* ── 主场景 ────────────────────────────────────────────────── */
+
+const scene = new THREE.Scene();
+scene.add(dirLight);
+scene.add(dirLight.target);
+scene.add(hemiLight);
+
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(46, 46), new THREE.ShadowMaterial({ opacity: 0.24 }));
+ground.material.color = new THREE.Color(0x3a2f24);
+ground.rotation.x = -Math.PI / 2;
+ground.receiveShadow = true;
+scene.add(ground);
+
+const basePlate = new THREE.Mesh(
+  new RoundedBoxGeometry(10.72, 0.24, 10.72, 4, 0.09),
+  new THREE.MeshStandardMaterial({ color: 0xcbb492, roughness: 0.92, metalness: 0 })
+);
+basePlate.position.y = 0.12;
+basePlate.castShadow = true;
+basePlate.receiveShadow = true;
+scene.add(basePlate);
+
+const waterMesh = new THREE.Mesh(buildWaterBlock(), waterMat);
+waterMesh.frustumCulled = false;
+const waterScene = new THREE.Scene();
+waterScene.add(waterMesh);
+
+/* ── 08 波动方程模拟（Evan Wallace 风格 ping-pong） ─────────── */
+
+const simRT = [null, null];
+let simA = 0;
+const simMat = new THREE.ShaderMaterial({
+  vertexShader: POST_VS,
+  fragmentShader: /* glsl */`
+varying vec2 vUv;
+uniform sampler2D tCurr;
+uniform sampler2D tHeight;
+uniform float uDamp;
+uniform float uWaterY;
+uniform vec4 uDrops[8];
+uniform int uDropCount;
+void main(){
+  vec2 e = vec2(1.0 / ${SIM_RES.toFixed(1)}, 0.0);
+  vec4 c = texture2D(tCurr, vUv);
+  float l = texture2D(tCurr, vUv - e.xy).r;
+  float r = texture2D(tCurr, vUv + e.xy).r;
+  float b = texture2D(tCurr, vUv - e.yx).r;
+  float t = texture2D(tCurr, vUv + e.yx).r;
+  float v = c.g + ((l + r + t + b) * 0.25 - c.r);
+  v *= uDamp;
+  float h = c.r + v;
+  for (int i = 0; i < 8; i++) {
+    if (i >= uDropCount) break;
+    vec4 d = uDrops[i];
+    float dd = dot(vUv - d.xy, vUv - d.xy);
+    h += d.w * exp(-dd / (d.z * d.z));
+  }
+  float th = texture2D(tHeight, vUv).r;
+  if (th > uWaterY - 0.035) { h = 0.0; v = 0.0; }
+  gl_FragColor = vec4(h, v, 0.0, 1.0);
+}`,
+  uniforms: {
+    tCurr: { value: null }, tHeight: { value: null },
+    uDamp: { value: 0.988 }, uWaterY: shared.uWaterY,
+    uDrops: { value: Array.from({ length: 8 }, () => new THREE.Vector4()) },
+    uDropCount: { value: 0 },
+  },
+  depthTest: false, depthWrite: false, blending: THREE.NoBlending,
+});
+
+function buildSimTargets() {
+  simRT.forEach(rt => rt && rt.dispose());
+  const opts = { type: RT_TYPE, depthBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, wrapS: THREE.ClampToEdgeWrapping, wrapT: THREE.ClampToEdgeWrapping };
+  simRT[0] = new THREE.WebGLRenderTarget(SIM_RES, SIM_RES, opts);
+  simRT[1] = new THREE.WebGLRenderTarget(SIM_RES, SIM_RES, opts);
+  waterMat.uniforms.tSim.value = simRT[simA].texture;
+}
+
+const dropQueue = [];
+function addDrop(u, v, radius, strength) {
+  dropQueue.push([u, v, radius, strength]);
+  if (dropQueue.length > 16) dropQueue.shift();
+}
+
+function simStep() {
+  const src = simRT[simA], dst = simRT[1 - simA];
+  const u = simMat.uniforms;
+  u.tCurr.value = src.texture;
+  const n = Math.min(dropQueue.length, 8);
+  for (let i = 0; i < n; i++) {
+    const d = dropQueue.shift();
+    u.uDrops.value[i].set(d[0], d[1], d[2], d[3]);
+  }
+  u.uDropCount.value = n;
+  postQuad.material = simMat;
+  renderer.setRenderTarget(dst);
+  renderer.render(postScene, postCam);
+  simA = 1 - simA;
+  waterMat.uniforms.tSim.value = simRT[simA].texture;
+}
+
+/* ── 09 交互与 UI ──────────────────────────────────────────── */
+
+const $ = id => document.getElementById(id);
+const ui = {
+  name: $('uiName'), meta: $('uiMeta'), locName: $('locName'), locSub: $('locSub'),
+  fps: $('fps'), veil: $('veil'), veilSub: $('veilSub'), panel: $('panel'),
+};
+let islandMeta = { name: '', zh: '', coords: '' };
+
+const _ray = new THREE.Raycaster();
+const _ndc = new THREE.Vector2();
+const _plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+const _hit = new THREE.Vector3();
+
+function waterHit(clientX, clientY) {
+  const r = renderer.domElement.getBoundingClientRect();
+  _ndc.set(((clientX - r.left) / r.width) * 2 - 1, -((clientY - r.top) / r.height) * 2 + 1);
+  _ray.setFromCamera(_ndc, camera);
+  _plane.constant = -shared.uWaterY.value;
+  if (!_ray.ray.intersectPlane(_plane, _hit)) return null;
+  if (Math.abs(_hit.x) > 4.92 || Math.abs(_hit.z) > 4.92) return null;
+  return _hit;
+}
+let lastPointerWater = null;
+let downInfo = null;
+
+renderer.domElement.addEventListener('pointerdown', (ev) => {
+  state.interacted = true;
+  controls.autoRotate = false;
+  downInfo = { x: ev.clientX, y: ev.clientY, t: performance.now() };
+});
+renderer.domElement.addEventListener('pointerup', (ev) => {
+  if (!downInfo) return;
+  const moved = Math.hypot(ev.clientX - downInfo.x, ev.clientY - downInfo.y);
+  const dt = performance.now() - downInfo.t;
+  if (moved < 7 && dt < 300) {
+    const hit = waterHit(ev.clientX, ev.clientY);
+    if (hit) {
+      const u = hit.x / 10 + 0.5, v = hit.z / 10 + 0.5;
+      addDrop(u, v, 0.012, 0.55 * state.ripple);
+      for (let i = 0; i < 3; i++) {
+        const a = Math.random() * Math.PI * 2;
+        addDrop(u + Math.cos(a) * 0.02, v + Math.sin(a) * 0.02, 0.005, 0.16 * state.ripple);
+      }
+    }
+  }
+  downInfo = null;
+});
+renderer.domElement.addEventListener('pointermove', (ev) => {
+  const hit = waterHit(ev.clientX, ev.clientY);
+  if (hit) {
+    const u = hit.x / 10 + 0.5, v = hit.z / 10 + 0.5;
+    if (lastPointerWater) {
+      const du = u - lastPointerWater[0], dv = v - lastPointerWater[1];
+      const d = Math.hypot(du, dv);
+      if (d > 0.0015) {
+        // 胶囊形水滴：沿路径补插，强度随速度
+        const steps = Math.min(4, Math.ceil(d / 0.012));
+        const str = clamp(d * 26, 0.02, 0.3) * state.ripple;
+        for (let i = 1; i <= steps; i++) {
+          const t = i / steps;
+          addDrop(lerp(lastPointerWater[0], u, t), lerp(lastPointerWater[1], v, t), 0.006, str);
+        }
+        lastPointerWater = [u, v];
+      }
+    } else {
+      lastPointerWater = [u, v];
+    }
+  } else {
+    lastPointerWater = null;
+  }
+});
+renderer.domElement.addEventListener('pointerleave', () => { lastPointerWater = null; });
+
+/* 工具栏 */
+function resetCamera(intro = true) {
+  const end = { r: 12.8, phi: THREE.MathUtils.degToRad(64), theta: THREE.MathUtils.degToRad(8) };
+  if (intro && !reducedMotion) {
+    state.intro.camDone = false; state.intro.t = 0; state.intro.active = true;
+    state.intro.from = null;
+  } else {
+    camera.position.setFromSphericalCoords(end.r, end.phi, end.theta).add(controls.target);
+    controls.update();
+  }
+}
+$('btnReset').addEventListener('click', () => resetCamera());
+$('btnPanel').addEventListener('click', () => {
+  ui.panel.classList.toggle('open');
+  $('btnPanel').classList.toggle('active');
+});
+$('btnNew').addEventListener('click', async () => {
+  const btn = $('btnNew');
+  if (btn.dataset.busy) return;
+  btn.dataset.busy = '1';
+  btn.style.opacity = '0.5';
+  await regenerate((Math.random() * 90000 + 10000) | 0);
+  delete btn.dataset.busy;
+  btn.style.opacity = '';
+});
+$('btnFull').addEventListener('click', () => {
+  if (document.fullscreenElement) document.exitFullscreen();
+  else document.documentElement.requestFullscreen().catch(() => {});
+});
+window.addEventListener('keydown', (ev) => {
+  if (ev.target.tagName === 'INPUT') return;
+  if (ev.key === 'r' || ev.key === 'R') resetCamera();
+  if (ev.key === 'n' || ev.key === 'N') $('btnNew').click();
+  if (ev.key === 'f' || ev.key === 'F') $('btnFull').click();
+});
+
+/* 面板控件绑定 */
+function bindRange(id, valId, fmt, apply) {
+  const el = $(id), vl = $(valId);
+  const f = () => { vl.textContent = fmt(parseFloat(el.value)); apply(parseFloat(el.value)); };
+  el.addEventListener('input', f);
+  f();
+}
+bindRange('rngWave', 'valWave', v => v.toFixed(2), v => { shared.uWaveAmp.value = v; });
+bindRange('rngRipple', 'valRipple', v => v.toFixed(2), v => { state.ripple = Math.max(v, 0.001); });
+bindRange('rngDamp', 'valDamp', v => v.toFixed(3), v => { simMat.uniforms.uDamp.value = v; });
+bindRange('rngTide', 'valTide', v => (v >= 0 ? '+' : '') + v.toFixed(2) + ' m', v => {
+  state.waterYTarget = WATER_Y0 + clamp(v, TIDE_MIN, TIDE_MAX);
+  ui.locSub.textContent = `${islandMeta.coords} · 潮位 ${v >= 0 ? '+' : ''}${v.toFixed(2)} m`;
+});
+bindRange('rngClarity', 'valClarity', v => v.toFixed(2), v => { shared.uClarity.value = v; });
+bindRange('rngCaustics', 'valCaustics', v => v.toFixed(2), v => { shared.uCaustics.value = v; });
+bindRange('rngAz', 'valAz', v => v.toFixed(0) + '°', v => applySun(v, parseFloat($('rngEl').value)));
+bindRange('rngEl', 'valEl', v => v.toFixed(0) + '°', v => applySun(parseFloat($('rngAz').value), v));
+bindRange('rngTilt', 'valTilt', v => v.toFixed(2), v => { compMat.uniforms.uTilt.value = v; });
+
+const waterColor = new THREE.Color('#23b3a2');
+function setWaterColor(css) {
+  waterColor.set(css);
+  const c = waterColor;
+  const deep = new THREE.Color(0.010, 0.075, 0.135);
+  const scat = c.clone().lerp(deep, 0.48).multiplyScalar(1.15);
+  waterMat.uniforms.uScatterC.value.copy(scat);
+  const ch = [Math.max(c.r, 0.03), Math.max(c.g, 0.03), Math.max(c.b, 0.03)];
+  waterMat.uniforms.uAbsorb.value.set(-Math.log(ch[0]) / 2.3, -Math.log(ch[1]) / 2.3, -Math.log(ch[2]) / 2.3);
+  document.querySelectorAll('.sw').forEach(b => b.classList.toggle('active', b.dataset.c && b.dataset.c.toLowerCase() === css.toLowerCase()));
+}
+document.querySelectorAll('.sw').forEach(b => b.addEventListener('click', () => { setWaterColor(b.dataset.c); $('inpWater').value = b.dataset.c; }));
+$('inpWater').addEventListener('input', ev => setWaterColor(ev.target.value));
+setWaterColor('#23b3a2');
+
+/* 命名 / 元数据 */
+function refreshMeta(S) {
+  const r = mulberry32(S.seed ^ 0xabcdef);
+  const name = `${ADJ[(r() * ADJ.length) | 0]} ${NOUN[(r() * NOUN.length) | 0]}`;
+  const zh = `${ZH_A[(r() * ZH_A.length) | 0]}${ZH_B[(r() * ZH_B.length) | 0]}`;
+  const lat = (6 + r() * 6).toFixed(2), lon = (98 + r() * 8).toFixed(2);
+  islandMeta = { name, zh, coords: `${lat}°N ${lon}°E` };
+  const opening = Math.round(360 - THREE.MathUtils.radToDeg(S.phiT) * 2);
+  ui.meta.innerHTML = `SEED <b>${S.seed}</b> · ${lat}°N ${lon}°E · 开口 ${opening}° · 60 HZ SIM`;
+  ui.locName.textContent = `${name} · ${zh}`;
+  const tide = parseFloat($('rngTide').value);
+  ui.locSub.textContent = `${islandMeta.coords} · 潮位 ${tide >= 0 ? '+' : ''}${tide.toFixed(2)} m`;
+}
+
+async function regenerate(seed) {
+  state.seed = seed;
+  await generateIsland(seed);
+  refreshMeta(island);
+}
+
+/* 尺寸 */
+function onResize() {
+  const w = stageEl.clientWidth, h = stageEl.clientHeight;
+  renderer.setPixelRatio(Math.min(devicePixelRatio, isTouch ? 1.6 : 2) * state.renderScale);
+  renderer.setSize(w, h, false);
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+  buildTargets();
+}
+window.addEventListener('resize', onResize);
+
+/* ── 10 帧循环 ─────────────────────────────────────────────── */
+
+const easeInOut = t => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+const easeOut = t => 1 - Math.pow(1 - t, 3);
+const INTRO_CAM_FROM = { r: 25.5, phi: THREE.MathUtils.degToRad(74), theta: THREE.MathUtils.degToRad(-58) };
+const INTRO_CAM_TO = { r: 12.8, phi: THREE.MathUtils.degToRad(64), theta: THREE.MathUtils.degToRad(8) };
+
+function updateIntro(dt) {
+  const it = state.intro;
+  if (!it.active) return;
+  it.t += dt;
+  if (!it.camDone) {
+    const k = easeInOut(clamp(it.t / 3.3, 0, 1));
+    const r = lerp(INTRO_CAM_FROM.r, INTRO_CAM_TO.r, k);
+    const phi = lerp(INTRO_CAM_FROM.phi, INTRO_CAM_TO.phi, k);
+    const th = lerp(INTRO_CAM_FROM.theta, INTRO_CAM_TO.theta, k);
+    camera.position.setFromSphericalCoords(r, phi, th).add(controls.target);
+    if (it.t >= 3.3) it.camDone = true;
+  }
+  if (!it.fillDone) {
+    const k = easeOut(clamp((it.t - 0.35) / 2.7, 0, 1));
+    state.waterY = lerp(reducedMotion ? WATER_Y0 : 0.34, state.waterYTarget, k);
+    if (it.t >= 3.05) { it.fillDone = true; state.waterY = state.waterYTarget; }
+  }
+  if (it.camDone && it.fillDone) it.active = false;
+}
+
+let lastT = performance.now();
+let simAcc = 0;
+let triLogged = false;
+
+function frame(now) {
+  requestAnimationFrame(frame);
+  const dt = Math.min((now - lastT) / 1000, 0.1);
+  lastT = now;
+  const tScale = reducedMotion ? 0.55 : 1;
+  state.time += dt * tScale;
+  shared.uTime.value = state.time;
+
+  updateIntro(dt);
+  if (state.intro.fillDone || reducedMotion) {
+    state.waterY += (state.waterYTarget - state.waterY) * Math.min(1, dt * 3.2);
+  }
+  shared.uWaterY.value = state.waterY;
+  controls.update();
+
+  /* 涟漪模拟：固定 60 Hz */
+  simAcc += dt;
+  let steps = 0;
+  while (simAcc >= 1 / 60 && steps < 3) { simStep(); simAcc -= 1 / 60; steps++; }
+  if (simAcc > 0.12) simAcc = 0;
+
+  /* 闲时随机水滴 */
+  if (!reducedMotion) {
+    state.idleTimer -= dt;
+    if (state.idleTimer <= 0) {
+      state.idleTimer = 3 + Math.random() * 4;
+      if (island) {
+        const phi = (Math.random() - 0.5) * island.phiT * 1.4;
+        const rad = island.R * (0.55 + Math.random() * 0.75);
+        addDrop(Math.sin(phi) * rad / 10 + 0.5, (-Math.cos(phi) * rad - island.cz) / 10 + 0.5, 0.006 + Math.random() * 0.008, 0.14 + Math.random() * 0.2);
+      }
+    }
+  }
+
+  /* 相机矩阵 */
+  camera.updateMatrixWorld();
+  waterMat.uniforms.uProjInv.value.copy(camera.projectionMatrixInverse);
+  waterMat.uniforms.uCamWorld.value.copy(camera.matrixWorld);
+  waterMat.uniforms.uCamPos.value.copy(camera.position);
+  waterMat.uniforms.uNear.value = camera.near;
+  waterMat.uniforms.uFar.value = camera.far;
+
+  /* 1. 不透明场景 → MSAA RT（含深度纹理） */
+  renderer.setRenderTarget(sceneRT);
+  renderer.setClearColor(0x000000, 0);
+  renderer.clear(true, true, false);
+  renderer.render(scene, camera);
+  if (!triLogged && renderer.info.render.triangles > 1000) {
+    triLogged = true;
+    ui.meta.innerHTML = ui.meta.innerHTML.replace('60 HZ SIM', `${(renderer.info.render.triangles / 1e6).toFixed(1)}M TRIS · 60 HZ SIM`);
+  }
+
+  /* 2. 复制到第二 RT，再画水体（手动深度测试） */
+  renderer.setRenderTarget(copyRT);
+  renderer.clear(true, true, false);
+  postQuad.material = copyMat;
+  copyMat.uniforms.tSrc.value = sceneRT.texture;
+  renderer.render(postScene, postCam);
+  postQuad.material = null;
+  renderer.render(waterScene, camera);
+
+  /* 3. 全屏合成：ACES + sRGB + 移轴模糊（预乘 alpha 输出） */
+  renderer.setRenderTarget(null);
+  if (debugMode === 'scene') {
+    copyMat.uniforms.tSrc.value = sceneRT.texture;
+    postQuad.material = copyMat;
+    renderer.render(postScene, postCam);
+  } else if (debugMode === 'copy') {
+    postQuad.material = rawMat;
+    renderer.render(postScene, postCam);
+  } else {
+    postQuad.material = compMat;
+    renderer.render(postScene, postCam);
+  }
+  postQuad.material = null;
+
+  /* FPS 与自适应画质 */
+  state.frames++;
+  state.fpsTime += dt;
+  state.adaptTime += dt;
+  if (state.fpsTime >= 0.5) {
+    state.fps = Math.round(state.frames / state.fpsTime);
+    state.frames = 0; state.fpsTime = 0;
+    ui.fps.textContent = `${state.fps} FPS`;
+    ui.fps.className = 'fps ' + (state.fps >= 55 ? 'ok' : state.fps >= 40 ? 'mid' : 'bad');
+  }
+  if (state.adaptTime >= 1.6) {
+    state.adaptTime = 0;
+    if (state.fps > 0 && state.fps < 46 && state.renderScale > 0.55) {
+      state.renderScale = Math.max(0.55, state.renderScale * 0.86);
+      onResize();
+    } else if (state.fps >= 58 && state.renderScale < 1) {
+      state.renderScale = Math.min(1, state.renderScale * 1.09);
+      onResize();
+    }
+  }
+}
+
+/* ── 启动 ──────────────────────────────────────────────────── */
+
+const api = {
+  controls, camera, renderer, scene, ground,
+  setCamera(pos, target) {
+    if (pos) camera.position.set(...pos);
+    if (target) controls.target.set(...target);
+    controls.update();
+  },
+  hideHud(v) {
+    for (const el of [ui.name.parentElement, document.querySelector('.vnote'), document.querySelector('.loc'), document.querySelector('.hint'), document.querySelector('.dock'), ui.fps, ui.panel]) {
+      if (el) el.style.visibility = v ? 'hidden' : '';
+    }
+  },
+  async regen(seed) { await regenerate(seed); },
+  splash(x, z, s = 0.5) { addDrop(x / 10 + 0.5, z / 10 + 0.5, 0.012, s); },
+  setTide(v) { $('rngTide').value = v; $('rngTide').dispatchEvent(new Event('input')); },
+  setColor: setWaterColor,
+  panel(v) { ui.panel.classList.toggle('open', v); },
+  debugFrame(mode) { debugMode = mode; },
+  get island() { return island; },
+};
+let debugMode = null;
+window.__bay = api;
+
+(async function main() {
+  onResize();
+  buildSimTargets();
+  await generateIsland(state.seed);
+  refreshMeta(island);
+  ui.veil.classList.add('hide');
+  setTimeout(() => ui.veil.remove(), 1200);
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

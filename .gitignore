@@ -1,0 +1,37 @@
+node_modules/
+dist/
+shots/
+.playwright-cli/
+.workbuddy/
+_local/
+
+# 各 AI 工具在本机建的技能链接目录（都指向 skills/prompt-eval，不随仓库分发）
+.agents/
+.claude/
+.dsh/
+.zcode/
+
+# 本机临时产物：开发期截图、构建输出、本地历史备份与外部资料原文，不属于网页运行代码
+临时产物/
+备份-*/
+收集补充-*/
+静泊提示词精简-*/
+
+.DS_Store
+*.log
+
+# 试跑记录（本机，不随仓库分发）
+works/tropical-bay-*/
+runs/
+
+# 已停用的独立副本目录：作品场景只在 works/<id>/ 下维护
+独立打开副本/
+
+# 本机成片：仓库只存可复现的代码，视频不随仓库分发
+*.mp4
+
+# HyperFrames 状态与缓存：修订历史、快照、预览页、转码与波形缓存都在本机重新生成，不随仓库分发
+.hyperframes/
+.transcode-cache/
+.waveform-cache/
+.thumbnails/

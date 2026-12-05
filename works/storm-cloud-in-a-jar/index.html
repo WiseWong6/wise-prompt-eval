@@ -1,0 +1,966 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>玻璃罐里的小风暴</title>
+  <style>
+    html, body {
+      margin: 0;
+      height: 100%;
+      background: #f4e7da;
+      overflow: hidden;
+    }
+    canvas { display: block; }
+    #hint {
+      position: fixed;
+      left: 18px;
+      bottom: 14px;
+      font: 13px/1.45 "Iowan Old Style", Palatino, "Songti SC", "Source Han Serif SC", serif;
+      color: rgba(92, 62, 42, 0.58);
+      letter-spacing: 0.08em;
+      pointer-events: none;
+      user-select: none;
+    }
+  </style>
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"
+    }
+  }
+  </script>
+</head>
+<body>
+  <div id="hint">拖拽旋转 · 滚轮缩放</div>
+  <script type="module">
+    import * as THREE from "three";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+
+    const PHASES = [
+      { id: "swell", dur: 3.6 },
+      { id: "rain", dur: 5.6 },
+      { id: "flash", dur: 2.3 },
+      { id: "sun", dur: 5.0 },
+      { id: "snow", dur: 6.8 },
+      { id: "ease", dur: 2.8 }
+    ];
+    const TOTAL = PHASES.reduce((sum, phase) => sum + phase.dur, 0);
+
+    const HILL = { x: -0.2, z: -0.05, r: 0.34, y: 0.07, h: 0.26 };
+    const POND = { x: 0.24, z: 0.15, r: 0.25, y: 0.086 };
+    const GRAVITY = 5.4;
+
+    const BASE_BG = new THREE.Color("#f6ebe1");
+const WARM_BG = new THREE.Color("#f6d4c0");
+const COOL_BG = new THREE.Color("#d9d8f0");
+    const BASE_FLOOR = new THREE.Color("#e7d4c3");
+    const WARM_FLOOR = new THREE.Color("#efd0b8");
+    const COOL_FLOOR = new THREE.Color("#d9d8e8");
+const LAVENDER = new THREE.Color("#aeb6f2");
+const PEACH = new THREE.Color("#f3b5a8");
+const COOL_CLOUD = new THREE.Color("#c9d0f4");
+const WARM_CLOUD = new THREE.Color("#f8c2ae");
+const FLASH_TINT = new THREE.Color("#f4f1ff");
+
+    const clamp01 = (v) => Math.min(1, Math.max(0, v));
+    const smoother = (a, b, x) => {
+      const t = clamp01((x - a) / (b - a));
+      return t * t * (3 - 2 * t);
+    };
+    const lerp = (a, b, t) => a + (b - a) * t;
+
+    function mulberry32(seed) {
+      let a = seed >>> 0;
+      return () => {
+        a |= 0;
+        a = (a + 0x6d2b79f5) | 0;
+        let t = Math.imul(a ^ (a >>> 15), 1 | a);
+        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+    }
+    const rnd = mulberry32(20261124);
+
+    function hillY(x, z) {
+      const dx = x - HILL.x;
+      const dz = z - HILL.z;
+      const d2 = dx * dx + dz * dz;
+      if (d2 > HILL.r * HILL.r) return null;
+      return HILL.y + Math.sqrt(1 - d2 / (HILL.r * HILL.r)) * HILL.h;
+    }
+
+    function inPond(x, z) {
+      const dx = x - POND.x;
+      const dz = z - POND.z;
+      return dx * dx + dz * dz < POND.r * POND.r;
+    }
+
+    function phaseAt(time) {
+      let local = time % TOTAL;
+      for (const phase of PHASES) {
+        if (local < phase.dur) {
+          return { id: phase.id, u: local / phase.dur, local };
+        }
+        local -= phase.dur;
+      }
+      return { id: "swell", u: 0, local: 0 };
+    }
+
+    function corkTexture() {
+      const canvas = document.createElement("canvas");
+      canvas.width = 256;
+      canvas.height = 256;
+      const ctx = canvas.getContext("2d");
+      ctx.fillStyle = "#b07a45";
+      ctx.fillRect(0, 0, 256, 256);
+      for (let i = 0; i < 2200; i += 1) {
+        const x = rnd() * 256;
+        const y = rnd() * 256;
+        ctx.fillStyle = rnd() > 0.5 ? "#c99662" : "#8a552c";
+        ctx.beginPath();
+        ctx.arc(x, y, rnd() * 2.1 + 0.3, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.strokeStyle = "rgba(92, 48, 22, 0.35)";
+      ctx.lineWidth = 1;
+      for (let i = 0; i < 7; i += 1) {
+        ctx.beginPath();
+        const y = 20 + rnd() * 220;
+        ctx.moveTo(0, y);
+        ctx.bezierCurveTo(80, y + rnd() * 18 - 9, 160, y + rnd() * 16 - 8, 256, y + rnd() * 10 - 5);
+        ctx.stroke();
+      }
+      const map = new THREE.CanvasTexture(canvas);
+      map.colorSpace = THREE.SRGBColorSpace;
+      map.wrapS = THREE.RepeatWrapping;
+      map.wrapT = THREE.RepeatWrapping;
+      return map;
+    }
+
+    function shadowTexture() {
+      const canvas = document.createElement("canvas");
+      canvas.width = 256;
+      canvas.height = 256;
+      const ctx = canvas.getContext("2d");
+      const grad = ctx.createRadialGradient(128, 128, 18, 128, 128, 122);
+      grad.addColorStop(0, "rgba(86, 52, 32, 0.36)");
+      grad.addColorStop(0.48, "rgba(86, 52, 32, 0.16)");
+      grad.addColorStop(1, "rgba(86, 52, 32, 0)");
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, 256, 256);
+      const map = new THREE.CanvasTexture(canvas);
+      map.colorSpace = THREE.SRGBColorSpace;
+      return map;
+    }
+
+function makeBoltGeometry(drop) {
+  const points = [];
+  const p = new THREE.Vector3((rnd() - 0.5) * 0.08, -0.12, 0.1);
+  points.push(p.clone());
+  for (let i = 0; i < 7; i += 1) {
+    p.x += (rnd() - 0.5) * 0.14;
+    p.y -= drop;
+    p.z += (rnd() - 0.5) * 0.06;
+    points.push(p.clone());
+  }
+  const curve = new THREE.CatmullRomCurve3(points);
+  return new THREE.TubeGeometry(curve, 28, 0.026, 6, false);
+}
+
+    const pondVertex = `
+      varying vec2 vP;
+      void main() {
+        vP = position.xy;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }
+    `;
+    const pondFragment = `
+      varying vec2 vP;
+      uniform float uTime;
+      uniform float uRain;
+      uniform vec3 uRings[4];
+      uniform vec3 uDeep;
+      uniform vec3 uLite;
+      void main() {
+        float r = length(vP);
+        float rip = sin(r * 52.0 - uTime * 5.2);
+        float rings = 0.0;
+        for (int i = 0; i < 4; i++) {
+          float age = uRings[i].z;
+          float live = step(0.0, age);
+          float radius = age * 0.32;
+          float d = abs(length(vP - uRings[i].xy) - radius);
+          rings += live * smoothstep(0.02, 0.0, d) * (1.0 - age);
+        }
+        float shade = 0.72 + rip * (0.045 + uRain * 0.05) + rings * 0.55;
+        vec3 col = mix(uDeep, uLite, clamp(shade - 0.45, 0.0, 1.0));
+        col += vec3(0.85, 0.95, 0.98) * rings * 0.45;
+        float rim = smoothstep(0.18, 0.25, r);
+        col = mix(col, uLite, rim * 0.35);
+        gl_FragColor = vec4(col, 1.0);
+      }
+    `;
+
+    const bowVertex = `
+      varying float vAcross;
+      varying float vAlong;
+      void main() {
+        float radial = length(position.xy);
+        vAcross = clamp((radial - 0.30) / 0.18, 0.0, 1.0);
+        vAlong = clamp(atan(position.y, position.x) / 3.14159265, 0.0, 1.0);
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }
+    `;
+    const bowFragment = `
+      varying float vAcross;
+      varying float vAlong;
+      uniform float uStrength;
+      void main() {
+        float ends = smoothstep(0.02, 0.2, vAlong) * smoothstep(0.98, 0.8, vAlong);
+        float edge = smoothstep(0.0, 0.22, vAcross) * smoothstep(1.0, 0.78, vAcross);
+        float mask = ends * edge * uStrength;
+        float dither = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453);
+        if (mask < 0.04 + dither * 0.22) discard;
+        vec3 spectral = 0.55 + 0.45 * cos(6.28318 * (vec3(0.00, 0.33, 0.67) + vAcross));
+        vec3 col = mix(vec3(1.0, 0.97, 0.96), spectral, 0.62);
+        gl_FragColor = vec4(col, 1.0);
+      }
+    `;
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: "high-performance", preserveDrawingBuffer: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setClearColor(0xf6ebe1, 1);
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.02;
+    renderer.domElement.style.cursor = "grab";
+    document.body.appendChild(renderer.domElement);
+
+    const scene = new THREE.Scene();
+    scene.background = BASE_BG.clone();
+
+    const camera = new THREE.PerspectiveCamera(32, window.innerWidth / window.innerHeight, 0.05, 40);
+    camera.position.set(2.28, 3.05, 3.12);
+
+const pmrem = new THREE.PMREMGenerator(renderer);
+const envScene = new THREE.Scene();
+const envShell = new THREE.Mesh(
+  new THREE.SphereGeometry(8, 24, 16),
+  new THREE.MeshBasicMaterial({ color: 0xf4e6d8, side: THREE.BackSide })
+);
+envScene.add(envShell);
+function envPanel(width, height, color, x, y, z) {
+  const panel = new THREE.Mesh(
+    new THREE.PlaneGeometry(width, height),
+    new THREE.MeshBasicMaterial({ color })
+  );
+  panel.position.set(x, y, z);
+  panel.lookAt(0, 1, 0);
+  envScene.add(panel);
+}
+envPanel(5.5, 3.4, 0xfffdf9, -2.4, 2.6, -2.2);
+envPanel(4.2, 2.6, 0xfff3e6, 2.6, 2.2, -1.6);
+envPanel(6, 2.2, 0xf0d2bc, 0.2, -1.4, 2.4);
+scene.environment = pmrem.fromScene(envScene, 0).texture;
+pmrem.dispose();
+    renderer.setClearColor(0xf6ebe1, 1);
+
+    const hemi = new THREE.HemisphereLight(0xfff4e8, 0xcbb59a, 0.52);
+    scene.add(hemi);
+    const key = new THREE.DirectionalLight(0xffe3c8, 2.15);
+    key.position.set(3.4, 5.6, 2.2);
+    scene.add(key);
+    const fill = new THREE.DirectionalLight(0xd7e6f6, 0.42);
+    fill.position.set(-2.6, 2.2, 3.6);
+    scene.add(fill);
+    const rim = new THREE.DirectionalLight(0xfffaf4, 1.7);
+    rim.position.set(-3.6, 2.8, -2.4);
+    scene.add(rim);
+    const interior = new THREE.PointLight(0xfff1e4, 0.22, 4.2, 2);
+    interior.position.set(0, 1.05, 0.05);
+    scene.add(interior);
+    const boltLight = new THREE.PointLight(0xf4f2ff, 0, 3.4, 2);
+    boltLight.position.set(0.02, 1.12, 0.02);
+    scene.add(boltLight);
+
+    const floor = new THREE.Mesh(
+      new THREE.CircleGeometry(9.5, 72),
+      new THREE.MeshStandardMaterial({ color: BASE_FLOOR.clone(), roughness: 0.96, metalness: 0 })
+    );
+    floor.rotation.x = -Math.PI / 2;
+    floor.position.y = 0;
+    scene.add(floor);
+
+    const wall = new THREE.Mesh(
+      new THREE.PlaneGeometry(18, 11),
+      new THREE.MeshBasicMaterial({ color: BASE_BG.clone() })
+    );
+    wall.position.set(0, 3.4, -6.2);
+    scene.add(wall);
+
+const contact = new THREE.Mesh(
+      new THREE.CircleGeometry(1, 40),
+      new THREE.MeshBasicMaterial({ map: shadowTexture(), transparent: true, depthWrite: false })
+    );
+    contact.rotation.x = -Math.PI / 2;
+    contact.position.y = 0.008;
+    contact.scale.set(1.72, 1.22, 1);
+    scene.add(contact);
+
+    const jar = new THREE.Group();
+    scene.add(jar);
+
+    const profile = [
+      [0.02, 0.0],
+      [0.42, 0.02],
+      [0.7, 0.055],
+      [0.88, 0.16],
+      [0.97, 0.38],
+      [1.0, 0.72],
+      [1.005, 1.22],
+      [0.96, 1.46],
+      [0.78, 1.64],
+      [0.5, 1.78],
+      [0.39, 1.9],
+      [0.4, 1.98],
+      [0.5, 2.045]
+    ].map(([r, y]) => new THREE.Vector2(r, y));
+    const glassGeo = new THREE.LatheGeometry(profile, 80);
+    glassGeo.computeVertexNormals();
+    const glassMat = new THREE.MeshPhysicalMaterial({
+      color: 0xffffff,
+      metalness: 0,
+      roughness: 0.07,
+      transmission: 1,
+      thickness: 0.46,
+      ior: 1.5,
+      dispersion: 1.35,
+      clearcoat: 1,
+      clearcoatRoughness: 0.03,
+      attenuationColor: new THREE.Color("#e7f1f8"),
+      attenuationDistance: 1.7,
+      envMapIntensity: 1.12,
+      specularIntensity: 1,
+      side: THREE.FrontSide
+    });
+    const glass = new THREE.Mesh(glassGeo, glassMat);
+    jar.add(glass);
+
+const corkMap = corkTexture();
+    const corkMat = new THREE.MeshStandardMaterial({
+      map: corkMap,
+      color: 0xc48955,
+      roughness: 0.92,
+      metalness: 0
+    });
+const cork = new THREE.Mesh(new THREE.CylinderGeometry(0.31, 0.34, 0.36, 28), corkMat);
+cork.position.y = 1.94;
+cork.scale.set(1.02, 1, 0.98);
+jar.add(cork);
+const corkCap = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.38, 0.12, 28), corkMat);
+corkCap.position.y = 2.15;
+    jar.add(corkCap);
+
+    const soil = new THREE.Mesh(
+      new THREE.CircleGeometry(0.8, 48),
+      new THREE.MeshStandardMaterial({ color: 0x8b7056, roughness: 1 })
+    );
+    soil.rotation.x = -Math.PI / 2;
+    soil.position.y = 0.055;
+    jar.add(soil);
+
+    const bed = new THREE.Mesh(
+      new THREE.CircleGeometry(0.31, 32),
+      new THREE.MeshStandardMaterial({ color: 0x4d615f, roughness: 0.85 })
+    );
+    bed.rotation.x = -Math.PI / 2;
+    bed.position.set(POND.x, 0.062, POND.z);
+    jar.add(bed);
+
+    const hillGeo = new THREE.SphereGeometry(1, 36, 24, 0, Math.PI * 2, 0, Math.PI / 2);
+    const hillPos = hillGeo.attributes.position;
+    const hillColors = new Float32Array(hillPos.count * 3);
+    const soilCol = new THREE.Color("#6d5340");
+    const mossA = new THREE.Color("#6e8d4e");
+    const mossB = new THREE.Color("#a3bc72");
+    for (let i = 0; i < hillPos.count; i += 1) {
+      const x = hillPos.getX(i);
+      const y = hillPos.getY(i);
+      const z = hillPos.getZ(i);
+      const n = Math.sin(x * 9.0 + z * 7.0) * 0.5 + Math.sin(x * 17.0 - z * 11.0 + y * 5.0) * 0.5;
+      const tint = clamp01(y * 1.15 + n * 0.22);
+      const color = soilCol.clone().lerp(mossA, tint).lerp(mossB, clamp01(n * 0.45 + 0.25) * tint);
+      hillColors[i * 3] = color.r;
+      hillColors[i * 3 + 1] = color.g;
+      hillColors[i * 3 + 2] = color.b;
+    }
+    hillGeo.setAttribute("color", new THREE.BufferAttribute(hillColors, 3));
+    const hill = new THREE.Mesh(
+      hillGeo,
+      new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 0 })
+    );
+    hill.scale.set(HILL.r, HILL.h, HILL.r);
+    hill.position.set(HILL.x, HILL.y, HILL.z);
+    jar.add(hill);
+
+    const mossMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1 });
+    const moss = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 8, 6), mossMat, 42);
+    const mossDummy = new THREE.Object3D();
+    const mossColor = new THREE.Color();
+    for (let i = 0; i < 42; i += 1) {
+      const a = rnd() * Math.PI * 2;
+      const rad = Math.sqrt(rnd()) * (HILL.r * 0.92);
+      const y = hillY(HILL.x + Math.cos(a) * rad, HILL.z + Math.sin(a) * rad) || HILL.y;
+      const s = 0.018 + rnd() * 0.028;
+      mossDummy.position.set(HILL.x + Math.cos(a) * rad, y + s * 0.25, HILL.z + Math.sin(a) * rad);
+      mossDummy.scale.set(s * (0.8 + rnd() * 0.5), s * 0.55, s * (0.8 + rnd() * 0.4));
+      mossDummy.rotation.y = rnd() * Math.PI;
+      mossDummy.updateMatrix();
+      moss.setMatrixAt(i, mossDummy.matrix);
+      mossColor.set(rnd() > 0.5 ? "#7f9a58" : "#688448");
+      if (rnd() > 0.82) mossColor.set("#b3c484");
+      moss.setColorAt(i, mossColor);
+    }
+    moss.instanceColor.needsUpdate = true;
+    jar.add(moss);
+
+    const pebbleMat = new THREE.MeshStandardMaterial({ color: 0x8d7b6c, roughness: 0.82 });
+    const pebbleGeo = new THREE.DodecahedronGeometry(0.022, 0);
+    for (let i = 0; i < 8; i += 1) {
+      const pebble = new THREE.Mesh(pebbleGeo, pebbleMat);
+      const a = -0.7 + i * 0.42;
+      pebble.position.set(POND.x + Math.cos(a) * 0.3, 0.074, POND.z + Math.sin(a) * 0.2);
+      pebble.scale.set(0.7 + rnd() * 0.8, 0.45 + rnd() * 0.25, 0.7 + rnd() * 0.6);
+      pebble.rotation.set(rnd(), rnd(), rnd());
+      jar.add(pebble);
+    }
+
+    const rings = [0, 1, 2, 3].map(() => new THREE.Vector3(0, 0, -1));
+    const pondMat = new THREE.ShaderMaterial({
+      uniforms: {
+        uTime: { value: 0 },
+        uRain: { value: 0 },
+        uRings: { value: rings },
+        uDeep: { value: new THREE.Color("#3f6d78") },
+        uLite: { value: new THREE.Color("#c5e0df") }
+      },
+      vertexShader: pondVertex,
+      fragmentShader: pondFragment
+    });
+    const pond = new THREE.Mesh(new THREE.CircleGeometry(POND.r, 56), pondMat);
+    pond.rotation.x = -Math.PI / 2;
+    pond.position.set(POND.x, POND.y, POND.z);
+    jar.add(pond);
+
+    const cloud = new THREE.Group();
+    cloud.position.set(0, 1.14, 0);
+    jar.add(cloud);
+    const puffGeo = new THREE.SphereGeometry(1, 28, 20);
+    const puffMats = [];
+    const PUFFS = [
+      [0.0, 0.0, 0.0, 0.3, 0.32, 0.82],
+      [0.22, 0.02, 0.05, 0.23, 0.8, 0.9],
+      [-0.2, 0.0, 0.03, 0.22, 0.16, 0.86],
+      [0.04, 0.15, -0.02, 0.19, 0.52, 0.78],
+      [-0.03, 0.13, 0.12, 0.17, 0.4, 0.88],
+      [0.14, 0.05, -0.16, 0.18, 0.9, 0.84],
+      [-0.16, 0.08, -0.12, 0.16, 0.1, 0.8],
+      [0.08, -0.1, 0.14, 0.17, 0.68, 0.92],
+      [-0.1, -0.08, -0.13, 0.15, 0.26, 0.86],
+      [0.26, 0.08, -0.05, 0.12, 0.96, 0.9],
+      [-0.24, 0.05, 0.12, 0.12, 0.06, 0.84],
+      [0.02, 0.21, 0.03, 0.12, 0.48, 0.76],
+      [-0.07, 0.17, -0.1, 0.11, 0.22, 0.8],
+      [0.16, -0.04, 0.15, 0.11, 0.86, 0.88],
+      [-0.17, -0.05, 0.07, 0.1, 0.38, 0.9],
+      [0.1, 0.11, 0.12, 0.1, 0.72, 0.82],
+      [-0.06, 0.03, 0.18, 0.09, 0.58, 0.86],
+      [0.0, -0.12, -0.04, 0.12, 0.46, 0.94]
+    ];
+    PUFFS.forEach((puff, index) => {
+      const mat = new THREE.MeshPhysicalMaterial({
+        color: LAVENDER.clone().lerp(PEACH, puff[4]),
+        roughness: 1,
+        metalness: 0,
+        sheen: 0.45,
+        sheenColor: new THREE.Color("#f6d0c8"),
+        sheenRoughness: 0.85,
+        emissive: LAVENDER.clone().lerp(PEACH, puff[4]),
+        emissiveIntensity: 0.08,
+        transparent: false
+      });
+      mat.userData.tint = puff[4];
+      puffMats.push(mat);
+      const mesh = new THREE.Mesh(puffGeo, mat);
+      mesh.position.set(puff[0], puff[1], puff[2]);
+      mesh.scale.set(puff[3] * 1.05, puff[3] * puff[5], puff[3] * 0.96);
+      mesh.userData.base = mesh.position.clone();
+      mesh.userData.phase = index * 0.73;
+      cloud.add(mesh);
+    });
+
+    const boltMat = new THREE.MeshBasicMaterial({ color: 0xf7f4ff, toneMapped: false });
+    const boltA = new THREE.Mesh(makeBoltGeometry(0.09), boltMat);
+    const boltB = new THREE.Mesh(makeBoltGeometry(0.075), boltMat);
+    boltA.visible = false;
+    boltB.visible = false;
+    boltA.frustumCulled = false;
+    boltB.frustumCulled = false;
+    jar.add(boltA, boltB);
+
+    const bowMat = new THREE.ShaderMaterial({
+      uniforms: { uStrength: { value: 0 } },
+      vertexShader: bowVertex,
+      fragmentShader: bowFragment,
+      side: THREE.DoubleSide
+    });
+const bow = new THREE.Mesh(new THREE.RingGeometry(0.3, 0.48, 80, 1, 0, Math.PI), bowMat);
+bow.position.set(0.02, 0.5, 0.16);
+bow.rotation.y = 0.58;
+    bow.frustumCulled = false;
+    jar.add(bow);
+
+    const moteMesh = makeInstances(
+      new THREE.SphereGeometry(1, 8, 6),
+      new THREE.MeshBasicMaterial({ color: 0xfff3d4, toneMapped: false }),
+      18
+    );
+    moteMesh.frustumCulled = false;
+    jar.add(moteMesh);
+    const motes = Array.from({ length: 18 }, (_, index) => ({
+      along: index / 17,
+      sway: rnd() * Math.PI * 2,
+      size: 0.008 + rnd() * 0.012
+    }));
+
+    const RAIN_N = 240;
+    const SNOW_N = 150;
+    const SPLASH_N = 72;
+    const dummy = new THREE.Object3D();
+    const dropColor = new THREE.Color();
+
+    function makeInstances(geometry, material, count) {
+      const mesh = new THREE.InstancedMesh(geometry, material, count);
+      mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+      mesh.frustumCulled = false;
+      return mesh;
+    }
+
+    const rainMesh = makeInstances(
+      new THREE.SphereGeometry(1, 8, 6),
+      new THREE.MeshStandardMaterial({
+        color: 0xd8f3ff,
+        emissive: 0xc6e9ff,
+        emissiveIntensity: 0.7,
+        roughness: 0.18,
+        metalness: 0.04
+      }),
+      RAIN_N
+    );
+    const snowMesh = makeInstances(
+      new THREE.IcosahedronGeometry(1, 0),
+      new THREE.MeshStandardMaterial({
+        color: 0xf7fbff,
+        emissive: 0xeef5ff,
+        emissiveIntensity: 0.35,
+        roughness: 0.45
+      }),
+      SNOW_N
+    );
+    const splashMesh = makeInstances(
+      new THREE.SphereGeometry(1, 7, 5),
+      new THREE.MeshStandardMaterial({
+        color: 0xeaf7ff,
+        emissive: 0xd5f0ff,
+        emissiveIntensity: 0.55,
+        roughness: 0.22
+      }),
+      SPLASH_N
+    );
+    jar.add(rainMesh, snowMesh, splashMesh);
+
+    const rains = Array.from({ length: RAIN_N }, () => ({ alive: false, x: 0, y: -4, z: 0, vy: 0, glint: rnd() }));
+    const snows = Array.from({ length: SNOW_N }, () => ({
+      alive: false,
+      x: 0,
+      y: -4,
+      z: 0,
+      vy: 0,
+      phase: rnd() * Math.PI * 2,
+      spin: rnd() * Math.PI,
+      size: 0.016 + rnd() * 0.018
+    }));
+    const splashes = Array.from({ length: SPLASH_N }, () => ({
+      alive: false,
+      x: 0,
+      y: 0,
+      z: 0,
+      vx: 0,
+      vy: 0,
+      vz: 0,
+      life: 0,
+      max: 1,
+      aimed: false
+    }));
+    let splashCursor = 0;
+    let rainAcc = 0;
+    let snowAcc = 0;
+    let lastBolt = -1;
+
+    function hideInstance(mesh, index) {
+      dummy.position.set(0, -6, 0);
+      dummy.scale.set(0.0001, 0.0001, 0.0001);
+      dummy.rotation.set(0, 0, 0);
+      dummy.updateMatrix();
+      mesh.setMatrixAt(index, dummy.matrix);
+    }
+
+    function spawnRain(drop) {
+      const a = rnd() * Math.PI * 2;
+      const rad = Math.sqrt(rnd()) * 0.3 * cloud.scale.x;
+      drop.x = Math.cos(a) * rad + cloud.position.x;
+      drop.z = Math.sin(a) * rad + cloud.position.z;
+      drop.y = cloud.position.y + 0.05 + rnd() * 0.12;
+      drop.vy = -0.15 - rnd() * 0.35;
+      drop.alive = true;
+      drop.glint = rnd();
+    }
+
+    function spawnSnow(flake) {
+      const a = rnd() * Math.PI * 2;
+      const rad = Math.sqrt(rnd()) * 0.34 * cloud.scale.x;
+      flake.x = Math.cos(a) * rad;
+      flake.z = Math.sin(a) * rad;
+      flake.y = cloud.position.y + 0.12 + rnd() * 0.2;
+      flake.vy = -0.1 - rnd() * 0.08;
+      flake.alive = true;
+    }
+
+    function pushSplash(x, y, z, aimed) {
+      const splash = splashes[splashCursor];
+      splashCursor = (splashCursor + 1) % SPLASH_N;
+      const tof = aimed ? 0.58 + rnd() * 0.16 : 0.28 + rnd() * 0.16;
+      const dx = aimed ? POND.x - x + (rnd() - 0.5) * 0.08 : (rnd() - 0.5) * 0.16;
+      const dz = aimed ? POND.z - z + (rnd() - 0.5) * 0.08 : (rnd() - 0.5) * 0.16;
+      const dy = (aimed ? POND.y : y - 0.04) - y;
+      splash.alive = true;
+      splash.aimed = aimed;
+      splash.x = x;
+      splash.y = y;
+      splash.z = z;
+      splash.vx = dx / tof;
+      splash.vz = dz / tof;
+      splash.vy = (dy + 0.5 * GRAVITY * tof * tof) / tof;
+      splash.life = tof;
+      splash.max = tof;
+    }
+
+    function burst(x, y, z) {
+      const count = 4 + Math.floor(rnd() * 3);
+      for (let i = 0; i < count; i += 1) pushSplash(x, y + 0.01, z, i < count - 2);
+    }
+
+    function addRing(x, z) {
+      let slot = rings.find((ring) => ring.z < 0);
+      if (!slot) slot = rings.reduce((oldest, ring) => (ring.z > oldest.z ? ring : oldest));
+      slot.set(x - POND.x, -(z - POND.z), 0.001);
+    }
+
+    function showDrop(mesh, index, x, y, z, sx, sy, sz, rot) {
+      dummy.position.set(x, y, z);
+      dummy.scale.set(sx, sy, sz);
+      dummy.rotation.set(rot * 0.2, rot, 0);
+      dummy.updateMatrix();
+      mesh.setMatrixAt(index, dummy.matrix);
+    }
+
+    const mood = {
+      warm: 0,
+      cool: 0,
+      flash: 0,
+      rain: 0,
+      snow: 0,
+      bow: 0,
+      shaft: 0,
+      cloudScale: 1
+    };
+    const scratch = new THREE.Color();
+
+    function applyMood(time) {
+      scene.background.copy(BASE_BG).lerp(WARM_BG, mood.warm).lerp(COOL_BG, mood.cool);
+      floor.material.color.copy(BASE_FLOOR).lerp(WARM_FLOOR, mood.warm).lerp(COOL_FLOOR, mood.cool);
+      wall.material.color.copy(scene.background);
+      renderer.setClearColor(scene.background, 1);
+      key.color.set("#ffe3c8").lerp(new THREE.Color("#fff0dc"), mood.warm).lerp(new THREE.Color("#e4e7fb"), mood.cool);
+      hemi.color.set("#fff4e8").lerp(new THREE.Color("#e7e9f8"), mood.cool);
+      interior.color.set("#fff1e4").lerp(new THREE.Color("#e6e9ff"), mood.cool);
+      renderer.toneMappingExposure = 1.02 + mood.warm * 0.08 + mood.flash * 0.42 - mood.cool * 0.05;
+      boltLight.intensity = mood.flash * 14;
+      interior.intensity = 0.22 + mood.flash * 0.35 + mood.warm * 0.08;
+
+      puffMats.forEach((mat) => {
+        scratch.copy(LAVENDER).lerp(PEACH, mat.userData.tint);
+        if (mood.warm > 0) scratch.lerp(WARM_CLOUD, mood.warm * (0.35 + mat.userData.tint * 0.4));
+        if (mood.cool > 0) scratch.lerp(COOL_CLOUD, mood.cool * 0.72);
+        if (mood.flash > 0) scratch.lerp(FLASH_TINT, mood.flash * 0.35);
+        mat.color.copy(scratch);
+        mat.emissive.copy(scratch);
+        mat.emissiveIntensity = 0.08 + mood.warm * 0.06 + mood.flash * 0.72;
+      });
+
+      pondMat.uniforms.uTime.value = time;
+      pondMat.uniforms.uRain.value = Math.max(mood.rain, mood.snow * 0.35);
+      pondMat.uniforms.uDeep.value.set("#3f6d78").lerp(new THREE.Color("#6e8ea8"), mood.cool).lerp(new THREE.Color("#4e7c86"), mood.warm);
+      pondMat.uniforms.uLite.value.set("#c5e0df").lerp(new THREE.Color("#e7eef8"), mood.cool);
+      bowMat.uniforms.uStrength.value = mood.bow;
+    }
+
+    function rebuildBolts() {
+      boltA.geometry.dispose();
+      boltB.geometry.dispose();
+      boltA.geometry = makeBoltGeometry(0.09);
+      boltB.geometry = makeBoltGeometry(0.075);
+      boltB.rotation.y = rnd() * Math.PI;
+    }
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.target.set(0, 1.02, 0);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.08;
+    controls.enablePan = false;
+    controls.autoRotate = true;
+    controls.autoRotateSpeed = 0.62;
+    controls.minDistance = 2.7;
+    controls.maxDistance = 8.5;
+    controls.minPolarAngle = 0.72;
+    controls.maxPolarAngle = 1.22;
+    controls.zoomSpeed = 0.7;
+    controls.update();
+
+    let resumeTimer = 0;
+    controls.addEventListener("start", () => {
+      controls.autoRotate = false;
+      renderer.domElement.style.cursor = "grabbing";
+      window.clearTimeout(resumeTimer);
+    });
+    controls.addEventListener("end", () => {
+      renderer.domElement.style.cursor = "grab";
+      resumeTimer = window.setTimeout(() => {
+        controls.autoRotate = true;
+      }, 1400);
+    });
+
+    window.addEventListener("resize", () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    const clock = new THREE.Clock();
+    const flashMarks = [0.18, 0.72, 1.28, 1.8];
+
+    function tick() {
+      const dt = Math.min(clock.getDelta(), 0.05);
+      const elapsed = clock.elapsedTime;
+      const phase = phaseAt(elapsed);
+
+      let cloudTarget = 1;
+      if (phase.id === "swell") cloudTarget = 1 + 0.2 * smoother(0, 1, phase.u);
+      else if (phase.id === "rain" || phase.id === "flash") cloudTarget = 1.2;
+      else if (phase.id === "sun") cloudTarget = lerp(1.18, 1.08, phase.u);
+      else if (phase.id === "snow") cloudTarget = 1.05;
+      else cloudTarget = lerp(1.05, 1, phase.u);
+      const scale = lerp(cloud.scale.x || 1, cloudTarget, 1 - Math.exp(-dt * 2.4));
+      cloud.scale.setScalar(scale);
+      cloud.position.y = 1.14 + Math.sin(elapsed * 0.7) * 0.025;
+      cloud.children.forEach((child) => {
+        if (!child.userData.base) return;
+        const wob = 0.018;
+        child.position.x = child.userData.base.x + Math.sin(elapsed * 0.65 + child.userData.phase) * wob;
+        child.position.z = child.userData.base.z + Math.cos(elapsed * 0.53 + child.userData.phase) * wob;
+      });
+
+      mood.warm = 0;
+      mood.cool = 0;
+      mood.flash = 0;
+      mood.rain = 0;
+      mood.snow = 0;
+      mood.bow = 0;
+      mood.shaft = 0;
+      if (phase.id === "rain") mood.rain = smoother(0, 0.18, phase.u);
+      if (phase.id === "flash") {
+        mood.rain = 0.7;
+        for (const mark of flashMarks) {
+          const dist = Math.abs(phase.local - mark);
+          if (dist < 0.32) mood.flash = Math.max(mood.flash, (1 - dist / 0.32) ** 1.5);
+        }
+        let slot = -1;
+        flashMarks.forEach((mark, index) => {
+          if (Math.abs(phase.local - mark) < 0.035) slot = index;
+        });
+        if (slot !== -1 && slot !== lastBolt) {
+          lastBolt = slot;
+          rebuildBolts();
+        }
+      } else {
+        lastBolt = -1;
+      }
+      if (phase.id === "sun") {
+        mood.warm = smoother(0, 0.32, phase.u);
+        mood.bow = smoother(0.12, 0.42, phase.u);
+        mood.shaft = smoother(0.02, 0.28, phase.u);
+      }
+      if (phase.id === "snow") {
+        mood.warm = 1 - smoother(0, 0.35, phase.u);
+        mood.cool = smoother(0.12, 0.55, phase.u);
+        mood.snow = smoother(0, 0.25, phase.u);
+        mood.bow = 1 - smoother(0, 0.32, phase.u);
+        mood.shaft = (1 - smoother(0, 0.22, phase.u)) * 0.35;
+      }
+      if (phase.id === "ease") {
+        mood.cool = 1 - smoother(0.1, 0.95, phase.u);
+        mood.snow = 1 - smoother(0.05, 0.8, phase.u);
+      }
+
+      boltA.visible = mood.flash > 0.08;
+      boltB.visible = mood.flash > 0.16;
+      boltA.position.copy(cloud.position);
+      boltB.position.copy(cloud.position);
+      boltB.position.x += 0.1;
+      boltB.position.z -= 0.05;
+      boltLight.position.copy(cloud.position);
+      motes.forEach((mote, index) => {
+        if (mood.shaft < 0.05) {
+          hideInstance(moteMesh, index);
+          return;
+        }
+        const along = (mote.along + elapsed * 0.035) % 1;
+        const sway = Math.sin(elapsed * 1.4 + mote.sway) * 0.035;
+        const x = lerp(0.46, 0.04, along) + sway;
+        const y = lerp(1.62, 0.62, along);
+        const z = lerp(0.24, 0.1, along) + Math.cos(elapsed * 1.1 + mote.sway) * 0.03;
+        const s = mote.size * mood.shaft;
+        showDrop(moteMesh, index, x, y, z, s, s, s, 0);
+      });
+      moteMesh.instanceMatrix.needsUpdate = true;
+
+      const rainRate = mood.rain * 150;
+      rainAcc += rainRate * dt;
+      let rainBudget = Math.min(14, Math.floor(rainAcc));
+      rainAcc -= rainBudget;
+      rains.forEach((drop, index) => {
+        if (!drop.alive) {
+          if (rainBudget > 0) {
+            spawnRain(drop);
+            rainBudget -= 1;
+          } else {
+            hideInstance(rainMesh, index);
+            return;
+          }
+        }
+        drop.vy -= 2.8 * dt;
+        drop.y += drop.vy * dt;
+        const hy = hillY(drop.x, drop.z);
+        if (hy !== null && drop.y <= hy) {
+          drop.alive = false;
+          burst(drop.x, hy, drop.z);
+          hideInstance(rainMesh, index);
+          return;
+        }
+        if (drop.y <= POND.y && inPond(drop.x, drop.z)) {
+          drop.alive = false;
+          addRing(drop.x, drop.z);
+          pushSplash(drop.x, POND.y, drop.z, false);
+          hideInstance(rainMesh, index);
+          return;
+        }
+        if (drop.y < 0.07 || drop.x * drop.x + drop.z * drop.z > 0.72) {
+          drop.alive = false;
+          hideInstance(rainMesh, index);
+          return;
+        }
+        const stretch = Math.min(0.055, 0.02 + Math.abs(drop.vy) * 0.008);
+        showDrop(rainMesh, index, drop.x, drop.y, drop.z, 0.011, stretch, 0.011, elapsed + drop.glint);
+        if (index % 3 === 0) {
+          const glint = 0.75 + 0.25 * (0.5 + 0.5 * Math.sin(elapsed * 18 + drop.glint * 20));
+          dropColor.setRGB(0.72 * glint, 0.88 * glint, glint);
+          rainMesh.setColorAt(index, dropColor);
+        }
+      });
+      rainMesh.instanceMatrix.needsUpdate = true;
+      if (rainMesh.instanceColor) rainMesh.instanceColor.needsUpdate = true;
+
+      const snowRate = mood.snow * 42;
+      snowAcc += snowRate * dt;
+      let snowBudget = Math.min(8, Math.floor(snowAcc));
+      snowAcc -= snowBudget;
+      snows.forEach((flake, index) => {
+        if (!flake.alive) {
+          if (snowBudget > 0) {
+            spawnSnow(flake);
+            snowBudget -= 1;
+          } else {
+            hideInstance(snowMesh, index);
+            return;
+          }
+        }
+        flake.y += flake.vy * dt;
+        flake.x += Math.sin(elapsed * 0.6 + flake.phase) * 0.08 * dt;
+        flake.z += Math.cos(elapsed * 0.45 + flake.phase) * 0.06 * dt;
+        const hy = hillY(flake.x, flake.z);
+        const hitHill = hy !== null && flake.y <= hy + 0.01;
+        const hitPond = flake.y <= POND.y && inPond(flake.x, flake.z);
+        const hitFloor = flake.y < 0.08;
+        if (hitHill || hitPond || hitFloor || flake.x * flake.x + flake.z * flake.z > 0.7) {
+          if (hitPond) addRing(flake.x, flake.z);
+          flake.alive = false;
+          hideInstance(snowMesh, index);
+          return;
+        }
+        flake.spin += dt * 0.6;
+        showDrop(snowMesh, index, flake.x, flake.y, flake.z, flake.size, flake.size * 0.82, flake.size, flake.spin);
+      });
+      snowMesh.instanceMatrix.needsUpdate = true;
+
+      splashes.forEach((splash, index) => {
+        if (!splash.alive) {
+          hideInstance(splashMesh, index);
+          return;
+        }
+        splash.life -= dt;
+        splash.vy -= GRAVITY * dt;
+        splash.x += splash.vx * dt;
+        splash.y += splash.vy * dt;
+        splash.z += splash.vz * dt;
+        const landed = splash.aimed && splash.vy < 0 && splash.y <= POND.y + 0.02 && inPond(splash.x, splash.z);
+        if (landed) addRing(splash.x, splash.z);
+        if (splash.life <= 0 || landed || splash.y < 0.06) {
+          splash.alive = false;
+          hideInstance(splashMesh, index);
+          return;
+        }
+        const k = Math.max(0.2, splash.life / splash.max);
+        const s = (splash.aimed ? 0.013 : 0.009) * (0.55 + k);
+        showDrop(splashMesh, index, splash.x, splash.y, splash.z, s, s, s, 0);
+      });
+      splashMesh.instanceMatrix.needsUpdate = true;
+
+      rings.forEach((ring) => {
+        if (ring.z < 0) return;
+        ring.z += dt / 0.9;
+        if (ring.z >= 1) ring.z = -1;
+      });
+
+      applyMood(elapsed);
+      controls.update();
+      renderer.render(scene, camera);
+    }
+
+    renderer.render(scene, camera);
+    renderer.setAnimationLoop(tick);
+  </script>
+</body>
+</html>

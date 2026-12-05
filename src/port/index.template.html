@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="color-scheme" content="dark" />
+  <meta name="theme-color" content="#0e1b1c" />
+  <meta name="description" content="集装箱港口：一座封存在透明树脂里的集装箱码头。彩色箱区、岸桥与泊位货船，可拖拽环视、滚轮缩放，点击水面会荡开涟漪。" />
+  <title>集装箱港口</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='13' fill='%23dceae6'/%3E%3Cpath d='M9 42h46v7H9z' fill='%233b6f72'/%3E%3Cpath d='M14 28h13v11H14zm17 0h13v11H31z' fill='%23c65b42'/%3E%3Cpath d='M33 16h2v12h-2zM20 18h26v2H20zM20 18v9' stroke='%23e9e5d8' stroke-width='2' fill='none'/%3E%3Cpath d='M12 49h40' stroke='%237da8a1' stroke-width='2'/%3E%3C/svg%3E" />
+  <!-- Built with three.js (MIT) — threejs.org -->
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body, #app { width: 100%; height: 100%; margin: 0; padding: 0; }
+    html { background: #0e1b1c; }
+    body {
+      overflow: hidden;
+      background:
+        radial-gradient(56% 50% at 53% 36%, rgba(94, 122, 115, 0.96) 0%, rgba(58, 84, 80, 0.74) 32%, rgba(31, 51, 49, 0.28) 60%, rgba(18, 32, 32, 0) 78%),
+        radial-gradient(82% 60% at 80% 0%, rgba(240, 207, 157, 0.13) 0%, rgba(130, 145, 128, 0) 55%),
+        radial-gradient(120% 95% at 18% 104%, rgba(4, 14, 16, 0.72) 0%, rgba(9, 22, 23, 0) 62%),
+        linear-gradient(151deg, #1c2e2d 0%, #112423 42%, #0a1618 100%);
+      color: #dfe7de;
+      overscroll-behavior: none;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: none;
+      -webkit-tap-highlight-color: transparent;
+      cursor: grab;
+    }
+    body:active { cursor: grabbing; }
+    #app {
+      position: relative;
+      isolation: isolate;
+      width: 100%;
+      height: 100%;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      outline: none;
+    }
+    .vignette {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 3;
+      background:
+        radial-gradient(110% 104% at 50% 42%, rgba(0,0,0,0) 52%, rgba(3, 12, 13, 0.16) 80%, rgba(2, 9, 10, 0.38) 100%);
+      mix-blend-mode: normal;
+    }
+    .grain {
+      position: fixed;
+      inset: -20%;
+      pointer-events: none;
+      z-index: 4;
+      opacity: 0.055;
+      mix-blend-mode: soft-light;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)' opacity='.52'/%3E%3C/svg%3E");
+    }
+    .mark {
+      position: fixed;
+      left: max(30px, env(safe-area-inset-left, 0px) + 24px);
+      bottom: max(27px, env(safe-area-inset-bottom, 0px) + 22px);
+      z-index: 6;
+      margin: 0;
+      font-family: "Songti SC", "STSong", "Noto Serif CJK SC", "Source Han Serif SC", serif;
+      font-size: 18px;
+      font-weight: 400;
+      line-height: 1;
+      letter-spacing: 0.34em;
+      color: rgba(228, 235, 222, 0.62);
+      text-shadow: 0 1px 18px rgba(1, 9, 10, 0.62);
+      pointer-events: none;
+      opacity: 0;
+      animation: mark-in 1.3s cubic-bezier(.2,.7,.2,1) 0.45s forwards;
+    }
+    .veil {
+      position: fixed;
+      inset: 0;
+      z-index: 9;
+      background: linear-gradient(151deg, #223634 0%, #122221 58%, #0a1517 100%);
+      pointer-events: none;
+      animation: reveal 1.5s cubic-bezier(.3,.7,.2,1) 0.08s forwards;
+    }
+    @keyframes reveal {
+      0% { opacity: 1; }
+      55% { opacity: 0.62; }
+      100% { opacity: 0; visibility: hidden; }
+    }
+    @keyframes mark-in {
+      0% { opacity: 0; transform: translateY(5px); }
+      100% { opacity: 1; transform: none; }
+    }
+    @media (max-width: 680px) {
+      .mark {
+        left: max(21px, env(safe-area-inset-left, 0px) + 17px);
+        bottom: max(21px, env(safe-area-inset-bottom, 0px) + 16px);
+        font-size: 15px;
+        letter-spacing: 0.3em;
+      }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .veil { animation-duration: 0.01s; animation-delay: 0s; }
+      .mark { animation-duration: 0.01s; animation-delay: 0s; }
+    }
+  </style>
+</head>
+<body>
+  <div id="app"></div>
+  <div class="vignette"></div>
+  <div class="grain"></div>
+  <p class="mark" aria-label="集装箱港口">集装箱港口</p>
+  <div class="veil"></div>
+  <script>
+/*__BUNDLE__*/
+  </script>
+</body>
+</html>

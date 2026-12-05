@@ -1,0 +1,30 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "useDefineForClassFields": true,
+    "module": "ESNext",
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "skipLibCheck": true,
+    "moduleResolution": "bundler",
+    "allowImportingTsExtensions": true,
+    "isolatedModules": true,
+    "moduleDetection": "force",
+    "noEmit": true,
+    "strict": true,
+    "noUnusedLocals": false,
+    "noUnusedParameters": false,
+    "noFallthroughCasesInSwitch": true
+  },
+  "include": [
+    "src/main.ts",
+    "src/materials/**/*.ts",
+    "src/utils/rng.ts",
+    "src/scene/buildBase.ts",
+    "src/scene/buildBuilding.ts",
+    "src/scene/buildInterior.ts",
+    "src/scene/buildBanyanTree.ts",
+    "src/scene/buildStreetProps.ts",
+    "src/scene/buildWaterAndLife.ts",
+    "src/scene/buildAtmosphere.ts"
+  ]
+}

@@ -1,0 +1,944 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="color-scheme" content="dark" />
+  <meta name="theme-color" content="#06080e" />
+  <meta name="description" content="拾光夜市：一条笔直的深夜餐车街，十台亮着灯的手推餐车。拖拽旋转、滚轮缩放，点击街面走动，靠近餐车点一份夜宵。" />
+  <title>拾光夜市</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='13' fill='%2307080f'/%3E%3Cpath d='M17 26h30v7H17z' fill='%23f2ddb5'/%3E%3Cpath d='M20 33h24v16H20z' fill='%23744b35'/%3E%3Ccircle cx='24' cy='51' r='4' fill='%23201d1b'/%3E%3Ccircle cx='40' cy='51' r='4' fill='%23201d1b'/%3E%3Ccircle cx='32' cy='20' r='5' fill='%23ffc36f'/%3E%3Cpath d='M32 8v7' stroke='%23e3cba1' stroke-width='2'/%3E%3C/svg%3E" />
+  <!-- Built with three.js (MIT) — https://threejs.org -->
+  <style>
+    :root {
+      color-scheme: dark;
+      --ink: #f3e7d1;
+      --ink-soft: rgba(243, 231, 209, 0.68);
+      --ink-faint: rgba(243, 231, 209, 0.42);
+      --night: #06080e;
+      --night-soft: rgba(6, 8, 14, 0.72);
+      --amber: #e7b36a;
+      --amber-light: #ffd394;
+      --paper: #f2e4c9;
+      --paper-deep: #e5d1ae;
+      --paper-ink: #2a211a;
+      --paper-muted: rgba(42, 33, 26, 0.58);
+      --seal: #b74835;
+      --serif: "Songti SC", "STSong", "Noto Serif CJK SC", "SimSun", serif;
+      --sans: "PingFang SC", "Hiragino Sans GB", "Noto Sans CJK SC", "Microsoft YaHei", sans-serif;
+      --hand: "Hannotate SC", "Kaiti SC", "STKaiti", "KaiTi", cursive;
+      --pad: clamp(18px, 3vw, 42px);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      padding: 0;
+      background: var(--night);
+      overflow: hidden;
+    }
+    body {
+      font-family: var(--sans);
+      color: var(--ink);
+      overscroll-behavior: none;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+      cursor: grab;
+    }
+    body.is-pointer-down { cursor: grabbing; }
+    button { font: inherit; color: inherit; }
+    button, [tabindex] { outline: none; }
+    button:focus-visible, [tabindex]:focus-visible {
+      outline: 1px solid var(--amber-light);
+      outline-offset: 3px;
+    }
+
+    #app {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      isolation: isolate;
+    }
+    #app canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    .ambient {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
+      background:
+        linear-gradient(180deg, rgba(3, 5, 10, 0.52) 0%, rgba(3, 5, 10, 0) 21%, rgba(3, 5, 10, 0) 76%, rgba(3, 5, 10, 0.48) 100%),
+        radial-gradient(120% 90% at 50% 48%, transparent 52%, rgba(2, 4, 9, 0.42) 100%);
+    }
+    .ambient::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      opacity: 0.05;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)' opacity='.7'/%3E%3C/svg%3E");
+      mix-blend-mode: overlay;
+    }
+
+    #hud {
+      position: fixed;
+      inset: 0;
+      z-index: 3;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: max(24px, env(safe-area-inset-top)) var(--pad) max(22px, env(safe-area-inset-bottom));
+      pointer-events: none;
+    }
+    #hud button, #hud .menu, #hud .receipt-panel { pointer-events: auto; }
+
+    .hud-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 24px;
+    }
+    .brand {
+      display: flex;
+      align-items: flex-start;
+      gap: 16px;
+      filter: drop-shadow(0 2px 18px rgba(0, 0, 0, 0.55));
+    }
+    .brand-index {
+      margin-top: 4px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      color: var(--amber);
+      font-family: var(--serif);
+      font-size: 12px;
+      letter-spacing: 0.06em;
+    }
+    .brand-index::after {
+      content: "";
+      width: 1px;
+      height: 34px;
+      background: linear-gradient(var(--amber), transparent);
+      opacity: 0.55;
+    }
+    .brand-copy { display: grid; gap: 6px; }
+    .eyebrow {
+      margin: 0;
+      color: var(--amber);
+      font-size: 9px;
+      font-weight: 500;
+      letter-spacing: 0.23em;
+      line-height: 1.4;
+      text-transform: uppercase;
+    }
+    .brand h1 {
+      margin: 0;
+      font-family: var(--serif);
+      font-weight: 600;
+      font-size: clamp(24px, 2.6vw, 34px);
+      line-height: 1.08;
+      letter-spacing: 0.14em;
+      text-shadow: 0 2px 26px rgba(0, 0, 0, 0.5);
+    }
+    .tagline {
+      margin: 1px 0 0;
+      color: var(--ink-soft);
+      font-size: 11px;
+      letter-spacing: 0.13em;
+    }
+    .embed-tip { display: none; }
+    body.is-embedded .brand .tagline:not(.embed-tip) { display: none; }
+    body.is-embedded .embed-tip { display: block; }
+    body.is-embedded .start-hint { display: none; }
+    body.is-embedded .hud-bottom { display: none; }
+
+    .hud-actions {
+      display: flex;
+      align-items: flex-start;
+      gap: clamp(14px, 2vw, 26px);
+    }
+    /* 收藏页的 iframe 右上角有「独立打开」悬浮按钮 */
+    body.is-embedded .hud-actions { margin-top: 40px; }
+    .stamp-block {
+      display: grid;
+      gap: 8px;
+      min-width: 158px;
+    }
+    .stamp-label {
+      display: flex;
+      justify-content: space-between;
+      gap: 18px;
+      margin: 0;
+      color: var(--ink-soft);
+      font-size: 10px;
+      letter-spacing: 0.12em;
+    }
+    .stamp-label strong {
+      color: var(--ink);
+      font-weight: 500;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: 0.05em;
+    }
+    .stamps {
+      display: grid;
+      grid-template-columns: repeat(10, 1fr);
+      gap: 3px;
+      width: 100%;
+      max-width: 206px;
+    }
+    .stamp-dot {
+      height: 15px;
+      display: grid;
+      place-items: center;
+      border: 1px solid rgba(243, 231, 209, 0.16);
+      border-radius: 3px;
+      color: rgba(243, 231, 209, 0.28);
+      font-size: 6px;
+      font-variant-numeric: tabular-nums;
+      line-height: 1;
+      transition: background-color 0.5s ease, border-color 0.5s ease, color 0.5s ease, transform 0.5s ease;
+    }
+    .stamp-dot.is-on {
+      border-color: rgba(231, 179, 106, 0.68);
+      background: rgba(231, 179, 106, 0.18);
+      color: var(--amber-light);
+      transform: translateY(-1px);
+    }
+
+    .receipt-toggle {
+      appearance: none;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-height: 38px;
+      padding: 0 13px;
+      border: 1px solid rgba(243, 231, 209, 0.2);
+      border-radius: 999px;
+      background: rgba(11, 14, 21, 0.54);
+      color: var(--ink-soft);
+      font-size: 10px;
+      letter-spacing: 0.11em;
+      white-space: nowrap;
+      cursor: pointer;
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      transition: border-color 0.3s ease, color 0.3s ease, background-color 0.3s ease, box-shadow 0.3s ease;
+    }
+    .receipt-toggle:hover { border-color: rgba(231, 179, 106, 0.65); color: var(--ink); }
+    .receipt-toggle strong {
+      min-width: 18px;
+      height: 18px;
+      display: grid;
+      place-items: center;
+      border-radius: 50%;
+      background: rgba(231, 179, 106, 0.18);
+      color: var(--amber-light);
+      font-size: 9px;
+      font-weight: 500;
+      font-variant-numeric: tabular-nums;
+    }
+    .receipt-toggle svg { width: 13px; height: 13px; opacity: 0.72; }
+    .receipt-toggle.is-highlight {
+      border-color: rgba(231, 179, 106, 0.9);
+      background: rgba(47, 33, 21, 0.64);
+      box-shadow: 0 0 0 4px rgba(231, 179, 106, 0.06);
+      color: var(--ink);
+    }
+
+    .start-hint {
+      position: absolute;
+      left: 50%;
+      bottom: max(76px, calc(env(safe-area-inset-bottom) + 66px));
+      transform: translateX(-50%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 9px;
+      color: var(--ink-soft);
+      text-align: center;
+      transition: opacity 0.8s ease, transform 0.8s ease;
+    }
+    .start-hint.is-hidden { opacity: 0; transform: translate(-50%, 10px); pointer-events: none; }
+    .start-hint-line {
+      position: relative;
+      width: 1px;
+      height: 30px;
+      background: linear-gradient(transparent, rgba(231, 179, 106, 0.8), transparent);
+    }
+    .start-hint-line::before,
+    .start-hint-line::after {
+      content: "";
+      position: absolute;
+      left: -5px;
+      width: 11px;
+      height: 11px;
+      border: 1px solid rgba(231, 179, 106, 0.7);
+      border-radius: 50%;
+    }
+    .start-hint-line::before { top: 3px; opacity: 0.35; }
+    .start-hint-line::after { top: 10px; opacity: 0.85; width: 7px; height: 7px; left: -3px; }
+    .start-hint p {
+      margin: 0;
+      font-family: var(--serif);
+      font-size: 13px;
+      letter-spacing: 0.18em;
+    }
+    .start-hint small {
+      color: var(--ink-faint);
+      font-size: 9px;
+      letter-spacing: 0.14em;
+    }
+
+    .hud-bottom {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 20px;
+      pointer-events: none;
+    }
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0;
+      max-width: 620px;
+      color: var(--ink-faint);
+      font-size: 9px;
+      line-height: 1.9;
+      letter-spacing: 0.1em;
+      text-shadow: 0 1px 8px rgba(0, 0, 0, 0.9);
+    }
+    .controls span { white-space: nowrap; }
+    .touch-only { display: none; }
+    .controls span + span::before {
+      content: "·";
+      margin: 0 9px;
+      color: rgba(231, 179, 106, 0.55);
+    }
+    .controls b {
+      color: var(--ink-soft);
+      font-weight: 500;
+    }
+    .late-note {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--ink-faint);
+      font-size: 9px;
+      letter-spacing: 0.11em;
+      white-space: nowrap;
+    }
+    .late-note::before {
+      content: "";
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: var(--amber);
+      box-shadow: 0 0 10px rgba(255, 195, 111, 0.8);
+      animation: pulse-dot 3.2s ease-in-out infinite;
+    }
+    @keyframes pulse-dot {
+      0%, 100% { opacity: 0.45; transform: scale(0.82); }
+      50% { opacity: 1; transform: scale(1); }
+    }
+
+    .stall-menu {
+      position: fixed;
+      right: max(var(--pad), env(safe-area-inset-right));
+      bottom: max(62px, calc(env(safe-area-inset-bottom) + 54px));
+      width: min(382px, calc(100vw - var(--pad) * 2));
+      padding: 19px 20px 16px;
+      border: 1px solid rgba(70, 46, 28, 0.3);
+      border-radius: 4px;
+      color: var(--paper-ink);
+      background:
+        linear-gradient(135deg, rgba(255, 250, 238, 0.92), rgba(235, 218, 190, 0.97)),
+        var(--paper);
+      box-shadow:
+        0 22px 70px rgba(0, 0, 0, 0.48),
+        0 2px 0 rgba(255, 247, 226, 0.55) inset;
+      opacity: 0;
+      transform: translateY(14px);
+      transition: opacity 0.38s ease, transform 0.38s cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+    .stall-menu[hidden] { display: none; }
+    .stall-menu.is-visible { opacity: 1; transform: translateY(0); }
+    .stall-menu::before {
+      content: "";
+      position: absolute;
+      inset: 7px;
+      border: 1px solid rgba(84, 54, 31, 0.14);
+      pointer-events: none;
+    }
+    .menu-head {
+      position: relative;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .menu-kicker {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      margin: 0 0 7px;
+      color: var(--paper-muted);
+      font-size: 8px;
+      letter-spacing: 0.18em;
+    }
+    .menu-kicker .live-dot {
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: #9c4c35;
+      box-shadow: 0 0 8px rgba(156, 76, 53, 0.8);
+    }
+    .menu-no {
+      color: var(--seal);
+      font-family: var(--serif);
+      font-weight: 700;
+      letter-spacing: 0.02em;
+    }
+    .menu-name {
+      margin: 0;
+      font-family: var(--serif);
+      font-size: clamp(21px, 2.2vw, 27px);
+      font-weight: 700;
+      line-height: 1.16;
+      letter-spacing: 0.07em;
+    }
+    .menu-en {
+      margin: 4px 0 0;
+      color: var(--paper-muted);
+      font-size: 8px;
+      letter-spacing: 0.16em;
+    }
+    .menu-close,
+    .receipt-close {
+      appearance: none;
+      flex: 0 0 auto;
+      width: 27px;
+      height: 27px;
+      display: grid;
+      place-items: center;
+      border: 1px solid rgba(62, 42, 25, 0.18);
+      border-radius: 50%;
+      background: transparent;
+      color: rgba(62, 42, 25, 0.62);
+      cursor: pointer;
+      transition: border-color 0.2s ease, color 0.2s ease;
+    }
+    .menu-close:hover, .receipt-close:hover { border-color: rgba(62, 42, 25, 0.6); color: var(--paper-ink); }
+    .menu-close svg, .receipt-close svg { width: 11px; height: 11px; }
+    .menu-signature-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin: 13px 0 10px;
+      padding: 8px 0;
+      border-top: 1px dashed rgba(84, 54, 31, 0.24);
+      border-bottom: 1px dashed rgba(84, 54, 31, 0.24);
+    }
+    .menu-signature {
+      margin: 0;
+      color: #6d4b31;
+      font-family: var(--hand);
+      font-size: 16px;
+      line-height: 1.2;
+    }
+    .menu-signature::before { content: "“"; }
+    .menu-signature::after { content: "”"; }
+    .menu-tag {
+      color: var(--seal);
+      font-family: var(--hand);
+      font-size: 11px;
+      letter-spacing: 0.05em;
+      transform: rotate(-2deg);
+      border: 1px solid rgba(183, 72, 53, 0.36);
+      border-radius: 2px;
+      padding: 2px 6px 1px;
+      white-space: nowrap;
+    }
+    .menu-items { display: grid; gap: 0; }
+    .menu-item {
+      appearance: none;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      width: 100%;
+      min-height: 51px;
+      padding: 8px 2px;
+      border: 0;
+      border-bottom: 1px solid rgba(84, 54, 31, 0.1);
+      background: transparent;
+      text-align: left;
+      cursor: pointer;
+      transition: background-color 0.18s ease, padding-left 0.18s ease;
+    }
+    .menu-item:hover, .menu-item:focus-visible {
+      padding-left: 6px;
+      background: rgba(129, 86, 48, 0.07);
+    }
+    .menu-item-label {
+      flex: 1 1 auto;
+      display: grid;
+      gap: 3px;
+      min-width: 0;
+    }
+    .menu-item-name {
+      color: var(--paper-ink);
+      font-family: var(--serif);
+      font-size: 14px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .menu-item-label small {
+      color: var(--paper-muted);
+      font-size: 9px;
+      letter-spacing: 0.06em;
+    }
+    .menu-item-price {
+      flex: 0 0 auto;
+      color: var(--seal);
+      font-family: var(--serif);
+      font-size: 17px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+    .menu-item-price small {
+      margin-left: 2px;
+      color: var(--paper-muted);
+      font-family: var(--sans);
+      font-size: 8px;
+      font-weight: 400;
+    }
+    .menu-item-add {
+      flex: 0 0 auto;
+      width: 21px;
+      height: 21px;
+      display: grid;
+      place-items: center;
+      border: 1px solid rgba(84, 54, 31, 0.24);
+      border-radius: 50%;
+      color: rgba(84, 54, 31, 0.58);
+      font-size: 13px;
+      line-height: 1;
+      transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+    }
+    .menu-item:hover .menu-item-add {
+      border-color: var(--seal);
+      background: var(--seal);
+      color: #fff7e7;
+    }
+    .menu-foot {
+      margin: 12px 0 0;
+      color: var(--paper-muted);
+      font-size: 8px;
+      letter-spacing: 0.1em;
+      text-align: center;
+    }
+    .menu-foot.is-stamped { color: #7d5a37; }
+
+    .receipt-panel {
+      position: fixed;
+      top: max(86px, calc(env(safe-area-inset-top) + 74px));
+      right: max(var(--pad), env(safe-area-inset-right));
+      width: min(318px, calc(100vw - var(--pad) * 2));
+      max-height: min(58vh, 520px);
+      overflow: auto;
+      padding: 19px 18px 16px;
+      color: var(--paper-ink);
+      background:
+        repeating-linear-gradient(0deg, transparent 0 26px, rgba(102, 74, 48, 0.07) 26px 27px),
+        #f0e2c6;
+      border: 1px solid rgba(255, 249, 231, 0.52);
+      box-shadow: 0 26px 80px rgba(0, 0, 0, 0.5);
+      transform-origin: top right;
+      animation: receipt-in 0.34s cubic-bezier(0.2, 0.8, 0.2, 1);
+      scrollbar-width: thin;
+      scrollbar-color: rgba(74, 51, 32, 0.3) transparent;
+    }
+    .receipt-panel[hidden] { display: none; }
+    @keyframes receipt-in {
+      from { opacity: 0; transform: translateY(-7px) scale(0.98); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .receipt-panel::after {
+      content: "";
+      display: block;
+      height: 10px;
+      margin: 12px -18px -16px;
+      background:
+        linear-gradient(135deg, transparent 5px, #f0e2c6 0) 0 0 / 10px 10px repeat-x,
+        linear-gradient(45deg, transparent 5px, #f0e2c6 0) 5px 0 / 10px 10px repeat-x;
+    }
+    .receipt-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .receipt-kicker {
+      margin: 0 0 5px;
+      color: var(--paper-muted);
+      font-size: 8px;
+      letter-spacing: 0.17em;
+    }
+    .receipt-title {
+      margin: 0;
+      font-family: var(--serif);
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+    }
+    .receipt-meta {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      margin: 12px 0 0;
+      padding-bottom: 8px;
+      border-bottom: 1px dashed rgba(84, 54, 31, 0.3);
+      color: var(--paper-muted);
+      font-size: 8px;
+      letter-spacing: 0.08em;
+    }
+    .receipt-list {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+    .receipt-group { padding: 10px 0 7px; border-bottom: 1px dashed rgba(84, 54, 31, 0.18); }
+    .receipt-group:last-child { border-bottom: 0; }
+    .receipt-group-head {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 6px;
+      font-family: var(--serif);
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+    }
+    .receipt-no { color: var(--paper-muted); font-family: var(--sans); font-size: 7px; font-weight: 400; letter-spacing: 0.1em; }
+    .receipt-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 2px 0;
+      color: rgba(42, 33, 26, 0.73);
+      font-size: 10px;
+      letter-spacing: 0.04em;
+    }
+    .receipt-row span:last-child { font-variant-numeric: tabular-nums; }
+    .receipt-empty {
+      margin: 16px 0 6px;
+      color: var(--paper-muted);
+      font-family: var(--hand);
+      font-size: 14px;
+      line-height: 1.7;
+      text-align: center;
+    }
+    .receipt-total-row {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      margin-top: 13px;
+      padding-top: 10px;
+      border-top: 1px solid rgba(84, 54, 31, 0.36);
+    }
+    .receipt-total-row span {
+      font-size: 9px;
+      letter-spacing: 0.14em;
+      color: var(--paper-muted);
+    }
+    .receipt-total-row strong {
+      font-family: var(--serif);
+      font-size: 25px;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      font-variant-numeric: tabular-nums;
+    }
+    .receipt-thanks {
+      margin: 3px 0 0;
+      color: rgba(42, 33, 26, 0.46);
+      font-family: var(--hand);
+      font-size: 10px;
+      text-align: right;
+    }
+    .receipt-panel.is-complete .receipt-thanks { color: var(--seal); }
+
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: max(120px, calc(env(safe-area-inset-bottom) + 110px));
+      z-index: 6;
+      max-width: min(440px, calc(100vw - 36px));
+      padding: 10px 16px;
+      border: 1px solid rgba(231, 179, 106, 0.3);
+      border-radius: 999px;
+      background: rgba(9, 12, 18, 0.82);
+      color: var(--ink);
+      font-size: 10px;
+      letter-spacing: 0.07em;
+      line-height: 1.6;
+      text-align: center;
+      opacity: 0;
+      transform: translate(-50%, 8px);
+      pointer-events: none;
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      transition: opacity 0.35s ease, transform 0.35s ease;
+    }
+    .toast.is-visible { opacity: 1; transform: translate(-50%, 0); }
+
+    #loading {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      background:
+        radial-gradient(80% 70% at 50% 45%, #0b111b 0%, #06080e 70%);
+      transition: opacity 0.85s ease;
+    }
+    #loading.is-done { opacity: 0; pointer-events: none; }
+    .loader-lantern {
+      position: relative;
+      width: 44px;
+      height: 48px;
+      margin-bottom: 5px;
+    }
+    .loader-lantern::before {
+      content: "";
+      position: absolute;
+      inset: 5px 3px;
+      border-radius: 48% 48% 44% 44%;
+      background: radial-gradient(circle at 50% 40%, #ffe4ae 0%, #f5b966 43%, #b8783e 100%);
+      box-shadow: 0 0 34px 12px rgba(244, 183, 101, 0.22), 0 0 4px rgba(255, 230, 180, 0.7) inset;
+      animation: lantern-breathe 3s ease-in-out infinite;
+    }
+    .loader-lantern::after {
+      content: "";
+      position: absolute;
+      left: 50%;
+      top: -2px;
+      width: 1px;
+      height: 9px;
+      background: rgba(226, 195, 146, 0.5);
+    }
+    @keyframes lantern-breathe {
+      0%, 100% { opacity: 0.82; transform: scale(0.97); }
+      50% { opacity: 1; transform: scale(1.02); }
+    }
+    .loading-title {
+      margin: 8px 0 0;
+      color: var(--ink);
+      font-family: var(--serif);
+      font-size: 20px;
+      letter-spacing: 0.22em;
+    }
+    .loading-sub {
+      margin: 0;
+      color: var(--ink-faint);
+      font-size: 9px;
+      letter-spacing: 0.16em;
+    }
+
+    .noscript {
+      position: fixed;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      z-index: 20;
+      padding: 32px;
+      background: var(--night);
+      color: var(--ink);
+      font-size: 14px;
+      line-height: 1.8;
+      text-align: center;
+    }
+
+    @media (max-width: 900px) {
+      .stamp-block { min-width: 132px; }
+      .stamps { max-width: 168px; }
+      .stamp-dot { height: 13px; font-size: 0; }
+      .tagline { display: none; }
+      .controls .mouse-only { display: none; }
+      .controls span + span::before { display: none; }
+      .controls span { margin-right: 10px; }
+      .touch-only { display: inline; }
+    }
+
+    @media (max-width: 680px) {
+      #hud {
+        padding: max(18px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom));
+      }
+      .hud-top { gap: 12px; }
+      .brand { gap: 10px; }
+      .brand-index { display: none; }
+      .brand h1 { font-size: 22px; letter-spacing: 0.1em; }
+      .eyebrow { font-size: 7px; letter-spacing: 0.16em; }
+      .brand-copy { gap: 4px; }
+      .hud-actions { gap: 9px; }
+      .stamp-block { min-width: 112px; gap: 6px; }
+      .stamp-label { font-size: 8px; letter-spacing: 0.06em; }
+      .stamps { max-width: 116px; gap: 4px; }
+      .stamp-dot { height: 7px; border-radius: 50%; font-size: 0; border-color: rgba(243, 231, 209, 0.24); }
+      .stamp-dot.is-on { transform: none; }
+      .touch-only { display: inline; }
+      .receipt-toggle { min-height: 32px; padding: 0 9px; font-size: 8px; gap: 6px; }
+      .receipt-toggle svg { display: none; }
+      .controls { max-width: 216px; font-size: 8px; line-height: 1.8; letter-spacing: 0.06em; }
+      .late-note { display: none; }
+      .start-hint { bottom: max(92px, calc(env(safe-area-inset-bottom) + 82px)); }
+      .start-hint p { font-size: 12px; letter-spacing: 0.12em; }
+      .start-hint small { font-size: 8px; }
+      .stall-menu {
+        right: 10px;
+        left: 10px;
+        bottom: max(10px, env(safe-area-inset-bottom));
+        width: auto;
+        padding: 17px 16px 14px;
+        border-radius: 5px;
+      }
+      .menu-name { font-size: 22px; }
+      .menu-item { min-height: 48px; }
+      .menu-item-name { font-size: 13px; }
+      .receipt-panel {
+        top: max(72px, calc(env(safe-area-inset-top) + 64px));
+        right: 12px;
+        left: 12px;
+        width: auto;
+        max-height: 56vh;
+      }
+      .toast { bottom: max(96px, calc(env(safe-area-inset-bottom) + 88px)); font-size: 9px; }
+      .hud-bottom { padding-bottom: 2px; }
+    }
+
+    @media (max-height: 620px) and (orientation: landscape) {
+      .tagline, .hud-bottom { display: none; }
+      .stall-menu { bottom: 12px; }
+      .start-hint { bottom: 48px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.001ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.001ms !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="app" role="img" aria-label="拾光夜市：一条笔直的夜市街，两侧共十台手推餐车，暖黄纸灯笼与灯箱把街道照亮。点击或轻触街面可以走动。"></div>
+  <div class="ambient" aria-hidden="true"></div>
+
+  <div id="hud">
+    <header class="hud-top">
+      <div class="brand">
+        <div class="brand-index" aria-hidden="true">07</div>
+        <div class="brand-copy">
+          <p class="eyebrow">CITY COLLECTION · SHIGUANG NIGHT MARKET</p>
+          <h1>拾光夜市</h1>
+          <p class="tagline">一条街，十盏灯，慢慢吃到收摊。</p>
+          <p class="tagline embed-tip">点击 / 轻触街面走位 · 靠近餐车点单</p>
+        </div>
+      </div>
+
+      <div class="hud-actions">
+        <div class="stamp-block" aria-label="小摊印章收集进度">
+          <p class="stamp-label"><span>小摊印章</span><strong id="stamp-count">0 / 10</strong></p>
+          <div id="stamp-progress" class="stamps" role="list"></div>
+        </div>
+        <button id="receipt-toggle" class="receipt-toggle" type="button" aria-controls="receipt-panel" aria-expanded="false">
+          <svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M4 2.5h8v11l-2-1.2-2 1.2-2-1.2-2 1.2v-11Z" stroke="currentColor" stroke-width="1.1" stroke-linejoin="round"/><path d="M6 6h4M6 8.6h4" stroke="currentColor" stroke-width="1.1" stroke-linecap="round"/></svg>
+          <span>今晚的小票</span>
+          <strong id="receipt-count">0</strong>
+        </button>
+      </div>
+    </header>
+
+    <div id="start-hint" class="start-hint" aria-hidden="true">
+      <span class="start-hint-line"></span>
+      <p>点击 / 轻触街面，去灯下走走</p>
+      <small>TAKE A SLOW WALK · ORDER SOMETHING WARM</small>
+    </div>
+
+    <footer class="hud-bottom">
+      <div class="controls">
+        <span class="mouse-only"><b>拖动</b> 旋转视角</span>
+        <span class="mouse-only"><b>滚轮</b> 拉近拉远</span>
+        <span><b>点击 / 轻触街面</b> 走位 · 靠近餐车点单</span>
+        <span class="touch-only"><b>双指</b> 缩放</span>
+      </div>
+      <div class="late-note">OPEN LATE · 17:00 — 02:00</div>
+    </footer>
+
+    <aside id="stall-menu" class="stall-menu" aria-label="餐车菜单" hidden>
+      <div class="menu-head">
+        <div>
+          <p class="menu-kicker"><span class="live-dot"></span><span>夜宵摊 · 营业中</span><span class="menu-no" id="menu-no">01</span></p>
+          <h2 id="menu-name" class="menu-name">东北烤冷面</h2>
+          <p id="menu-en" class="menu-en">GRILLED COLD NOODLE</p>
+        </div>
+        <button id="menu-close" class="menu-close" type="button" aria-label="收起菜单" title="收起菜单">
+          <svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="m4 4 8 8m0-8-8 8" stroke="currentColor" stroke-width="1.25" stroke-linecap="round"/></svg>
+        </button>
+      </div>
+      <div class="menu-signature-row">
+        <p id="menu-signature" class="menu-signature">加蛋加肠</p>
+        <span id="menu-tag" class="menu-tag">铁板现烤</span>
+      </div>
+      <div id="menu-items" class="menu-items" role="list"></div>
+      <p id="menu-foot" class="menu-foot">点一份，盖一枚本摊印章</p>
+    </aside>
+
+    <section id="receipt-panel" class="receipt-panel" aria-label="今晚的小票" hidden>
+      <div class="receipt-head">
+        <div>
+          <p class="receipt-kicker">SHIGUANG NIGHT MARKET · RECEIPT</p>
+          <h2 class="receipt-title">今晚的小票</h2>
+        </div>
+        <button id="receipt-close" class="receipt-close" type="button" aria-label="收起小票" title="收起小票">
+          <svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="m4 4 8 8m0-8-8 8" stroke="currentColor" stroke-width="1.25" stroke-linecap="round"/></svg>
+        </button>
+      </div>
+      <p class="receipt-meta"><span>拾光夜市 · 沿街流动摊</span><span>不设找零，只收晚风</span></p>
+      <p id="receipt-empty" class="receipt-empty">小票还是空的。去灯下点一份热的吧。</p>
+      <ul id="receipt-list" class="receipt-list"></ul>
+      <div class="receipt-total-row"><span>合计 · TOTAL</span><strong id="receipt-total">¥0</strong></div>
+      <p class="receipt-thanks">慢慢吃 · 慢慢逛 · 今夜愉快</p>
+    </section>
+
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  </div>
+
+  <div id="loading" role="status" aria-live="polite">
+    <div class="loader-lantern" aria-hidden="true"></div>
+    <p class="loading-title">拾光夜市</p>
+    <p class="loading-sub">正在把十盏灯点起来</p>
+  </div>
+
+  <noscript>
+    <div class="noscript">这盏灯笼需要 JavaScript 才能亮起来。<br />请启用 JavaScript 后重新打开。</div>
+  </noscript>
+
+  <script>
+/*__BUNDLE__*/
+  </script>
+</body>
+</html>

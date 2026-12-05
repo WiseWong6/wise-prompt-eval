@@ -1,0 +1,340 @@
+{
+  "fileUrl": "works/rainy-conbini-clean/index.html",
+  "viewport": "1600x1000",
+  "defaultInfo": {
+    "camera": [
+      19.649999999999995,
+      27.110000000000003,
+      27.139999999999993
+    ],
+    "target": [
+      0,
+      -1.5999999999999999,
+      0.19999999999999998
+    ],
+    "fov": 33,
+    "bounds": {
+      "minX": -0.7427576992806798,
+      "maxX": 0.6961971521416683,
+      "minY": -0.8749491256441853,
+      "maxY": 0.6783431532864277,
+      "inside": true
+    },
+    "stats": {
+      "calls": 954,
+      "triangles": 18179,
+      "points": 0,
+      "lines": 3034,
+      "dpr": 1,
+      "size": {
+        "width": 1600,
+        "height": 1000
+      }
+    },
+    "fps": 60
+  },
+  "cornerInfo": {
+    "camera": [
+      11,
+      4.699999999999999,
+      10
+    ],
+    "target": [
+      1,
+      1.65,
+      0.1
+    ],
+    "fov": 42,
+    "bounds": {
+      "minX": -1.6174673350330946,
+      "maxX": 1.499340162091858,
+      "minY": -11.975663863438063,
+      "maxY": 0.14736493320700228,
+      "inside": false
+    },
+    "stats": {
+      "calls": 833,
+      "triangles": 16530,
+      "points": 0,
+      "lines": 2746,
+      "dpr": 1,
+      "size": {
+        "width": 1600,
+        "height": 1000
+      }
+    },
+    "fps": 60
+  },
+  "interiorInfo": {
+    "camera": [
+      2.9999999999999996,
+      1.8500000000000008,
+      2.3000000000000003
+    ],
+    "target": [
+      -2.6,
+      0.95,
+      -3.35
+    ],
+    "fov": 56,
+    "bounds": {
+      "minX": -4.672730790367711,
+      "maxX": 4.21828014907783,
+      "minY": -0.7165377789433978,
+      "maxY": 0.5451513584140132,
+      "inside": false
+    },
+    "stats": {
+      "calls": 505,
+      "triangles": 9672,
+      "points": 0,
+      "lines": 2227,
+      "dpr": 1,
+      "size": {
+        "width": 1600,
+        "height": 1000
+      }
+    },
+    "fps": 60
+  },
+  "topInfo": {
+    "camera": [
+      0.19999999999999993,
+      37,
+      13.399999999999997
+    ],
+    "target": [
+      0,
+      0.2,
+      0.2
+    ],
+    "fov": 34,
+    "bounds": {
+      "minX": -0.607392163410081,
+      "maxX": 0.591372913346379,
+      "minY": -0.9070659328570264,
+      "maxY": 0.7731531508772059,
+      "inside": true
+    },
+    "stats": {
+      "calls": 952,
+      "triangles": 18099,
+      "points": 0,
+      "lines": 3034,
+      "dpr": 1,
+      "size": {
+        "width": 1600,
+        "height": 1000
+      }
+    },
+    "fps": 60
+  },
+  "orbit": {
+    "radius": 44,
+    "polar": 0.86,
+    "rows": [
+      {
+        "delta": 0,
+        "inside": true,
+        "minX": -0.743,
+        "maxX": 0.696,
+        "minY": -0.875,
+        "maxY": 0.678
+      },
+      {
+        "delta": 30,
+        "inside": true,
+        "minX": -0.613,
+        "maxX": 0.76,
+        "minY": -0.81,
+        "maxY": 0.65
+      },
+      {
+        "delta": 60,
+        "inside": true,
+        "minX": -0.668,
+        "maxX": 0.588,
+        "minY": -0.63,
+        "maxY": 0.571
+      },
+      {
+        "delta": 90,
+        "inside": true,
+        "minX": -0.744,
+        "maxX": 0.702,
+        "minY": -0.9,
+        "maxY": 0.67
+      },
+      {
+        "delta": 120,
+        "inside": true,
+        "minX": -0.62,
+        "maxX": 0.758,
+        "minY": -0.833,
+        "maxY": 0.642
+      },
+      {
+        "delta": 150,
+        "inside": true,
+        "minX": -0.684,
+        "maxX": 0.576,
+        "minY": -0.643,
+        "maxY": 0.565
+      },
+      {
+        "delta": 180,
+        "inside": true,
+        "minX": -0.759,
+        "maxX": 0.689,
+        "minY": -0.904,
+        "maxY": 0.668
+      },
+      {
+        "delta": 210,
+        "inside": true,
+        "minX": -0.631,
+        "maxX": 0.743,
+        "minY": -0.824,
+        "maxY": 0.645
+      },
+      {
+        "delta": 240,
+        "inside": true,
+        "minX": -0.691,
+        "maxX": 0.563,
+        "minY": -0.626,
+        "maxY": 0.572
+      },
+      {
+        "delta": 270,
+        "inside": true,
+        "minX": -0.758,
+        "maxX": 0.684,
+        "minY": -0.879,
+        "maxY": 0.677
+      },
+      {
+        "delta": 300,
+        "inside": true,
+        "minX": -0.624,
+        "maxX": 0.744,
+        "minY": -0.801,
+        "maxY": 0.653
+      },
+      {
+        "delta": 330,
+        "inside": true,
+        "minX": -0.675,
+        "maxX": 0.574,
+        "minY": -0.612,
+        "maxY": 0.578
+      }
+    ]
+  },
+  "responsive": [
+    {
+      "viewport": [
+        1600,
+        1000
+      ],
+      "fov": 33,
+      "dpr": 1,
+      "bounds": {
+        "minX": -0.7427576992806798,
+        "maxX": 0.6961971521416683,
+        "minY": -0.8749491256441853,
+        "maxY": 0.6783431532864277,
+        "inside": true
+      }
+    },
+    {
+      "viewport": [
+        1280,
+        800
+      ],
+      "fov": 33,
+      "dpr": 1,
+      "bounds": {
+        "minX": -0.7427576992806798,
+        "maxX": 0.6961971521416683,
+        "minY": -0.8749491256441853,
+        "maxY": 0.6783431532864277,
+        "inside": true
+      }
+    },
+    {
+      "viewport": [
+        800,
+        1000
+      ],
+      "fov": 61.29,
+      "dpr": 1,
+      "bounds": {
+        "minX": -0.7427576992806798,
+        "maxX": 0.6961971521416683,
+        "minY": -0.4374745628220926,
+        "maxY": 0.33917157664321385,
+        "inside": true
+      }
+    }
+  ],
+  "drag": {
+    "beforeDrag": [
+      19.649999999999995,
+      27.110000000000003,
+      27.139999999999993
+    ],
+    "afterDrag": [
+      -17.00257647394334,
+      27.110000000000003,
+      28.884464318646568
+    ],
+    "afterSettle": [
+      -17.02855408907087,
+      27.110000000000003,
+      28.86905030927232
+    ],
+    "moved": true,
+    "stableAfterDrag": true,
+    "settleDelta": 0.030206426016718184,
+    "noAutoRotate": true
+  },
+  "limits": {
+    "cameraY": 1.05,
+    "cameraAbovePlinth": true,
+    "minPolar": 0.18,
+    "maxPolar": 1.48,
+    "minDistance": 5.8,
+    "maxDistance": 50,
+    "target": [
+      0,
+      -1.5999999999999999,
+      0.19999999999999998
+    ]
+  },
+  "ui": {
+    "bodyText": "",
+    "bodyChildren": [
+      "SCRIPT",
+      "CANVAS"
+    ],
+    "canvasCount": 1
+  },
+  "appConsole": [],
+  "driverConsoleCount": 0,
+  "pageErrors": [],
+  "externalRequests": [],
+  "requestCount": 1,
+  "retina": {
+    "dpr": 1.25,
+    "cssSize": [
+      1600,
+      1000
+    ],
+    "drawingBuffer": [
+      2000,
+      1250
+    ],
+    "fps": 60
+  }
+}

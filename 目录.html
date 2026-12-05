@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark light">
+  <meta name="description" content="微缩提示词评测：收集公开的微缩场景提示词，用同一道题在不同 Agent、模型与推理档位下重做，并排对照结果。">
+  <title>微缩提示词评测 · Prompt Eval</title>
+  <link rel="icon" type="image/webp" href="collection/wise-avatar.webp">
+  <script>
+    (function () {
+      try {
+        var mode = localStorage.getItem('city-collection-theme');
+        document.documentElement.dataset.theme = mode === 'light' ? 'light' : 'dark';
+      } catch (e) {}
+    })();
+  </script>
+  <link rel="stylesheet" href="collection/collection.css">
+</head>
+<body>
+  <a class="skip-link" href="#collection-list">跳到收藏列表</a>
+
+  <main class="workbench">
+    <aside class="sidebar" aria-label="作品收藏">
+      <header class="sidebar-header">
+        <a class="brand" href="https://wisewong.com" target="_blank" rel="noopener noreferrer" aria-label="打开 Wise Wong 个人网站（新窗口）">
+          <img class="brand-mark" src="collection/wise-avatar.webp" alt="" width="22" height="22">
+          <span class="brand-name">PROMPT EVAL</span>
+        </a>
+        <div class="sidebar-actions">
+          <a id="follow-link" class="icon-btn follow-link morph-toggle" href="https://www.xiaohongshu.com/user/profile/61f3ea4f000000001000db73" target="_blank" rel="noopener noreferrer" aria-label="关注我：打开小红书个人主页（新窗口）" title="关注我">
+            <span class="icon-morph" aria-hidden="true">
+              <span class="icon-morph-glyph" data-icon="user-plus"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6m-3-3h6"/></svg></span>
+              <span class="icon-morph-glyph" data-icon="user-check"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="m16 11 2 2 4-4"/></svg></span>
+            </span>
+          </a>
+          <a id="github-link" class="icon-btn github-link morph-toggle" href="https://github.com/WiseWong6" target="_blank" rel="noopener noreferrer" aria-label="到 GitHub 收藏 Wise Wong 的项目（新窗口）" title="收藏项目">
+            <span class="icon-morph" aria-hidden="true">
+              <span class="icon-morph-glyph" data-icon="github"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 19c-4.3 1.4-4.3-2.5-6-3m12 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 19 4.77 5.07 5.07 0 0 0 18.91 1S17.73.65 15 2.48a13.38 13.38 0 0 0-7 0C5.27.65 4.09 1 4.09 1A5.07 5.07 0 0 0 4 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 8 18.13V22"/></svg></span>
+              <span class="icon-morph-glyph" data-icon="star"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-2.9-5.6 2.9 1.1-6.2L3 9.6l6.2-.9z"/></svg></span>
+              <span class="github-sparkle" data-icon="star"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-2.9-5.6 2.9 1.1-6.2L3 9.6l6.2-.9z"/></svg></span>
+            </span>
+          </a>
+          <button id="theme-toggle" class="icon-btn morph-toggle" type="button" aria-label="外观：深色" title="深色">
+            <span class="icon-morph" aria-hidden="true">
+              <span class="icon-morph-glyph" data-icon="theme-moon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"/></svg></span>
+              <span class="icon-morph-glyph" data-icon="theme-sun"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg></span>
+            </span>
+          </button>
+        </div>
+      </header>
+
+      <div class="sidebar-body">
+        <div class="search-row" role="search">
+          <button id="model-filter" class="model-filter" type="button" aria-haspopup="listbox" aria-expanded="false" aria-controls="model-filter-menu" aria-label="按模型筛选，当前全部" title="按模型筛选：全部">
+            <span id="model-filter-label" class="model-filter-label">全部</span>
+            <svg class="model-filter-chevron" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="m4.5 6.5 3.5 3.5 3.5-3.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+          <div class="search">
+            <svg class="search-icon" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+              <circle cx="9" cy="9" r="5.4" stroke="currentColor" stroke-width="1.4"/>
+              <path d="m13.2 13.2 3.1 3.1" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+            </svg>
+            <input id="search" type="search" placeholder="搜索场景或建筑" aria-label="搜索场景或建筑" autocomplete="off" spellcheck="false">
+            <button id="search-clear" class="search-clear" type="button" aria-label="清空搜索" title="清空搜索（Esc）" hidden>
+              <svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="m4.5 4.5 7 7m0-7-7 7" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
+            </button>
+          </div>
+          <div id="model-filter-menu" class="model-menu" role="listbox" aria-label="按模型筛选" hidden></div>
+        </div>
+
+        <nav id="collection-list" class="collection-list" aria-label="选择收藏"></nav>
+
+        <div id="empty" class="empty" hidden>
+          <p>没有找到这件作品</p>
+          <button id="clear-search" type="button">清空筛选</button>
+        </div>
+
+        <p id="search-status" class="sr-only" role="status" aria-live="polite"></p>
+      </div>
+    </aside>
+
+    <section class="stage" aria-label="微缩场景">
+      <div id="viewer" class="viewer">
+        <div id="panes" class="panes"></div>
+
+        <div id="pending-stage" class="pending-stage" hidden>
+          <span class="pending-mark">待实测</span>
+          <p class="pending-title">这道题还没有可旋转的场景</p>
+          <p class="pending-note">右侧是完整提示词与来源。实测并准备好单文件场景后，再把它换成微缩模型。</p>
+        </div>
+
+        <div id="viewer-hint" class="viewer-hint" aria-hidden="true">
+          <svg viewBox="0 0 20 20" fill="none"><path d="M10 3.2v13.6M3.2 10h13.6" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" opacity=".55"/><path d="M10 3.6 7.7 6M10 3.6 12.3 6M10 16.4 7.7 14M10 16.4l2.3-2.4M3.6 10 6 7.7M3.6 10 6 12.3M16.4 10 14 7.7M16.4 10 14 12.3" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
+          <span>拖动旋转 · 滚轮缩放 · 右键平移</span>
+        </div>
+      </div>
+    </section>
+
+    <aside class="inspector" aria-label="作品信息">
+      <div class="ins-intro">
+        <h1 id="work-title" tabindex="-1">常青公寓</h1>
+
+        <div class="facts">
+          <div class="fact">
+            <span class="fact-label">来源</span>
+            <span class="fact-value">
+              <span id="fact-source">哈尔莫尼亚</span>
+            </span>
+          </div>
+          <div id="facts-single" class="facts-single">
+            <div class="fact">
+              <span class="fact-label">模型</span>
+              <span class="fact-value">
+                <span id="fact-model"></span>
+                <span id="fact-model-note" class="fact-note" hidden></span>
+              </span>
+            </div>
+            <div class="fact" id="fact-agent-row" hidden>
+              <span class="fact-label">Agent</span>
+              <span class="fact-value">
+                <span id="fact-agent"></span>
+              </span>
+            </div>
+            <div class="fact">
+              <span class="fact-label">耗时</span>
+              <span class="fact-value">
+                <span id="fact-duration"></span>
+                <span id="fact-duration-note" class="fact-note" hidden></span>
+              </span>
+            </div>
+            <div class="fact">
+              <span class="fact-label" title="1M 表示 100 万 Token">Token</span>
+              <span class="fact-value">
+                <span id="fact-tokens"></span>
+                <span id="fact-tokens-note" class="fact-note" hidden></span>
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <section id="model-compare" class="compare" aria-labelledby="model-compare-title" hidden>
+          <header class="compare-head">
+            <h2 id="model-compare-title">模型对照</h2>
+          </header>
+          <table class="model-table">
+            <colgroup>
+              <col class="col-check">
+              <col class="col-model">
+              <col class="col-effort">
+              <col class="col-duration">
+              <col class="col-token">
+            </colgroup>
+            <thead>
+              <tr>
+                <th class="col-check" scope="col"><span class="sr-only">在展台中显示</span></th>
+                <th scope="col">模型 / Agent</th>
+                <th scope="col">推理强度</th>
+                <th scope="col">耗时</th>
+                <th scope="col" title="1M 表示 100 万 Token">Token</th>
+              </tr>
+            </thead>
+            <tbody id="model-table-body"></tbody>
+          </table>
+        </section>
+      </div>
+
+      <section class="prompt" aria-labelledby="prompt-title">
+        <header class="prompt-head">
+          <h2 id="prompt-title">提示词</h2>
+          <button id="copy-prompt" class="copy-btn" type="button" aria-label="复制提示词" title="复制提示词">
+            <svg class="copy-icon" viewBox="0 0 16 16" fill="none" aria-hidden="true"><rect x="5.2" y="5.2" width="7.2" height="7.2" rx="1.6" stroke="currentColor" stroke-width="1.2"/><path d="M3.6 10.6V4.4c0-.7.6-1.2 1.2-1.2h6.2" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
+            <svg class="check-icon" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="m3.6 8.4 2.9 2.9 5.9-6.4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+        </header>
+        <div class="prompt-box">
+          <pre id="prompt-text" tabindex="0" spellcheck="false"></pre>
+        </div>
+      </section>
+    </aside>
+  </main>
+
+  <noscript>
+    <p class="noscript">需要启用 JavaScript 才能查看收藏与微缩场景。</p>
+  </noscript>
+
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+  <script src="collection/pending-works.js"></script>
+  <script src="collection/collection.js"></script>
+  <script src="collection/theme.js"></script>
+</body>
+</html>

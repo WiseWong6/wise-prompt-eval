@@ -1,0 +1,976 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>玻璃罐里的仙人掌绽放</title>
+  <style>
+    html, body {
+      margin: 0;
+      height: 100%;
+      overflow: hidden;
+      background: #f3ebe3;
+      touch-action: none;
+    }
+    canvas { display: block; width: 100%; height: 100%; }
+  </style>
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"
+    }
+  }
+  </script>
+</head>
+<body>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+const LOOP = 10;
+const DOME_R = 1.46;
+const DOME_BASE = 0.025;
+const WALL = 0.062;
+
+const PALETTE = [
+  new THREE.Color('#ff8b74'),
+  new THREE.Color('#ffe6a4'),
+  new THREE.Color('#d8c0f0'),
+];
+
+const BG = 0xf3ebe3;
+
+function clamp(v, a, b) { return Math.min(b, Math.max(a, v)); }
+function smoothstep(t) {
+  t = clamp(t, 0, 1);
+  return t * t * (3 - 2 * t);
+}
+function easeOutElastic(t) {
+  if (t <= 0) return 0;
+  if (t >= 1) return 1;
+  const c4 = (2 * Math.PI) / 3;
+  return Math.pow(2, -10 * t) * Math.sin((t * 10 - 0.75) * c4) + 1;
+}
+function rainAmount(t) {
+  if (t < 0.4) return smoothstep(t / 0.4);
+  if (t < 3.55) return 1;
+  if (t < 4.55) return 1 - smoothstep((t - 3.55) / 1);
+  return 0;
+}
+function wetnessAt(t) {
+  if (t < 0.5) return smoothstep(t / 0.5);
+  if (t < 4.3) return 1;
+  if (t < 6.6) return 1 - smoothstep((t - 4.3) / 2.3);
+  return 0;
+}
+function bloomAmount(i, t) {
+  const start = 4.95 + i * 0.74;
+  const openDur = 0.88;
+  const holdEnd = 8.9;
+  const closeDur = 0.82;
+  if (t < start) return 0;
+  if (t < start + openDur) return easeOutElastic((t - start) / openDur);
+  if (t < holdEnd) return 1;
+  const u = (t - holdEnd) / closeDur;
+  if (u >= 1) return 0;
+  return 1 - smoothstep(u);
+}
+function flowerColor(t) {
+  const x = ((t % 3.5) / 3.5) * 3;
+  const i = Math.floor(x) % 3;
+  const f = smoothstep(x - Math.floor(x));
+  return PALETTE[i].clone().lerp(PALETTE[(i + 1) % 3], f);
+}
+function luminous(color) {
+  const c = color.clone();
+  c.r = Math.min(1, c.r * 0.45 + 0.6);
+  c.g = Math.min(1, c.g * 0.4 + 0.48);
+  c.b = Math.min(1, c.b * 0.42 + 0.4);
+  return c;
+}
+
+function duneHeight(x, z) {
+  let h = 0;
+  h += 0.2 * Math.exp(-((x - 0.02) ** 2 + (z + 0.0) ** 2) / 0.16);
+  h += 0.11 * Math.exp(-((x - 0.62) ** 2 + (z - 0.28) ** 2) / 0.12);
+  h += 0.09 * Math.exp(-((x + 0.55) ** 2 + (z - 0.34) ** 2) / 0.14);
+  h += 0.07 * Math.exp(-((x + 0.12) ** 2 + (z + 0.6) ** 2) / 0.11);
+  h += 0.016 * Math.sin(x * 9.0 + 0.4) * Math.sin(z * 8.0);
+  const edge = 1 - smoothstep((Math.hypot(x, z) - 0.62) / 0.48);
+  return h * edge + 0.008;
+}
+
+const RIBS = 10;
+function cactusShape(ny, ang) {
+  const height = (ny + 1) * 0.5;
+  const belly = 0.92 + 0.16 * Math.sin(Math.min(1, height) * Math.PI);
+  const topTaper = 1 - Math.pow(Math.max(0, (height - 0.72) / 0.28), 1.25) * 0.48;
+  const bottomTaper = 1 - Math.pow(Math.max(0, (0.16 - height) / 0.16), 1.1) * 0.38;
+  const rib = Math.cos(ang * RIBS) * 0.07 * Math.pow(Math.sin(clamp(height, 0, 1) * Math.PI), 0.7);
+  const wobble = Math.sin(ang * 2 + ny * 3.2) * 0.014;
+  const radial = (belly * topTaper * bottomTaper + rib + wobble) * 0.56;
+  const y = ny * 0.4 + 0.38;
+  return { radial, y };
+}
+
+function makeCanvas(size, draw) {
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = size;
+  draw(canvas.getContext('2d'), size);
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  return tex;
+}
+
+function skinTextures() {
+  const map = makeCanvas(512, (g, s) => {
+    g.fillStyle = '#ffffff';
+    g.fillRect(0, 0, s, s);
+    for (let i = 0; i < 11; i++) {
+      const x = ((i + 0.5) / 11) * s;
+      const grd = g.createLinearGradient(x - 16, 0, x + 16, 0);
+      grd.addColorStop(0, 'rgba(255,255,255,0)');
+      grd.addColorStop(0.5, 'rgba(210,230,200,0.55)');
+      grd.addColorStop(1, 'rgba(255,255,255,0)');
+      g.fillStyle = grd;
+      g.fillRect(x - 16, 0, 32, s);
+    }
+    for (let i = 0; i < 900; i++) {
+      const x = Math.random() * s;
+      const y = Math.random() * s;
+      const a = 0.04 + Math.random() * 0.08;
+      g.fillStyle = `rgba(80,120,70,${a})`;
+      g.fillRect(x, y, 1.4, 1.4);
+    }
+    for (let i = 0; i < 70; i++) {
+      g.fillStyle = 'rgba(70,90,60,0.22)';
+      g.beginPath();
+      g.ellipse(Math.random() * s, 30 + Math.random() * (s - 60), 4, 2.4, Math.random() * 3, 0, Math.PI * 2);
+      g.fill();
+    }
+  });
+  const bump = makeCanvas(256, (g, s) => {
+    g.fillStyle = '#808080';
+    g.fillRect(0, 0, s, s);
+    for (let i = 0; i < 700; i++) {
+      const v = 90 + Math.floor(Math.random() * 80);
+      g.fillStyle = `rgb(${v},${v},${v})`;
+      g.fillRect(Math.random() * s, Math.random() * s, 2, 2);
+    }
+  });
+  bump.colorSpace = THREE.NoColorSpace;
+  return { map, bump };
+}
+
+function glowTexture() {
+  return makeCanvas(128, (g, s) => {
+    const grd = g.createRadialGradient(s / 2, s / 2, 0, s / 2, s / 2, s / 2);
+    grd.addColorStop(0, 'rgba(255,255,255,1)');
+    grd.addColorStop(0.25, 'rgba(255,244,220,0.85)');
+    grd.addColorStop(0.55, 'rgba(255,220,170,0.28)');
+    grd.addColorStop(1, 'rgba(255,220,170,0)');
+    g.fillStyle = grd;
+    g.fillRect(0, 0, s, s);
+  });
+}
+
+function contactTexture() {
+  return makeCanvas(256, (g, s) => {
+    const c = s / 2;
+    const grd = g.createRadialGradient(c, c, s * 0.08, c, c, c);
+    grd.addColorStop(0, 'rgba(92,64,48,0.38)');
+    grd.addColorStop(0.42, 'rgba(92,64,48,0.26)');
+    grd.addColorStop(0.7, 'rgba(92,64,48,0.1)');
+    grd.addColorStop(1, 'rgba(92,64,48,0)');
+    g.fillStyle = grd;
+    g.fillRect(0, 0, s, s);
+  });
+}
+
+function tableTexture() {
+  return makeCanvas(512, (g, s) => {
+    g.fillStyle = '#e7d3bf';
+    g.fillRect(0, 0, s, s);
+    for (let i = 0; i < 4000; i++) {
+      const v = 180 + Math.floor(Math.random() * 50);
+      g.fillStyle = `rgba(${v},${v - 18},${v - 36},0.13)`;
+      g.fillRect(Math.random() * s, Math.random() * s, 2, 2);
+    }
+  });
+}
+
+function domeShell(outerR, wall) {
+  const innerR = outerR - wall;
+  const pts = [];
+  const n = 40;
+  for (let i = 0; i <= n; i++) {
+    const theta = (Math.PI / 2) * (1 - i / n);
+    pts.push(new THREE.Vector2(Math.max(0.004, Math.sin(theta) * innerR), Math.cos(theta) * innerR));
+  }
+  for (let i = 0; i <= n; i++) {
+    const theta = (Math.PI / 2) * (i / n);
+    pts.push(new THREE.Vector2(Math.max(0.004, Math.sin(theta) * outerR), Math.cos(theta) * outerR));
+  }
+  pts.push(new THREE.Vector2(innerR, 0.001));
+  const geo = new THREE.LatheGeometry(pts, 128);
+  geo.computeVertexNormals();
+  return geo;
+}
+
+function petalGeometry() {
+  const shape = new THREE.Shape();
+  shape.moveTo(0, 0);
+  shape.bezierCurveTo(0.042, 0.025, 0.086, 0.09, 0.05, 0.16);
+  shape.bezierCurveTo(0.036, 0.205, 0.012, 0.24, 0, 0.255);
+  shape.bezierCurveTo(-0.012, 0.24, -0.036, 0.205, -0.05, 0.16);
+  shape.bezierCurveTo(-0.086, 0.09, -0.042, 0.025, 0, 0);
+  const geo = new THREE.ExtrudeGeometry(shape, {
+    depth: 0.01,
+    bevelEnabled: true,
+    bevelThickness: 0.007,
+    bevelSize: 0.006,
+    bevelSegments: 2,
+    curveSegments: 10,
+  });
+  geo.translate(0, 0, -0.005);
+  geo.computeVertexNormals();
+  return geo;
+}
+
+function pebbleGeometry(seed) {
+  const geo = new THREE.SphereGeometry(1, 20, 14);
+  const pos = geo.attributes.position;
+  let s = seed;
+  const rnd = () => {
+    s = (s * 16807 + 13) % 2147483647;
+    return (s & 1023) / 1023;
+  };
+  for (let i = 0; i < pos.count; i++) {
+    const wobble = 0.82 + rnd() * 0.22;
+    const yFlat = 0.62 + rnd() * 0.12;
+    pos.setXYZ(i, pos.getX(i) * wobble, pos.getY(i) * yFlat, pos.getZ(i) * (0.84 + rnd() * 0.18));
+  }
+  geo.computeVertexNormals();
+  return geo;
+}
+
+function buildCactusGeometry() {
+  const geo = new THREE.SphereGeometry(1, 96, 72);
+  const pos = geo.attributes.position;
+  const v = new THREE.Vector3();
+  for (let i = 0; i < pos.count; i++) {
+    v.fromBufferAttribute(pos, i).normalize();
+    const ang = Math.atan2(v.z, v.x);
+    const shape = cactusShape(v.y, ang);
+    pos.setXYZ(i, Math.cos(ang) * shape.radial, shape.y, Math.sin(ang) * shape.radial);
+  }
+  geo.computeVertexNormals();
+  return geo;
+}
+
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.setClearColor(BG, 1);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 0.98;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+document.body.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(BG);
+
+const camera = new THREE.PerspectiveCamera(36, window.innerWidth / window.innerHeight, 0.08, 40);
+camera.position.set(2.2, 1.82, 2.38);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.target.set(0.02, 0.5, 0.0);
+controls.enableDamping = true;
+controls.dampingFactor = 0.08;
+controls.enablePan = false;
+controls.autoRotate = true;
+controls.autoRotateSpeed = 0.42;
+controls.minDistance = 1.85;
+controls.maxDistance = 6.4;
+controls.minPolarAngle = 0.48;
+controls.maxPolarAngle = 1.28;
+controls.rotateSpeed = 0.7;
+controls.zoomSpeed = 0.85;
+controls.update();
+
+const pmrem = new THREE.PMREMGenerator(renderer);
+const room = new RoomEnvironment();
+scene.environment = pmrem.fromScene(room, 0.04).texture;
+scene.environmentIntensity = 0.62;
+room.traverse((obj) => {
+  if (obj.isMesh) {
+    obj.geometry.dispose();
+    if (Array.isArray(obj.material)) obj.material.forEach((m) => m.dispose());
+    else obj.material.dispose();
+  }
+});
+pmrem.dispose();
+
+const hemi = new THREE.HemisphereLight(0xfff8f1, 0xd9c0a4, 0.78);
+scene.add(hemi);
+
+const key = new THREE.DirectionalLight(0xfff1e2, 2.45);
+key.position.set(3.4, 6.4, 2.1);
+key.castShadow = true;
+key.shadow.mapSize.set(1024, 1024);
+key.shadow.camera.near = 1.2;
+key.shadow.camera.far = 14;
+key.shadow.camera.left = -2.6;
+key.shadow.camera.right = 2.6;
+key.shadow.camera.top = 2.6;
+key.shadow.camera.bottom = -2.6;
+key.shadow.bias = -0.0006;
+key.shadow.normalBias = 0.025;
+scene.add(key);
+
+const fill = new THREE.DirectionalLight(0xd5e4ff, 0.48);
+fill.position.set(-4.2, 2.6, -1.4);
+scene.add(fill);
+
+const rim = new THREE.DirectionalLight(0xffe4c8, 1.05);
+rim.position.set(-2.2, 3.6, -4.2);
+scene.add(rim);
+
+const inner = new THREE.PointLight(0xfff4e4, 1.15, 3.4, 2);
+inner.position.set(0.02, 0.48, 0.02);
+scene.add(inner);
+
+const table = new THREE.Mesh(
+  new THREE.CylinderGeometry(2.22, 2.3, 0.18, 80),
+  new THREE.MeshStandardMaterial({
+    map: tableTexture(),
+    color: 0xffffff,
+    roughness: 0.82,
+    metalness: 0,
+  })
+);
+table.position.y = -0.09;
+table.receiveShadow = true;
+table.castShadow = true;
+scene.add(table);
+
+const contact = new THREE.Mesh(
+  new THREE.PlaneGeometry(4.7, 4.7),
+  new THREE.MeshBasicMaterial({ map: contactTexture(), transparent: true, depthWrite: false })
+);
+contact.rotation.x = -Math.PI / 2;
+contact.position.y = 0.004;
+contact.renderOrder = 1;
+scene.add(contact);
+
+const sandGeo = new THREE.CircleGeometry(1.16, 96);
+sandGeo.rotateX(-Math.PI / 2);
+{
+  const pos = sandGeo.attributes.position;
+  for (let i = 0; i < pos.count; i++) {
+    pos.setY(i, duneHeight(pos.getX(i), pos.getZ(i)));
+  }
+  sandGeo.computeVertexNormals();
+}
+const sandMat = new THREE.MeshStandardMaterial({
+  color: 0xc47b52,
+  roughness: 0.94,
+  metalness: 0,
+});
+const sand = new THREE.Mesh(sandGeo, sandMat);
+sand.receiveShadow = true;
+sand.position.y = 0.006;
+scene.add(sand);
+
+const drySand = new THREE.Color('#c47b52');
+const wetSand = new THREE.Color('#8a4e34');
+
+const glassMat = new THREE.MeshPhysicalMaterial({
+  color: 0xffffff,
+  metalness: 0,
+  roughness: 0.08,
+  transmission: 1,
+  thickness: 0.55,
+  ior: 1.5,
+  clearcoat: 0.55,
+  clearcoatRoughness: 0.18,
+  attenuationColor: new THREE.Color('#f7fffd'),
+  attenuationDistance: 3.2,
+  envMapIntensity: 0.58,
+  transparent: true,
+  side: THREE.DoubleSide,
+});
+const glass = new THREE.Mesh(domeShell(DOME_R, WALL), glassMat);
+glass.position.y = DOME_BASE;
+glass.renderOrder = 2;
+scene.add(glass);
+
+const { map: skinMap, bump: skinBump } = skinTextures();
+const cactusMat = new THREE.MeshPhysicalMaterial({
+  color: 0x2f8f46,
+  map: skinMap,
+  bumpMap: skinBump,
+  bumpScale: 0.02,
+  roughness: 0.4,
+  metalness: 0,
+  specularIntensity: 0.28,
+  clearcoat: 0.42,
+  clearcoatRoughness: 0.34,
+  sheen: 0.9,
+  sheenRoughness: 0.42,
+  sheenColor: new THREE.Color('#e7f8cf'),
+  emissive: 0x12381c,
+  emissiveIntensity: 0.18,
+  envMapIntensity: 0.35,
+});
+
+const cactusGeo = buildCactusGeometry();
+const cactus = new THREE.Mesh(cactusGeo, cactusMat);
+cactus.castShadow = true;
+cactus.receiveShadow = true;
+
+const cactusPivot = new THREE.Group();
+const cactusX = 0.05;
+const cactusZ = -0.03;
+cactusPivot.position.set(cactusX, duneHeight(cactusX, cactusZ) - 0.02, cactusZ);
+cactusPivot.add(cactus);
+scene.add(cactusPivot);
+
+const anchors = [
+  { ny: 0.62, ang: 0.4 },
+  { ny: 0.42, ang: 1.7 },
+  { ny: 0.55, ang: 3.0 },
+  { ny: 0.34, ang: 4.3 },
+  { ny: 0.72, ang: 5.2 },
+];
+
+const spineGeo = new THREE.ConeGeometry(0.0065, 0.075, 5);
+spineGeo.translate(0, 0.038, 0);
+const spineList = [];
+{
+  const pos = cactusGeo.attributes.position;
+  const nor = cactusGeo.attributes.normal;
+  for (let i = 0; i < pos.count; i += 31) {
+    const y = pos.getY(i);
+    if (y < 0.12 || y > 0.78) continue;
+    const x = pos.getX(i);
+    const z = pos.getZ(i);
+    const ang = Math.atan2(z, x);
+    if (Math.cos(ang * RIBS) < 0.55) continue;
+    let nearFlower = false;
+    for (const a of anchors) {
+      const s = cactusShape(a.ny, a.ang);
+      const fx = Math.cos(a.ang) * s.radial;
+      const fz = Math.sin(a.ang) * s.radial;
+      const d2 = (x - fx) ** 2 + (y - s.y) ** 2 + (z - fz) ** 2;
+      if (d2 < 0.075) nearFlower = true;
+    }
+    if (nearFlower) continue;
+    spineList.push({
+      x, y, z,
+      nx: nor.getX(i), ny: nor.getY(i), nz: nor.getZ(i),
+      len: 0.42 + ((i * 17) % 10) / 34,
+    });
+  }
+}
+const spines = new THREE.InstancedMesh(
+  spineGeo,
+  new THREE.MeshStandardMaterial({ color: 0x667256, roughness: 0.72, metalness: 0 }),
+  Math.max(1, spineList.length)
+);
+spines.castShadow = true;
+spines.frustumCulled = false;
+{
+  const dummy = new THREE.Object3D();
+  const up = new THREE.Vector3(0, 1, 0);
+  const nrm = new THREE.Vector3();
+  spineList.forEach((sp, i) => {
+    nrm.set(sp.nx, sp.ny, sp.nz).normalize();
+    dummy.position.set(sp.x, sp.y, sp.z);
+    dummy.quaternion.setFromUnitVectors(up, nrm);
+    dummy.scale.set(0.85, sp.len, 0.85);
+    dummy.updateMatrix();
+    spines.setMatrixAt(i, dummy.matrix);
+  });
+  spines.count = spineList.length;
+  spines.instanceMatrix.needsUpdate = true;
+}
+cactus.add(spines);
+
+const areoleGeo = new THREE.SphereGeometry(0.013, 8, 6);
+const areoles = new THREE.InstancedMesh(
+  areoleGeo,
+  new THREE.MeshStandardMaterial({ color: 0x3d4a32, roughness: 0.86 }),
+  Math.max(1, spineList.length)
+);
+{
+  const dummy = new THREE.Object3D();
+  spineList.forEach((sp, i) => {
+    dummy.position.set(sp.x, sp.y, sp.z);
+    dummy.scale.set(1, 0.72, 1);
+    dummy.updateMatrix();
+    areoles.setMatrixAt(i, dummy.matrix);
+  });
+  areoles.count = spineList.length;
+  areoles.instanceMatrix.needsUpdate = true;
+}
+cactus.add(areoles);
+
+const petalGeo = petalGeometry();
+const petalMat = new THREE.MeshPhysicalMaterial({
+  color: PALETTE[0].clone(),
+  roughness: 0.52,
+  metalness: 0,
+  specularIntensity: 0.32,
+  sheen: 1,
+  sheenRoughness: 0.52,
+  sheenColor: new THREE.Color('#fff4ea'),
+  clearcoat: 0.18,
+  clearcoatRoughness: 0.45,
+  side: THREE.DoubleSide,
+  envMapIntensity: 0.4,
+});
+const stamenMat = new THREE.MeshStandardMaterial({
+  color: PALETTE[0].clone(),
+  roughness: 0.45,
+  emissive: PALETTE[0].clone(),
+  emissiveIntensity: 0.7,
+});
+const glowMap = glowTexture();
+const flowers = anchors.map((a) => {
+  const shape = cactusShape(a.ny, a.ang);
+    const dir = new THREE.Vector3(Math.cos(a.ang), a.ny > 0.64 ? 1.15 : 0.72, Math.sin(a.ang)).normalize();
+  const pos = new THREE.Vector3(
+    Math.cos(a.ang) * shape.radial * 0.97,
+    shape.y,
+    Math.sin(a.ang) * shape.radial * 0.97
+  ).addScaledVector(dir, 0.028);
+  const root = new THREE.Group();
+  root.position.copy(pos);
+  root.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir);
+  const pitches = [];
+  const count = 7;
+  for (let k = 0; k < count; k++) {
+    const yaw = new THREE.Group();
+    yaw.rotation.y = (k / count) * Math.PI * 2 + 0.08;
+    const pitch = new THREE.Group();
+    const petal = new THREE.Mesh(petalGeo, petalMat);
+    petal.castShadow = true;
+    pitch.add(petal);
+    yaw.add(pitch);
+    root.add(yaw);
+    pitches.push(pitch);
+  }
+  const stamen = new THREE.Mesh(new THREE.SphereGeometry(0.034, 12, 10), stamenMat);
+  stamen.scale.set(1, 1.25, 1);
+  stamen.position.y = 0.045;
+  root.add(stamen);
+  const glowMat = new THREE.SpriteMaterial({
+    map: glowMap,
+    color: 0xfff0d2,
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+    opacity: 0,
+  });
+  const glow = new THREE.Sprite(glowMat);
+  glow.position.y = 0.07;
+  glow.scale.set(0.01, 0.01, 0.01);
+  root.add(glow);
+  cactus.add(root);
+  return { root, pitches, stamen, glow, glowMat, emitted: false };
+});
+
+const pebbleSpecs = [
+  { x: -0.78, z: 0.16, s: [0.11, 0.078, 0.1], c: '#f4b7c4', ry: 0.4, seed: 3 },
+  { x: 0.82, z: -0.14, s: [0.125, 0.086, 0.11], c: '#f8e3a4', ry: 1.1, seed: 11 },
+  { x: -0.34, z: -0.8, s: [0.09, 0.066, 0.084], c: '#d4ecdf', ry: 2.2, seed: 19 },
+  { x: 0.4, z: 0.74, s: [0.1, 0.072, 0.09], c: '#e3cef4', ry: 0.7, seed: 29 },
+  { x: 0.92, z: 0.26, s: [0.072, 0.052, 0.068], c: '#f6c9ad', ry: 2.5, seed: 37 },
+  { x: -0.9, z: -0.26, s: [0.118, 0.082, 0.1], c: '#f7d5e6', ry: 1.6, seed: 41 },
+  { x: 0.12, z: -0.92, s: [0.068, 0.05, 0.062], c: '#f6e7b4', ry: 0.3, seed: 53 },
+];
+pebbleSpecs.forEach((p) => {
+  const mesh = new THREE.Mesh(
+    pebbleGeometry(p.seed),
+    new THREE.MeshStandardMaterial({ color: new THREE.Color(p.c), roughness: 0.68, metalness: 0, envMapIntensity: 0.25 })
+  );
+  const y = duneHeight(p.x, p.z) + p.s[1] * 0.42;
+  mesh.position.set(p.x, y, p.z);
+  mesh.scale.set(p.s[0], p.s[1], p.s[2]);
+  mesh.rotation.set(0.2, p.ry, 0.15);
+  mesh.castShadow = true;
+  mesh.receiveShadow = true;
+  scene.add(mesh);
+});
+
+const dummy = new THREE.Object3D();
+const up = new THREE.Vector3(0, 1, 0);
+const tangent = new THREE.Vector3();
+
+function makePool(geo, material, count) {
+  const mesh = new THREE.InstancedMesh(geo, material, count);
+  mesh.frustumCulled = false;
+  mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+  const items = Array.from({ length: count }, () => ({ active: false }));
+  return { mesh, items };
+}
+
+const fallGeo = new THREE.CapsuleGeometry(0.007, 0.055, 2, 6);
+const fallMat = new THREE.MeshStandardMaterial({
+  color: 0xeef6fb,
+  roughness: 0.18,
+  metalness: 0,
+  transparent: true,
+  opacity: 0.55,
+  depthWrite: false,
+});
+const exterior = makePool(fallGeo, fallMat, 46);
+const interior = makePool(fallGeo, fallMat.clone(), 26);
+interior.mesh.material.opacity = 0.4;
+scene.add(exterior.mesh, interior.mesh);
+
+const beadGeo = new THREE.SphereGeometry(0.02, 12, 10);
+const beadMat = new THREE.MeshStandardMaterial({
+  color: 0xf7fbff,
+  roughness: 0.08,
+  metalness: 0.02,
+  transparent: true,
+  opacity: 0.78,
+  depthWrite: false,
+  envMapIntensity: 1,
+});
+const beads = makePool(beadGeo, beadMat, 22);
+scene.add(beads.mesh);
+
+function activateFall(item, kind) {
+  item.active = true;
+  item.vy = -1.25 - Math.random() * 0.7;
+  item.vx = (Math.random() - 0.5) * 0.05;
+  if (kind === 'out') {
+    const ang = Math.random() * Math.PI * 2;
+    const rad = Math.sqrt(Math.random()) * DOME_R * 0.9;
+    item.x = Math.cos(ang) * rad;
+    item.z = Math.sin(ang) * rad;
+    const surface = DOME_BASE + Math.sqrt(Math.max(0, DOME_R * DOME_R - rad * rad));
+    item.y = surface + 0.08 + Math.random() * 0.95;
+  } else {
+    const ang = Math.random() * Math.PI * 2;
+    const rad = Math.sqrt(Math.random()) * 0.78;
+    item.x = Math.cos(ang) * rad;
+    item.z = Math.sin(ang) * rad;
+    item.y = 0.55 + Math.random() * 0.7;
+  }
+}
+
+function placeInitialRain() {
+  exterior.items.forEach((item, i) => { if (i % 2 === 0) activateFall(item, 'out'); });
+  interior.items.forEach((item, i) => {
+    if (i % 2 === 0) activateFall(item, 'in');
+  });
+  beads.items.forEach((item, i) => {
+    if (i > 8) return;
+    item.active = true;
+    item.theta = 0.25 + Math.random() * 0.95;
+    item.phi = Math.random() * Math.PI * 2;
+    item.speed = 0.28 + Math.random() * 0.35;
+    item.bulb = 0.75 + Math.random() * 0.45;
+  });
+}
+
+function launchBead(x, y, z) {
+  const item = beads.items.find((b) => !b.active);
+  if (!item) return;
+  const localY = y - DOME_BASE;
+  item.active = true;
+  item.theta = Math.acos(clamp(localY / DOME_R, 0.04, 0.96));
+  item.phi = Math.atan2(z, x);
+  item.speed = 0.22 + Math.random() * 0.2;
+  item.bulb = 0.7 + Math.random() * 0.55;
+}
+
+const splashGeo = new THREE.RingGeometry(0.018, 0.032, 18);
+const splashes = Array.from({ length: 14 }, () => {
+  const mat = new THREE.MeshBasicMaterial({
+    color: 0xf4fbff,
+    transparent: true,
+    opacity: 0,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+  });
+  const mesh = new THREE.Mesh(splashGeo, mat);
+  mesh.rotation.x = -Math.PI / 2;
+  mesh.visible = false;
+  scene.add(mesh);
+  return { mesh, mat, life: 0, x: 0, z: 0 };
+});
+
+function spawnSplash(x, z) {
+  const s = splashes.find((sp) => sp.life <= 0);
+  if (!s) return;
+  s.life = 0.55;
+  s.x = x;
+  s.z = z;
+  s.mesh.visible = true;
+  s.mesh.position.set(x, duneHeight(x, z) + 0.02, z);
+  s.mesh.scale.setScalar(0.4);
+}
+
+const pollenCount = 140;
+const pollenMesh = new THREE.InstancedMesh(
+  new THREE.SphereGeometry(0.018, 8, 6),
+  new THREE.MeshBasicMaterial({ color: 0xffffff }),
+  pollenCount
+);
+pollenMesh.frustumCulled = false;
+scene.add(pollenMesh);
+const pollenTint = new THREE.Color();
+const pollen = Array.from({ length: pollenCount }, () => ({
+  life: 0, max: 1, x: 0, y: -8, z: 0, vx: 0, vy: 0, vz: 0, cr: 1, cg: 1, cb: 1,
+}));
+
+function emitPollen(origin, color) {
+  const tint = luminous(color);
+  let n = 0;
+  for (const p of pollen) {
+    if (p.life > 0) continue;
+    const a = Math.random() * Math.PI * 2;
+    const sp = 0.04 + Math.random() * 0.11;
+    p.x = origin.x + Math.cos(a) * 0.012;
+    p.y = origin.y + 0.02;
+    p.z = origin.z + Math.sin(a) * 0.012;
+    p.vx = Math.cos(a) * sp;
+    p.vz = Math.sin(a) * sp;
+    p.vy = 0.1 + Math.random() * 0.18;
+    p.life = 2.6 + Math.random() * 1.2;
+    p.max = p.life;
+    p.cr = tint.r;
+    p.cg = tint.g;
+    p.cb = tint.b;
+    n += 1;
+    if (n >= 22) break;
+  }
+}
+
+const world = new THREE.Vector3();
+let previousT = 0;
+
+function writeInstances(pool, writer) {
+  pool.items.forEach((item, i) => {
+    writer(item);
+    dummy.updateMatrix();
+    pool.mesh.setMatrixAt(i, dummy.matrix);
+  });
+  pool.mesh.instanceMatrix.needsUpdate = true;
+}
+
+function updateScene(t, dt) {
+  const wrapped = t < previousT;
+  if (wrapped) flowers.forEach((f) => { f.emitted = false; });
+  previousT = t;
+
+  const rain = rainAmount(t);
+  const wet = wetnessAt(t);
+  sandMat.color.copy(drySand).lerp(wetSand, wet * 0.85);
+  sandMat.roughness = 0.94 - wet * 0.32;
+
+  const color = flowerColor(t);
+  petalMat.color.copy(color);
+  petalMat.emissive = petalMat.emissive || new THREE.Color();
+  petalMat.emissive.copy(color).multiplyScalar(0.16);
+  petalMat.sheenColor.copy(color).lerp(new THREE.Color('#fff8f1'), 0.45);
+  stamenMat.color.copy(color);
+  stamenMat.emissive.copy(color);
+
+  exterior.items.forEach((item) => {
+    if (!item.active) {
+      if (Math.random() < rain * 0.42) activateFall(item, 'out');
+      return;
+    }
+    item.y += item.vy * dt;
+    item.x += item.vx * dt;
+    const r = Math.hypot(item.x, item.z);
+    if (r < DOME_R - 0.02) {
+      const surface = DOME_BASE + Math.sqrt(Math.max(0, DOME_R * DOME_R - r * r));
+      if (item.y <= surface) {
+        launchBead(item.x, surface, item.z);
+        item.active = false;
+        return;
+      }
+    } else if (item.y < 0.04) {
+      item.active = false;
+    }
+  });
+
+  interior.items.forEach((item) => {
+    if (!item.active) {
+      if (Math.random() < rain * 0.28) activateFall(item, 'in');
+      return;
+    }
+    item.y += item.vy * dt;
+    const ground = duneHeight(item.x, item.z) + 0.02;
+    if (item.y <= ground) {
+      if (rain > 0.15) spawnSplash(item.x, item.z);
+      item.active = false;
+    }
+  });
+
+  if (rain > 0.75) {
+    const activeBeads = beads.items.reduce((n, b) => n + (b.active ? 1 : 0), 0);
+    if (activeBeads < 8 && Math.random() < dt * 3) {
+      const ang = Math.random() * Math.PI * 2;
+      const theta = 0.18 + Math.random() * 0.45;
+      const y = Math.cos(theta) * DOME_R + DOME_BASE;
+      const rr = Math.sin(theta) * DOME_R;
+      launchBead(Math.cos(ang) * rr, y, Math.sin(ang) * rr);
+    }
+  }
+
+  beads.items.forEach((item) => {
+    if (!item.active) return;
+    item.speed = Math.min(1.25, item.speed + dt * 0.72);
+    item.theta += item.speed * dt;
+    item.phi += Math.sin(item.theta * 5.5 + item.bulb * 8) * dt * 0.12;
+    if (item.theta > 1.46) item.active = false;
+  });
+
+  writeInstances(exterior, (item) => {
+    if (!item.active) {
+      dummy.position.set(0, -6, 0);
+      dummy.scale.setScalar(0.0001);
+      dummy.quaternion.identity();
+      return;
+    }
+    dummy.position.set(item.x, item.y, item.z);
+    dummy.quaternion.identity();
+    dummy.scale.set(0.7, 1.55, 0.7);
+  });
+  writeInstances(interior, (item) => {
+    if (!item.active) {
+      dummy.position.set(0, -6, 0);
+      dummy.scale.setScalar(0.0001);
+      dummy.quaternion.identity();
+      return;
+    }
+    dummy.position.set(item.x, item.y, item.z);
+    dummy.quaternion.identity();
+    dummy.scale.set(0.55, 1.25, 0.55);
+  });
+  writeInstances(beads, (item) => {
+    if (!item.active) {
+      dummy.position.set(0, -6, 0);
+      dummy.scale.setScalar(0.0001);
+      dummy.quaternion.identity();
+      return;
+    }
+    const y = Math.cos(item.theta) * DOME_R + DOME_BASE;
+    const rr = Math.sin(item.theta) * DOME_R;
+    const x = Math.cos(item.phi) * rr;
+    const z = Math.sin(item.phi) * rr;
+    const nx = x;
+    const ny = y - DOME_BASE;
+    const nz = z;
+    const len = Math.hypot(nx, ny, nz) || 1;
+    dummy.position.set(x + (nx / len) * 0.02, y + (ny / len) * 0.02, z + (nz / len) * 0.02);
+    tangent.set(Math.cos(item.phi) * Math.cos(item.theta), -Math.sin(item.theta), Math.sin(item.phi) * Math.cos(item.theta)).normalize();
+    dummy.quaternion.setFromUnitVectors(up, tangent);
+    const fade = 1 - smoothstep((item.theta - 1.22) / 0.24);
+    const stretch = 1 + item.speed * 0.45;
+    dummy.scale.set(item.bulb * fade, item.bulb * stretch * fade, item.bulb * fade);
+  });
+
+  splashes.forEach((s) => {
+    if (s.life <= 0) return;
+    s.life -= dt;
+    const u = 1 - clamp(s.life / 0.55, 0, 1);
+    s.mesh.scale.setScalar(0.45 + u * 2.6);
+    s.mat.opacity = (1 - u) * 0.45 * Math.max(rain, 0.35);
+    if (s.life <= 0) {
+      s.mesh.visible = false;
+      s.mat.opacity = 0;
+    }
+  });
+
+  flowers.forEach((flower, index) => {
+    const k = bloomAmount(index, t);
+    const open = clamp(k, 0, 1);
+    const over = Math.max(0, k - 1);
+    const scale = Math.max(0.001, 0.3 + 0.5 * open + 0.08 * over);
+    flower.root.scale.setScalar(scale);
+    const pitch = 0.26 + 1.08 * open + 0.16 * over;
+    flower.pitches.forEach((p, pi) => {
+      p.rotation.x = pitch + Math.sin(pi * 1.7) * 0.04 * open;
+    });
+    flower.stamen.scale.set(0.25 + open * 0.75, 0.3 + open, 0.25 + open * 0.75);
+    flower.glowMat.opacity = open * 0.95;
+    flower.glowMat.color.copy(luminous(color));
+    const glowScale = 0.06 + open * 0.28 + over * 0.06;
+    flower.glow.scale.set(glowScale, glowScale, glowScale);
+    if (k <= 0.02) flower.emitted = false;
+    if (!flower.emitted && k > 0.62 && t < 8.95) {
+      flower.emitted = true;
+      flower.root.getWorldPosition(world);
+      emitPollen(world, color);
+    }
+  });
+
+  for (let i = 0; i < pollen.length; i++) {
+    const p = pollen[i];
+    if (p.life > 0) {
+      p.life -= dt;
+      p.x += p.vx * dt;
+      p.z += p.vz * dt;
+      p.y += p.vy * dt;
+      p.vy += 0.05 * dt;
+      p.vx *= (1 - dt * 0.35);
+      p.vz *= (1 - dt * 0.35);
+    }
+    const alpha = p.life > 0 ? clamp(p.life / p.max, 0, 1) : 0;
+    if (p.life > 0) {
+      dummy.position.set(p.x, p.y, p.z);
+      dummy.quaternion.identity();
+      dummy.scale.setScalar(0.45 + alpha * 1.15);
+    } else {
+      dummy.position.set(0, -8, 0);
+      dummy.quaternion.identity();
+      dummy.scale.setScalar(0.0001);
+    }
+    dummy.updateMatrix();
+    pollenMesh.setMatrixAt(i, dummy.matrix);
+    pollenTint.setRGB(p.cr, p.cg, p.cb);
+    pollenMesh.setColorAt(i, pollenTint);
+  }
+  pollenMesh.instanceMatrix.needsUpdate = true;
+  if (pollenMesh.instanceColor) pollenMesh.instanceColor.needsUpdate = true;
+}
+
+placeInitialRain();
+updateScene(0.85, 0.016);
+controls.update();
+renderer.render(scene, camera);
+
+const clock = new THREE.Clock();
+let elapsed = 0.85;
+function frame() {
+  requestAnimationFrame(frame);
+  const dt = Math.min(0.033, clock.getDelta());
+  elapsed += dt;
+  updateScene(elapsed % LOOP, dt);
+  controls.update();
+  renderer.render(scene, camera);
+}
+frame();
+
+window.addEventListener('resize', () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+</script>
+</body>
+</html>

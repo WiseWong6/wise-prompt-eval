@@ -1,0 +1,459 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f4f1e9">
+<title>琉璃机械孔雀</title>
+<style>
+:root{color-scheme:light;--ink:#173c35;--muted:#6d7167;--gold:#997843;--hair:rgba(94,95,73,.24);--paper:#f4f1e9}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:var(--paper);color:var(--ink)}
+body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;background:none;border:0}
+button:focus-visible,input:focus-visible{outline:2px solid #9d8653;outline-offset:5px}
+svg{display:block;fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round}
+.shell{min-height:640px;height:100svh;display:grid;grid-template-rows:80px minmax(0,1fr) 108px;position:relative;isolation:isolate;background:radial-gradient(ellipse at 65% 39%,#fffdf6 1%,#f7f5ed 40%,#eeeae0 100%)}
+.shell::after{content:"";position:absolute;inset:0;pointer-events:none;opacity:.047;z-index:5;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 192 192' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.84' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Cpath fill='%23675c48' opacity='.65' filter='url(%23n)' d='M0 0h192v192H0z'/%3E%3C/svg%3E")}
+header{margin:0 4.4%;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--hair);z-index:2}
+.brand,.brand-text,.full,.note,.material,.kicker,.rate,.player,.clock{display:flex;align-items:center}
+.brand{gap:15px}.brand>svg{width:38px;height:36px;color:#927848}
+.brand-text{gap:18px}.brand-name{font:600 23px/1 "Songti SC","STSong",serif;letter-spacing:.19em}.brand-en{padding-left:17px;border-left:1px solid var(--hair);font:10px/1.5 Georgia,serif;letter-spacing:.21em;color:#555f53}
+.full{gap:9px;font-size:11px;letter-spacing:.12em;padding:10px 0 10px 12px}
+.full svg{width:16px;height:16px;stroke-width:1.4}
+.stage{position:relative;min-height:0;overflow:hidden}
+canvas{display:block;width:100%;height:100%;touch-action:pan-y;cursor:grab}
+canvas:active{cursor:grabbing}
+.copy{position:absolute;left:5.1%;top:47%;transform:translateY(-50%);pointer-events:none}
+.kicker{gap:11px;font:10px/1.3 Georgia,serif;letter-spacing:.16em;color:var(--gold)}
+.kicker::before{content:"";width:26px;height:1px;background:#ab8b54}
+h1{font:500 clamp(49px,4.7vw,82px)/1.15 "Songti SC","STSong","Noto Serif CJK SC",serif;letter-spacing:.025em;margin:22px 0 14px}
+h1 span{display:block}
+.latin{font:italic clamp(19px,1.6vw,28px)/1.4 "Baskerville","Times New Roman",serif;color:#607265}
+.materials{display:flex;gap:20px;margin-top:38px}.material{font-size:11px;letter-spacing:.09em;gap:7px;color:#5e675c}
+.chip{height:10px;width:10px;transform:rotate(45deg);border-radius:1px}
+.chip.gold{background:linear-gradient(120deg,#93743e,#e9d5a4 55%,#aa8754);border:1px solid #b59b68}
+.chip.glass{background:linear-gradient(120deg,#173f41,#57aaa0 58%,#1e6563);border:1px solid #55948a}
+.note{position:absolute;right:4.5%;bottom:15px;gap:8px;color:#72796e;font-size:10px;letter-spacing:.09em;pointer-events:none}.note svg{width:22px;height:17px;stroke-width:1.1}
+footer{display:grid;grid-template-columns:190px minmax(0,1fr) 110px;gap:4%;align-items:center;border-top:1px solid var(--hair);margin:0 4.4%;position:relative;z-index:2}
+.player{gap:14px}.play{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:#254c42;color:#f8f5e9;box-shadow:inset 0 0 0 1px #426054}.play:hover{background:#386252}.play svg{width:18px;height:18px}
+.clock{align-items:baseline;gap:6px;color:#82877c;font:11px/1.4 "SFMono-Regular",Consolas,monospace}.clock b{font-weight:500;font-size:14px;color:var(--ink)}
+.timeline{position:relative;padding-bottom:4px;--progress:25%}
+.track{height:18px;position:relative;display:flex;align-items:center}
+.track::before,.track::after{content:"";position:absolute;left:0;height:2px;border-radius:2px}.track::before{right:0;background:#d5d5c8}.track::after{width:var(--progress);background:#406c58}.knob{position:absolute;left:var(--progress);width:8px;height:8px;margin-left:-4px;background:#255242;border:1.5px solid var(--paper);box-shadow:0 0 0 1px #42654e;border-radius:50%;z-index:1}
+.track input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer;z-index:2}
+.track:focus-within{outline:1px dashed var(--gold);outline-offset:2px}
+.phases{position:relative;height:17px}.phases button{white-space:nowrap;position:absolute;top:0;padding:1px 0;font-size:10px;letter-spacing:.09em;color:#818276}.phases button::before{content:"";width:3px;height:3px;background:currentColor;border-radius:100%;display:inline-block;vertical-align:middle;margin-right:6px}.phases button.active{color:#285441;font-weight:600}
+.rate{justify-self:end;gap:9px;border:1px solid var(--hair);border-radius:20px;height:32px;min-width:65px;justify-content:center;font:12px Georgia,serif}.rate svg{width:12px;height:12px;stroke-width:1.3}
+.error{position:absolute;inset:35% 10% auto 40%;color:var(--ink);text-align:center}
+@media(min-width:1800px){.shell{grid-template-rows:95px minmax(0,1fr) 125px}}
+@media(max-width:800px){.shell{min-height:570px;grid-template-rows:63px minmax(0,1fr) 90px}.brand-en{font-size:8px}.brand{gap:9px}.brand>svg{width:32px}.brand-name{font-size:20px}.brand-text{gap:12px}h1{font-size:44px}.materials{gap:10px;margin-top:24px}.material{font-size:10px}footer{grid-template-columns:135px 1fr 64px;gap:3%}.clock{font-size:9px}.clock b{font-size:12px}.player{gap:8px}.play{width:37px;height:37px}}
+@media(max-width:620px) and (orientation:portrait){.shell{min-height:610px;grid-template-rows:60px minmax(0,1fr) 108px}header,footer{margin:0 6%}.copy{top:21px;left:6%;right:6%;transform:none}.kicker{font-size:8px}.kicker::before{width:18px}h1{font-size:clamp(34px,8.7vw,51px);line-height:1.2;margin:10px 0 4px;letter-spacing:.07em}h1 span{display:inline}.latin{font-size:17px}.materials{position:absolute;right:0;bottom:3px;margin:0;gap:12px}.material{font-size:9px}.chip{width:7px;height:7px}.note{right:6%;bottom:10px;font-size:9px}footer{grid-template-columns:1fr auto;grid-template-rows:43px 42px;gap:0;padding-top:8px;align-content:center}.timeline{grid-column:1/-1;grid-row:2}.rate{grid-column:2;grid-row:1;height:27px;min-width:55px}.play{width:31px;height:31px}.play svg{width:14px}.clock{gap:6px}.player{gap:10px}.full{font-size:10px}.phases button{font-size:9px}}
+@media(max-height:640px) and (orientation:landscape){.shell{min-height:346px;grid-template-rows:48px minmax(0,1fr) 62px}.copy{top:48%}.kicker{font-size:8px}h1{font-size:clamp(29px,6vh,48px);margin:10px 0 5px}.latin{font-size:17px}.materials{margin-top:15px}.note{bottom:5px}}
+</style>
+</head>
+<body>
+<div class="shell" id="gallery">
+<header>
+<div class="brand">
+<svg viewBox="0 0 45 39" stroke-width="1.35" aria-hidden="true"><path d="M22.5 32C11 31 4.7 24.1 3.8 15.1c7.2-.2 14.5 4.6 18.7 16.9ZM22.5 32C16 27 10.7 17.9 11.8 8c7 2.8 10.3 12.2 10.7 24ZM22.5 32C20 22.8 18.4 12.4 22.5 3.2c4.1 9.2 2.5 19.6 0 28.8ZM22.5 32C29 27 34.3 17.9 33.2 8c-7 2.8-10.3 12.2-10.7 24ZM22.5 32c11.5-1 17.8-7.9 18.7-16.9C34 14.9 26.7 19.7 22.5 32Z"/><path d="M16.5 35.5h12"/></svg>
+<div class="brand-text"><span class="brand-name">观物</span><span class="brand-en">KINETIC ATELIER</span></div>
+</div>
+<button class="full" id="full" title="切换全屏"><svg viewBox="0 0 20 20"><path d="M3 7V3h4m6 0h4v4m0 6v4h-4m-6 0H3v-4"/></svg><span>全屏观赏</span></button>
+</header>
+<main class="stage" id="stage">
+<canvas id="scene" aria-label="香槟金和蓝绿琉璃构成的机械孔雀站在圆形展台上。拖动可环视，双击可回正。" tabindex="0"></canvas>
+<div class="copy"><div class="kicker">COLLECTION &nbsp; / &nbsp; 001</div><h1><span>琉璃</span><span>机械孔雀</span></h1><div class="latin" lang="la">Pavo cristatus</div><div class="materials"><span class="material"><i class="chip gold"></i>香槟金</span><span class="material"><i class="chip glass"></i>蓝绿琉璃</span></div></div>
+<div class="note"><svg viewBox="0 0 25 18"><path d="M3.2 9.5c0-2 4.2-3.6 9.3-3.6s9.3 1.6 9.3 3.6-4.2 3.6-9.3 3.6c-2.8 0-5.2-.5-6.8-1.2m.9-2.6-3.3.5-.7-2.9"/><path d="M12.5 3.3v5.8"/></svg>拖动环视 · 双击回正</div>
+</main>
+<footer>
+<div class="player"><button class="play" id="play" aria-label="暂停演出"></button><span class="clock"><b id="elapsed">00:07</b> / 00:28</span></div>
+<div class="timeline" id="timeline"><div class="track"><span class="knob"></span><input type="range" id="scrub" min="0" max="28" step=".01" value="7" aria-label="演出进度"></div><div class="phases" id="phases"><button data-t="0" style="left:0">缓缓开屏</button><button data-t="7" style="left:25%">逐层波动</button><button data-t="15" style="left:53.5714%">流光扫羽</button><button data-t="21" style="left:75%">合拢收羽</button></div></div>
+<button class="rate" id="rate" title="切换播放速度" aria-label="切换播放速度，当前为一倍速"><svg viewBox="0 0 15 15"><path d="M1 10.5a6.5 6.5 0 0 1 13 0M7.5 9.5l3-4"/><circle cx="7.5" cy="10" r=".7"/></svg><span>1×</span></button>
+</footer></div>
+<script>
+'use strict';
+(()=>{
+const canvas=document.getElementById('scene');
+const gl=canvas.getContext('webgl2',{alpha:true,premultipliedAlpha:true,antialias:true,preserveDrawingBuffer:false,powerPreference:'high-performance'});
+if(!gl){const msg=document.createElement('p');msg.className='error';msg.textContent='请启用浏览器的 WebGL 2 图形加速以观赏作品。';canvas.after(msg);return}
+const PI=Math.PI, TAU=PI*2, sin=Math.sin,cos=Math.cos,clamp=(v,a=0,b=1)=>Math.min(b,Math.max(a,v));
+const smooth=(a,b,x)=>{const t=clamp((x-a)/(b-a));return t*t*(3-2*t)};
+const add=(a,b)=>a.map((v,i)=>v+b[i]),sub=(a,b)=>a.map((v,i)=>v-b[i]),scale=(a,s)=>a.map(v=>v*s),dot=(a,b)=>a.reduce((s,v,i)=>s+v*b[i],0),cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],norm=a=>scale(a,1/(Math.hypot(...a)||1)),mix=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t);
+const vert=`#version 300 es
+precision highp float;
+layout(location=0) in vec3 aPos;
+layout(location=1) in vec3 aN;
+layout(location=2) in vec2 aUV;
+layout(location=3) in float aMat;
+layout(location=4) in float aJoint;
+uniform mat4 uVP;
+uniform vec4 uRot[55],uRoot[55];
+uniform mat2 uTrainTurn;
+out vec3 world,normal;
+out vec2 uv;
+flat out int matId;
+flat out float joint;
+vec3 hinged(vec3 p,vec4 r){
+p=vec3(r.z*p.x+r.w*p.z,p.y,-r.w*p.x+r.z*p.z);
+return vec3(r.x*p.x+r.y*p.y,-r.y*p.x+r.x*p.y,p.z);
+}
+void main(){world=aPos;normal=aN;uv=aUV;matId=int(aMat+.5);joint=aJoint;
+if(aJoint>=0.){int j=int(aJoint+.5);vec4 r=uRot[j];world=hinged(world,r);normal=hinged(normal,r);float a=uRoot[j].w;mat2 lean=mat2(cos(a),sin(a),-sin(a),cos(a));world.yz=lean*world.yz;normal.yz=lean*normal.yz;world.xz=uTrainTurn*world.xz;normal.xz=uTrainTurn*normal.xz;world+=uRoot[j].xyz;}
+gl_Position=uVP*vec4(world,1.);}
+`;
+const frag=`#version 300 es
+precision highp float;
+in vec3 world,normal;in vec2 uv;flat in int matId;flat in float joint;
+uniform vec3 uEye;uniform float uSweep;
+out vec4 outCol;
+float sat(float x){return clamp(x,0.,1.);}
+float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+float bands(float x,float w){float d=abs(fract(x+.5)-.5);return 1.-smoothstep(w,w+max(.015,fwidth(x)),d);}
+float softSegment(vec2 p,vec2 a,vec2 b,float width){vec2 d=b-a;float h=clamp(dot(p-a,d)/dot(d,d),0.,1.);vec2 q=p-a-h*d;return exp(-dot(q,q)/(width*width));}
+float spot(vec3 r,vec3 axis,float tight){return pow(sat(dot(r,normalize(axis))),tight);}
+void main(){
+int m=matId;
+if(m==15){vec2 s=world.xz-vec2(.23,-.13);float bed=exp(-dot(s/vec2(2.12,1.72),s/vec2(2.12,1.72))*1.7);
+vec2 q=(s-vec2(.43,-.2))/vec2(2.48,1.9);float veil=exp(-dot(q,q)*1.5);
+outCol=vec4(.27,.265,.194,.41*bed+.13*veil);return;}
+vec3 v=normalize(uEye-world),n=normalize(normal);if(dot(n,v)<0.) n=-n;
+vec3 L=normalize(vec3(-.60,.82,.95));float nv=sat(dot(n,v));
+vec3 r=reflect(-v,n);float fres=pow(1.-nv,3.);
+float key=spot(r,vec3(-.58,.73,.58),14.);
+float strip=exp(-pow((dot(r,normalize(vec3(.83,.18,.43)))+.06)*8.,2.))*smoothstep(-.55,.55,r.y);
+float edgebox=spot(r,vec3(.76,.34,.55),24.);
+float window=spot(r,vec3(-.68,.41,.61),85.);
+float diffuse=.38+.48*sat(dot(n,L))+.14*(.5+.5*n.y);
+float env=.24+.34*smoothstep(-.3,.65,r.y)+.78*key+.53*strip+.54*edgebox+.95*window;
+vec3 col;float alpha=1.;
+if(m==0||m==1||m==2||m==10){
+vec3 metal=m==0?vec3(.86,.69,.42):m==1?vec3(.52,.361,.184):m==2?vec3(.91,.831,.612):vec3(.23,.247,.205);
+col=metal*(env*.91+diffuse*.24)+vec3(.92,.87,.72)*(key*.12+window*.25+fres*.16);
+}else if(m==3||m==4||m==5||m==6||m==7||m==8||m==9||m==16||m==18||m==19){
+vec3 base=m==3?vec3(.029,.27,.265):m==4?vec3(.018,.181,.249):m==5?vec3(.032,.36,.30):m==6?vec3(.03,.088,.113):m==7?vec3(.78,.79,.69):m==8?vec3(.015,.024,.018):m==9?vec3(.54,.36,.145):m==18?vec3(.012,.132,.183):vec3(.019,.22,.35);
+if(m==19){
+vec2 face=vec2(cos(uv.x*6.28318)*cos((uv.y-.5)*3.14159),sin((uv.y-.5)*3.14159));
+float along=clamp((face.x+.95)/1.34,0.,1.);float arch=sin(along*3.14159);
+float top=1.-smoothstep(.06*arch,.14*arch+.003,abs(face.y-(.06+.31*arch)));
+float under=1.-smoothstep(.04*arch,.102*arch+.002,abs(face.y-(-.02-.237*arch)));
+float mask=max(top,under)*smoothstep(0.,.12,along)*(1.-smoothstep(.90,1.,along));
+base=mix(base,vec3(.85,.835,.706),mask);
+}
+col=base*(.51+diffuse*.62)+base*vec3(.66,1.05,1.08)*(key*.9+strip*.32)+vec3(.81,.91,.83)*(fres*.33+window*.85+edgebox*.36+strip*.12);
+if(m==18){
+float pool=spot(r,vec3(.19,-.35,.88),4.);
+col=vec3(.012,.068,.098)+pool*vec3(.018,.29,.37)+vec3(.69,.88,.86)*(key*.49+window*.83+edgebox*.52+strip*.27)+fres*vec3(.055,.22,.21);
+}
+}else if(m==11||m==12||m==13){
+float x=uv.x,t=uv.y,k=joint;
+float tint=fract(sin(k*13.12)*233.5);float ax=abs(x);
+float barbs=t*(m==11?39.:33.)-ax*(2.9+1.2*t)+sin(t*9.+k)*.09;
+float groove=bands(barbs,.047);float ridge=sin(barbs*6.283);
+float fan=sin(x*2.9+t*2.1+k*.11);
+float pane=.5+.5*sin(x*3.6+t*9.+tint*6.);
+float diagonal=x*(1.5+.3*tint)+t*3.7+tint*2.;
+float foil=1.-smoothstep(.028,.19,abs(fract(diagonal*.59+.11)-.5));
+float thin=1.-smoothstep(.004,.042,abs(fract(diagonal*.59+.19)-.5));
+float bevel=smoothstep(.78,.98,ax)*(1.-smoothstep(.97,1.,ax));
+float vein=pow(.5+.5*sin(barbs*6.283),8.);
+vec3 sea=m==11?mix(vec3(.044,.285,.248),vec3(.098,.48,.376),tint):m==12?mix(vec3(.021,.238,.268),vec3(.075,.405,.369),tint):mix(vec3(.022,.205,.218),vec3(.14,.417,.315),tint);
+vec3 base=sea*(.72+.27*fan+.29*(1.-ax)+.09*ridge);
+base+=vec3(.057,.105,.090)*pane+vec3(.16,.204,.156)*bevel;
+base+=vec3(.105,.14,.118)*foil+vec3(.055,.093,.086)*thin;
+base+=vec3(.045,.069,.045)*vein*smoothstep(.13,.75,ax);
+base+=vec3(.055,.115,.11)*pow(max(0.,sin(x*2.8+t*10.2+1.4*tint)),5.);
+float ribs=bands(barbs*.25+.05,.026)*smoothstep(.07,.26,ax)*(1.-smoothstep(.75,.96,t));
+base=mix(base,vec3(.47,.53,.303),ribs*.53);
+base=mix(base,vec3(.022,.20,.188),groove*.28);
+float ex=x*(1.06+.09*sin(k));float ey=(t-.802)*7.30;
+float shape=length(vec2(ex*(1.+.18*ey),ey));float angle=atan(ey,ex);
+float fil=sin(angle*32.+shape*13.)*.035;
+if(t>.55){
+base=mix(base,vec3(.12,.48,.39)+fil,1.-smoothstep(.89,.98,shape));
+vec3 lustre=mix(vec3(.28,.33,.17),vec3(.87,.80,.49),.5+.5*sin(angle+1.5));
+base=mix(base,lustre+fil,1.-smoothstep(.76,.81,shape));
+base=mix(base,vec3(.17,.49,.387)+fil,1.-smoothstep(.69,.735,shape));
+base=mix(base,vec3(.025,.256,.29)+fil*.45,1.-smoothstep(.56,.605,shape));
+base=mix(base,vec3(.025,.43,.52),1.-smoothstep(.485,.53,shape));
+float iris=length(vec2(ex*1.08,(ey+.023)*.86));
+base=mix(base,vec3(.019,.159,.235),1.-smoothstep(.37,.403,iris));
+base=mix(base,vec3(.010,.078,.132),1.-smoothstep(.275,.32,iris));
+float gem=exp(-dot(vec2((ex+.12)*11.,(ey-.12)*17.),vec2((ex+.12)*11.,(ey-.12)*17.)));
+base+=gem*vec3(.35,.46,.41);
+}
+float rail=(1.-smoothstep(.010,.037,ax))*(1.-smoothstep(.6,.71,t));
+base=mix(base,vec3(.7,.61,.367),rail*.73);
+float trans=pow(ax,2.2)*.36+smoothstep(.91,1.,t)*.2;
+col=base*(.76+diffuse*.47)+base*(key+.12*ridge)*.23+vec3(.68,.85,.75)*(trans*.58+fres*.41+strip*.35+edgebox*.38+window*.75);
+float glintMask=smoothstep(.15,.68,ax)*(1.-smoothstep(.65,.96,t));
+col+=vec3(.14,.17,.145)*(foil*.57+thin*.75)*glintMask;
+float radius=abs(world.x)*.31;
+float shine=exp(-pow((radius-uSweep)*6.9,2.))*smoothstep(-.35,0.,uSweep)*(1.-smoothstep(1.06,1.47,uSweep));
+col+=shine*(vec3(.27,.252,.155)+vec3(.32,.29,.17)*(ribs+.64*pow(ax,3.)));
+alpha=.59+.27*(1.-ax)+.08*pane;if(t>.6 && shape<.86)alpha=.994;
+}else{
+float grain=(hash(floor(world.xz*680.+world.y*137.))-.5)*.023;
+vec3 stone=m==14?vec3(.909,.889,.819):vec3(.80,.774,.695);
+col=stone*(.86+.14*sat(dot(n,L)))+grain+.03*strip;
+if(n.y>.65){float foot=exp(-dot((world.xz-vec2(-.08,.63))/vec2(.72,.49),(world.xz-vec2(-.08,.63))/vec2(.72,.49))*1.6);
+float tail=exp(-dot((world.xz-vec2(.30,-.53))/vec2(1.82,.69),(world.xz-vec2(.30,-.53))/vec2(1.82,.69))*1.42);
+float shadow=0.;
+for(int i=0;i<2;i++){
+float k=i==0?-1.:1.;vec2 ankle=vec2((k*.217-.015)*1.09,(i==0?.882:.582)*1.045);
+vec2 q=world.xz-ankle;
+shadow=max(shadow,.25*softSegment(q,vec2(.0),vec2(-.195,.184),.032));
+shadow=max(shadow,.25*softSegment(q,vec2(.0),vec2(-.044,.324),.032));
+shadow=max(shadow,.25*softSegment(q,vec2(.0),vec2(.155,.197),.030));
+shadow=max(shadow,.16*softSegment(q,vec2(.015,-.02),vec2(.22,-.37),.054));
+}
+float breast=softSegment(world.xz,vec2(.32,.13),vec2(.61,-.24),.35);
+col*=1.-.17*foot-.12*tail-shadow-.10*breast;}
+}
+outCol=vec4(clamp(col,0.,1.),alpha);}
+`;
+function shader(type,source){const sh=gl.createShader(type);gl.shaderSource(sh,source);gl.compileShader(sh);if(!gl.getShaderParameter(sh,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(sh));return sh}
+const program=gl.createProgram();gl.attachShader(program,shader(gl.VERTEX_SHADER,vert));gl.attachShader(program,shader(gl.FRAGMENT_SHADER,frag));gl.linkProgram(program);if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));gl.useProgram(program);
+const uniforms=Object.fromEntries(['uVP','uEye','uSweep','uRot[0]','uRoot[0]','uTrainTurn'].map(k=>[k,gl.getUniformLocation(program,k)]));
+let vertices=[],indices=[],joint=-1;
+function surface(cols,rows,fn,mat,uvFn){
+const first=vertices.length/10;
+for(let j=0;j<=rows;j++)for(let i=0;i<=cols;i++){
+ const u=i/cols,v=j/rows,p=fn(u,v),h=.00015;
+ const du=sub(fn(clamp(u+h),v),fn(clamp(u-h),v));
+ const dv=sub(fn(u,clamp(v+h)),fn(u,clamp(v-h)));
+ const n=norm(cross(du,dv)),tex=uvFn?uvFn(u,v):[u,v];
+ vertices.push(...p,...n,...tex,mat,joint);
+}
+for(let j=0;j<rows;j++)for(let i=0;i<cols;i++){
+const a=first+j*(cols+1)+i,b=a+cols+1;indices.push(a,b,a+1,a+1,b,b+1);
+}}
+function tube(path,rad,mat,steps=20,sides=9){
+const rings=[];
+for(let i=0;i<=steps;i++){
+const t=i/steps,p=path(t),d=norm(sub(path(clamp(t+.0005)),path(clamp(t-.0005))));
+const axis=Math.abs(d[2])>.88?[0,1,0]:[0,0,1],a=norm(cross(d,axis)),b=norm(cross(d,a));
+rings.push({p,a,b,r:typeof rad==='function'?rad(t):rad});
+}
+const first=vertices.length/10;
+for(let j=0;j<=steps;j++){const {p,a,b,r}=rings[j];for(let i=0;i<=sides;i++){const ang=i/sides*TAU,n=add(scale(a,cos(ang)),scale(b,sin(ang)));vertices.push(...add(p,scale(n,r)),...n,i/sides,j/steps,mat,joint)}}
+for(let j=0;j<steps;j++)for(let i=0;i<sides;i++){const a=first+j*(sides+1)+i,b=a+sides+1;indices.push(a,b,a+1,a+1,b,b+1)}
+}
+function ball(c,r,m,cols=26,rows=16){surface(cols,rows,(u,v)=>{const a=TAU*u,b=(v-.5)*PI*.99999;return[c[0]+r[0]*cos(b)*cos(a),c[1]+r[1]*sin(b),c[2]+r[2]*cos(b)*sin(a)]},m)}
+function rod(a,b,r,m){tube(t=>mix(a,b,t),r,m,1,12)}
+function bez(a,b,c,d,t){const s=1-t;return a.map((v,i)=>v*s*s*s+3*b[i]*s*s*t+3*c[i]*s*t*t+d[i]*t*t*t)}
+function curve(a,b,c,d,r,m,steps=20){tube(t=>bez(a,b,c,d,t),r,m,steps,9)}
+function ring(c,a,b,r,m){tube(t=>add(c,add(scale(a,cos(TAU*t)),scale(b,sin(TAU*t)))),r,m,48,8)}
+function lathe(profile,m){for(let j=1;j<profile.length;j++){const [r0,y0]=profile[j-1],[r1,y1]=profile[j];surface(128,1,(u,v)=>{const a=TAU*u,r=r0+(r1-r0)*v;return[r*cos(a),y0+(y1-y0)*v,r*sin(a)]},m)}}
+// The plinth is turned in separate stone and brass profiles.
+surface(1,1,(u,v)=>[(u-.5)*45,-.012,(v-.5)*45],15);
+lathe([[1.86,.013],[1.97,.032],[2.015,.057],[2.023,.085]],17);
+lathe([[2.023,.085],[2.035,.098],[2.035,.118],[2.027,.125]],0);
+lathe([[2.026,.124],[2.05,.149],[2.055,.20],[2.05,.232],[2.036,.251],[2.01,.26],[.0001,.26]],14);
+ring([0,.2605,0],[1.93,0,0],[0,0,1.93],.0038,2);
+const feathers=[];const roots=new Float32Array(55*4),rotation=new Float32Array(55*4);
+const rows=[{count:23,len:3.35,extent:1.61,width:.193,z:-.53},{count:18,len:2.80,extent:1.57,width:.204,z:-.31},{count:14,len:2.21,extent:1.53,width:.207,z:-.10}];
+for(let layer=0;layer<rows.length;layer++){
+const row=rows[layer];
+for(let i=0;i<row.count;i++){
+ const f=2*i/(row.count-1)-1;const seed=sin(i*7.23+layer*2.2);
+ const angle=f*row.extent+.007*seed;
+ const length=row.len*(1+.065*f*f+.014*seed),width=row.width*(1+.055*seed);
+ const pivot=[f*(.25-.035*layer),1.40+.10*(1-f*f)-.02*layer,row.z+.085*f*f];
+ joint=feathers.length;feathers.push({angle,layer,f,seed});roots.set([...pivot,0],joint*4);
+ function half(t){
+ const base=.16+.34*smooth(.045,.26,t)+.57*smooth(.39,.79,t);
+ const tip=Math.sqrt(Math.max(.0004,1-Math.pow(clamp((t-.78)/.22),2)));
+ return width*base*tip*(.99+.012*cos(t*TAU*34));
+ }
+ function leaf(x,t){
+ const arc=sin(t*PI);return[x*half(t)+.039*seed*t*t,length*t,
+ -.18*t*t+.045*arc+.082*(1-x*x)*sin(PI*(.05+.9*t))+.058*x*sin(t*5.8+seed*1.45)+.019*cos(20*t+seed)*x*x];
+ }
+ tube(t=>leaf(0,t*.70),t=>(.022*(1-t)+.006),0,19,9);
+ surface(10,54,(u,v)=>leaf(2*u-1,.065+.935*v),11+layer,(u,v)=>[2*u-1,.065+.935*v]);
+ // The inset eye has a domed glass cabochon and a drawn brass setting.
+ const jewel=(a,r)=>{const sy=sin(a)*r*.049,sx=cos(a)*r*.352;const p=leaf(sx,.800+sy);p[2]+=.012+.047*Math.sqrt(Math.max(0,1-r*r));return p};
+ surface(24,7,(u,v)=>jewel(TAU*u,Math.max(.0001,v)),18);
+ tube(t=>jewel(t*TAU,1),.005,0,30,6);
+ tube(t=>{const a=t*TAU,ey=sin(a)*.78,ex=cos(a)*.78/(1+.18*ey);
+ const p=leaf(ex/(1.06+.09*sin(joint)),.802+ey/7.30);p[2]+=.006;return p},t=>.003+.002*(.5+.5*sin(t*TAU)),2,36,6);
+ for(const side of [-1,1]){
+ tube(t=>{const p=leaf(side,.09+.91*t);p[2]+=.004;return p},t=>.0032+.0029*sin(PI*t),2,39,5);
+ }
+ tube(t=>{const p=leaf(0,.02+.66*t);p[2]+=.006;return p},t=>.012*(1-t)+.003,0,23,7);
+}}
+joint=-1;
+const birdStart=vertices.length;
+// Ankles, articulated legs and three forward toes plus a hind toe on each foot.
+for(const side of [-1,1]){
+ const x=side*.193-.015,fore=side===-1?.87:.57;
+ const hip=[x,1.20,.59],knee=[x+side*.062,.86,fore-.18],heel=[x-side*.008,.49,fore-.076],foot=[x+side*.024,.305,fore+.012];
+ rod(hip,knee,.061,1);rod(knee,heel,.035,0);rod(heel,foot,.027,0);
+ for(const [p,size] of [[knee,.062],[heel,.043],[foot,.043]]){ball(p,[size,size*.85,size],0,18,10);ball(add(p,[0,0,size*.74]),[size*.56,size*.56,.012],10,14,8)}
+ for(let k=1;k<=4;k++){const p=mix(knee,heel,k/5);ring(p,[.038,0,0],[0,.006,.036],.006,1)}
+ for(const [dx,dz] of [[-.19,.18],[-.045,.32],[.142,.19],[.075,-.15]]){
+ const middle=add(foot,[dx*.53,-.018,dz*.50]),end=add(foot,[dx,-.038,dz]);
+ curve(foot,add(foot,[dx*.12,.037,dz*.2]),middle,end,t=>.02*(1-t)+.009,0,10);
+ ball(middle,[.022,.016,.022],1,12,7);
+ curve(end,add(end,[dx*.06,.01,.016]),add(end,[dx*.12,-.002,.03]),add(end,[dx*.16,-.008,.042]),t=>.012*(1-t)+.001,1,7);
+ }
+}
+// A loft follows the S-shaped neck instead of stacking separate spheres.
+function loft(sections,mat,steps=5){
+ const cat=(a,b,c,d,t)=>.5*((2*b)+(-a+c)*t+(2*a-5*b+4*c-d)*t*t+(-a+3*b-3*c+d)*t*t*t);
+ const sample=t=>{const s=clamp(t)*(sections.length-1),i=Math.min(sections.length-2,Math.floor(s)),h=s-i,A=sections[Math.max(0,i-1)],B=sections[i],C=sections[i+1],D=sections[Math.min(sections.length-1,i+2)];return B.map((_,j)=>cat(A[j],B[j],C[j],D[j],h))};
+ const skin=(u,t,offset=0)=>{const [cx,y,cz,rx,rz]=sample(t),a=u*TAU;return[cx+(rx+offset)*cos(a),y,cz+(rz+offset)*sin(a)]};
+ surface(48,(sections.length-1)*steps,skin,mat);return skin;
+}
+const bodySkin=loft([[.14,.93,.56,.03,.035],[.115,.98,.57,.218,.28],[.076,1.12,.56,.348,.419],[.04,1.37,.59,.389,.459],[-.02,1.55,.67,.331,.41],[-.145,1.70,.79,.241,.30],[-.214,1.76,.85,.144,.19],[-.245,1.80,.89,.01,.015]],4);
+const neckSkin=loft([[-.10,1.47,.72,.26,.25],[-.175,1.59,.82,.282,.275],[-.244,1.79,.91,.239,.237],[-.27,2.03,.964,.173,.181],[-.282,2.28,.96,.128,.143],[-.315,2.48,.938,.109,.122],[-.391,2.62,.95,.120,.134],[-.425,2.72,.967,.148,.145],[-.43,2.76,.96,.09,.095]],16);
+// Individually engraved scallops catch light on the blue neck.
+for(let j=0;j<14;j++){
+ const t=.092+j*.053;const count=j<5?19:j<9?16:13;
+ for(let i=0;i<count;i++){
+ const a=(i+(j%2)*.5)/count;
+ tube(s=>neckSkin(a+(s-.5)*.98/count,t-.03*sin(PI*s),.002),s=>.0015+.0018*sin(PI*s),j%4===1?0:3,7,5);
+ }
+}
+for(const [t,rad] of [[.11,.015],[.133,.006],[.22,.011]]){
+ tube(s=>neckSkin(s,t+.021*sin(s*TAU-.9),.004),rad,0,64,8);
+}
+// Short, overlapping belly plates carry the darker breast into the gold frame.
+for(let j=0;j<6;j++){for(let i=0;i<19;i++){
+ const a=(i+(j%2)*.5)/19,t=.13+j*.085;
+ tube(s=>bodySkin(a+(s-.5)/19,t-.039*sin(PI*s),.004),.004,j%3===0?0:5,8,5);
+}}
+// Head, ceramic face markings, beak, inset eye and five stemmed crest jewels.
+ball([-.441,2.735,.967],[.222,.158,.169],19,38,24);
+function blade(a,b,bow,width,depth,mat,outline=false){
+ const dir=norm(sub(b,a));const across=norm([-dir[1],dir[0],0]);
+ const point=(x,t)=>{const s=sin(PI*t);const center=add(mix(a,b,t),scale(bow,s));return add(add(center,scale(across,x*width*Math.pow(Math.max(.00001,s),.73)*(1.19-.37*t))),[0,0,depth*(1-x*x)*s])};
+ surface(8,18,(u,v)=>point(u*2-1,v),mat);
+ if(outline)for(const x of [-1,1])tube(t=>point(x,t),.0055,0,18,6);
+ return point;
+}
+ball([-.516,2.75,1.122],[.049,.043,.024],0,24,14);
+ball([-.52,2.75,1.141],[.034,.033,.018],8,24,14);
+ball([-.53,2.763,1.157],[.0075,.0065,.004],7,14,9);
+const beak=(upper,mat)=>{
+ surface(28,15,(u,t)=>{const a=u*TAU,rad=Math.pow(1-t,.7);return[-.61-.228*t,2.717-.040*t-.025*t*t+(upper?.041:-.025)*rad+cos(a)*(upper?.044:.024)*rad,.963+.060*t+sin(a)*.089*rad]},mat)
+};beak(true,0);beak(false,1);
+curve([-.619,2.721,1.049],[-.682,2.718,1.043],[-.771,2.688,1.031],[-.833,2.659,1.024],t=>.005*(1-t)+.001,10,12);
+ball([-.654,2.756,1.035],[.016,.006,.004],10,14,8);
+for(let i=0;i<5;i++){
+ const f=(i-2)/2;const a=[-.425+.033*f,2.868,.94+.032*f],b=[-.393+.202*f,3.092+.073*(1-f*f),.934+.047*cos(i*2.)];
+ curve(a,add(a,[.007,.08,-.01]),add(b,[-.031*f,-.050,0]),b,t=>.007-.002*t,0,16);
+ const tip=add(b,[f*.043,.071,0]);blade(add(b,[0,-.018,0]),tip,[0,0,0],.030,.013,i%2?5:4,true);
+}
+// Layered wing vanes with a visible brass bearing and a small retaining crown.
+for(let k=0;k<8;k++){
+ const s=k/7;
+ const a=[-.122+.136*s,1.626-.068*s,1.026+.022*cos(s*PI)];
+ const b=[.30+.555*s,1.005+.282*s,.86-.256*s];
+ const leaf=blade(a,b,[.110,.048,.13],.069+.027*(1-s),.045,k%3===0?4:k%3===1?5:3,true);
+ tube(t=>leaf(0,t),t=>.009*(1-t)+.002,2,16,6);
+ for(let j=1;j<=6;j++)for(const sign of [-1,1]){
+ const t0=.18+j*.093;
+ tube(h=>leaf(sign*.84*h,t0+.073*h),.0024,5,6,4);
+ }
+}
+for(let k=0;k<6;k++){
+ const s=k/5;
+ blade([-.168+.157*s,1.633+.056*s,1.009],[.16+.325*s,1.253+.17*s,1.102-.088*s],[.053,.031,.070],.074,.047,k%2?3:4,true);
+}
+const bearing=[-.006,1.583,1.132];
+ball(bearing,[.145,.143,.044],1);
+for(const [r,z,th,m] of [[.138,.027,.013,2],[.106,.047,.012,0],[.068,.056,.009,2]]){
+ ring(add(bearing,[0,0,z]),[r,0,0],[0,r,0],th,m);
+}
+for(let i=0;i<12;i++){
+ const a=TAU*i/12;
+ rod(add(bearing,[cos(a)*.084,sin(a)*.084,.048]),add(bearing,[cos(a)*.115,sin(a)*.115,.047]),.007,2);
+}
+ball(add(bearing,[0,0,.057]),[.063,.063,.024],3);
+ball(add(bearing,[0,0,.077]),[.021,.021,.007],0);
+// Clockwork hub is visible through the opening between breast and train.
+ring([.11,1.39,-.012],[.34,0,0],[0,.23,0],.017,1);
+// Enlarge the central mechanism about its fixed contact plane.
+for(let i=birdStart;i<vertices.length;i+=10){vertices[i]*=1.09;vertices[i+1]=.26+(vertices[i+1]-.26)*1.065;vertices[i+2]*=1.045}
+const indexCount=indices.length;
+const vao=gl.createVertexArray();gl.bindVertexArray(vao);
+const vertexBuffer=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,vertexBuffer);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(vertices),gl.STATIC_DRAW);
+for(const [loc,count,off] of [[0,3,0],[1,3,3],[2,2,6],[3,1,8],[4,1,9]]){gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,count,gl.FLOAT,false,40,off*4)}
+const indexBuffer=gl.createBuffer();gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,indexBuffer);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,new Uint32Array(indices),gl.STATIC_DRAW);
+vertices=null;indices=null;
+gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.enable(gl.BLEND);gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.clearColor(0,0,0,0);
+let w=0,h=0,cx=0,cy=0,units=1;
+function resize(){
+ const box=canvas.getBoundingClientRect();w=box.width;h=box.height;
+ const dpr=Math.min(Math.max(devicePixelRatio||1,1.4),1.65,Math.sqrt(3000000/(w*h)));
+ canvas.width=Math.max(1,Math.round(w*dpr));canvas.height=Math.max(1,Math.round(h*dpr));gl.viewport(0,0,canvas.width,canvas.height);
+ const portrait=matchMedia('(max-width:620px) and (orientation:portrait)').matches;
+ if(portrait){const reserved=113,space=h-reserved-24;units=Math.min(w*.96/7.75,space*.96/5.59);cx=w*.50;cy=reserved+space*.51}
+ else{units=Math.min(w*.725/7.65,h*.94/5.54);cx=w*.615;cy=h*.508}
+}
+let yaw=0,pitch=0,targetYaw=0,targetPitch=0;
+const updateCamera=()=>{
+ const look=[0,2.34,0],a=yaw,b=.201+pitch;
+ const back=[sin(a)*cos(b),sin(b),cos(a)*cos(b)],right=[cos(a),0,-sin(a)],up=cross(back,right);
+ const eye=add(look,scale(back,17));const fx=2*units/w,fy=2*units/h;
+ const vp=new Float32Array([
+ right[0]*fx,up[0]*fy,-back[0]/18,0,
+ right[1]*fx,up[1]*fy,-back[1]/18,0,
+ right[2]*fx,up[2]*fy,-back[2]/18,0,
+ 2*cx/w-1-dot(right,look)*fx,1-2*cy/h-dot(up,look)*fy,dot(back,look)/18,1]);
+ gl.uniformMatrix4fv(uniforms.uVP,false,vp);gl.uniform3fv(uniforms.uEye,eye);
+};
+const total=28;let t=7,playing=!matchMedia('(prefers-reduced-motion:reduce)').matches,speed=1;
+const play=document.getElementById('play'),rate=document.getElementById('rate'),scrub=document.getElementById('scrub'),timeline=document.getElementById('timeline'),elapsed=document.getElementById('elapsed');
+const phases=[...document.querySelectorAll('[data-t]')];
+function playIcon(){play.innerHTML=playing?'<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7 4.4v11.2m6-11.2v11.2" stroke-width="2.9"/></svg>':'<svg viewBox="0 0 20 20" aria-hidden="true"><path d="m6.6 3.8 9 6.2-9 6.2Z" fill="currentColor" stroke="none"/></svg>';play.setAttribute('aria-label',playing?'暂停演出':'播放演出');play.title=play.getAttribute('aria-label')}
+function toggle(){playing=!playing;playIcon()}
+play.onclick=toggle;playIcon();
+rate.onclick=()=>{const options=[.5,1,1.5,2];speed=options[(options.indexOf(speed)+1)%options.length];rate.lastElementChild.textContent=speed+'×';rate.setAttribute('aria-label','切换播放速度，当前为 '+speed+' 倍速')};
+let scrubbing=false;
+scrub.onpointerdown=e=>{scrubbing=true;scrub.setPointerCapture(e.pointerId)};scrub.onlostpointercapture=()=>{scrubbing=false};
+scrub.oninput=()=>{t=+scrub.value;sync()};
+for(const p of phases)p.onclick=()=>{t=+p.dataset.t;sync()};
+const full=document.getElementById('full');
+full.onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch(e){full.title='当前浏览器未提供全屏模式'}};
+document.addEventListener('fullscreenchange',()=>{full.title=full.lastElementChild.textContent=document.fullscreenElement?'退出全屏':'全屏观赏'});
+function sync(){
+ const s=Math.floor(t);elapsed.textContent='00:'+String(s).padStart(2,'0');scrub.value=t.toFixed(2);timeline.style.setProperty('--progress',t/total*100+'%');
+ const active=t<7?0:t<15?1:t<21?2:3;
+ phases.forEach((p,i)=>{p.classList.toggle('active',i===active);if(i===active)p.setAttribute('aria-current','step');else p.removeAttribute('aria-current')});
+ scrub.setAttribute('aria-valuetext',elapsed.textContent+'，'+phases[active].textContent);
+}
+let drag=null;
+canvas.addEventListener('pointerdown',e=>{if(e.button!==0)return;drag={x:e.clientX,y:e.clientY,yaw:targetYaw,pitch:targetPitch};canvas.setPointerCapture(e.pointerId)});
+canvas.addEventListener('pointermove',e=>{if(!drag)return;targetYaw=clamp(drag.yaw+(e.clientX-drag.x)*.004,-.62,.62);targetPitch=clamp(drag.pitch+(e.clientY-drag.y)*.0015,-.09,.14)});
+canvas.addEventListener('lostpointercapture',()=>{drag=null});canvas.ondblclick=()=>{targetYaw=0;targetPitch=0};
+document.addEventListener('keydown',e=>{if(e.target.matches('button,input')||e.altKey||e.metaKey||e.ctrlKey)return;if(e.code==='Space'){e.preventDefault();toggle()}else if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();t=(t+(e.key==='ArrowRight'?1:-1)+total)%total;sync()}else if(e.key==='Home'){e.preventDefault();targetYaw=0;targetPitch=0}});
+function pose(){
+ const spread=t<7?smooth(.12,6.95,t):t<21?1:1-smooth(21.05,27.84,t);
+ const wave=smooth(7,8.0,t)*(1-smooth(13.55,15,t));
+ const scan=t<15||t>21?-1:-.28+1.76*smooth(15,20.95,t);
+ for(let i=0;i<feathers.length;i++){
+ const {angle,layer,f,seed}=feathers[i];
+ const tier=clamp(spread+.09*sin(PI*spread)*(1-layer));
+ const ripple=wave*sin((t-7)*2.02-layer*1.25-Math.abs(f)*4.8+.22*seed);
+ const z=angle*(.025+.975*tier)+.046*ripple;
+ const twist=.19*f+.20*seed+.24*ripple+.27*f*(1-tier);
+ rotation.set([cos(z),sin(z),cos(twist),sin(twist)],i*4);
+ roots[i*4+3]=-1.77*(1-tier)+.068*ripple;
+ }
+ const turn=.65*(1-spread);gl.uniformMatrix2fv(uniforms.uTrainTurn,false,[cos(turn),sin(turn),-sin(turn),cos(turn)]);
+ gl.uniform4fv(uniforms['uRot[0]'],rotation);gl.uniform4fv(uniforms['uRoot[0]'],roots);gl.uniform1f(uniforms.uSweep,scan);
+}
+let last=0,uiTime=-1;
+function draw(now){const dt=last?Math.min((now-last)/1000,.10):0;last=now;if(playing&&!scrubbing)t=(t+dt*speed)%total;
+ const ease=1-Math.exp(-dt*16);yaw+=(targetYaw-yaw)*ease;pitch+=(targetPitch-pitch)*ease;
+ if(Math.abs(t-uiTime)>.028||t===0){sync();uiTime=t}
+ updateCamera();pose();gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.drawElements(gl.TRIANGLES,indexCount,gl.UNSIGNED_INT,0);requestAnimationFrame(draw)}
+new ResizeObserver(resize).observe(canvas);resize();sync();requestAnimationFrame(draw);
+})();
+</script>
+</body>
+</html>

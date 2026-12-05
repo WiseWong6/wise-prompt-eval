@@ -1,0 +1,705 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>机芯爆炸图</title>
+<style>
+  html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; }
+  body { display: grid; place-items: center; background: #e9e3d8; }
+  svg { display: block; width: min(100vw, 177.7777778vh); height: auto; max-height: 100vh; }
+  .label { font-family: "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif; font-size: 16px; font-weight: 450; fill: #302e29; }
+  .number { font-family: ui-monospace, "SF Mono", Consolas, monospace; font-size: 12px; letter-spacing: 1.2px; fill: #796747; }
+</style>
+</head>
+<body>
+<svg id="drawing" xmlns="http://www.w3.org/2000/svg" width="1920" height="1080" viewBox="0 0 1920 1080"
+  role="img" aria-labelledby="drawing-title">
+  <title id="drawing-title">机芯爆炸图</title>
+  <defs id="defs">
+    <radialGradient id="paper" cx="50%" cy="44%" r="66%">
+      <stop stop-color="#f8f5ef"/><stop offset=".56" stop-color="#f0ebe2"/><stop offset="1" stop-color="#e9e3d8"/>
+    </radialGradient>
+    <radialGradient id="shadow">
+      <stop stop-color="#6c5b42" stop-opacity=".22"/><stop offset=".52" stop-color="#7e6d55" stop-opacity=".11"/><stop offset="1" stop-color="#8f7f69" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="crystal" x1="4%" y1="8%" x2="94%" y2="88%">
+      <stop stop-color="#faffff" stop-opacity=".68"/><stop offset=".27" stop-color="#e9f3f4" stop-opacity=".32"/>
+      <stop offset=".46" stop-color="#e6f3f5" stop-opacity=".10"/><stop offset=".69" stop-color="#fff" stop-opacity=".06"/>
+      <stop offset="1" stop-color="#acc0c0" stop-opacity=".31"/>
+    </linearGradient>
+    <linearGradient id="glassEdge">
+      <stop stop-color="#6e8b91" stop-opacity=".49"/><stop offset=".22" stop-color="#fff" stop-opacity=".80"/>
+      <stop offset=".49" stop-color="#a3b8bc" stop-opacity=".49"/><stop offset=".85" stop-color="#fdfefe" stop-opacity=".78"/>
+      <stop offset="1" stop-color="#7d979b" stop-opacity=".58"/>
+    </linearGradient>
+    <radialGradient id="ruby" cx="33%" cy="25%" r="77%">
+      <stop stop-color="#fff0ed"/><stop offset=".23" stop-color="#ec7490"/><stop offset=".46" stop-color="#a7284e"/>
+      <stop offset=".80" stop-color="#7d1539"/><stop offset="1" stop-color="#4a1730"/>
+    </radialGradient>
+    <linearGradient id="dialFace" x1="18%" y1="2%" x2="81%" y2="98%">
+      <stop stop-color="#fefaf1"/><stop offset=".44" stop-color="#f6ead5"/><stop offset="1" stop-color="#d9c39c"/>
+    </linearGradient>
+    <radialGradient id="secondsFace">
+      <stop stop-color="#f0e3c9"/><stop offset=".80" stop-color="#f5ead6"/><stop offset="1" stop-color="#b4a180"/>
+    </radialGradient>
+    <pattern id="geneva" width="34" height="120" patternUnits="userSpaceOnUse" patternTransform="rotate(-23)">
+      <rect width="34" height="120" fill="url(#genevaLight)"/>
+      <path d="M2 0Q36 60 2 120M6 0Q40 60 6 120M10 0Q44 60 10 120M14 0Q48 60 14 120M18 0Q52 60 18 120M22 0Q56 60 22 120M26 0Q60 60 26 120M30 0Q64 60 30 120" fill="none" stroke="#fffef7" stroke-width=".6" opacity=".28"/>
+    </pattern>
+    <linearGradient id="genevaLight">
+      <stop stop-color="#424744" stop-opacity=".37"/><stop offset=".05" stop-color="#424744" stop-opacity=".17"/>
+      <stop offset=".13" stop-color="#fff" stop-opacity=".2"/><stop offset=".44" stop-color="#fff" stop-opacity=".61"/>
+      <stop offset=".75" stop-color="#fff" stop-opacity=".11"/><stop offset="1" stop-color="#424744" stop-opacity=".20"/>
+    </linearGradient>
+  </defs>
+</svg>
+<script>
+'use strict';
+
+const svg = document.getElementById('drawing');
+const defs = document.getElementById('defs');
+const ns = 'http://www.w3.org/2000/svg';
+const cx = 960;
+const iso = 1 / Math.sqrt(3);
+const inset = .974;
+const tau = 2 * Math.PI;
+const labels = [];
+let clipId = 0;
+let mechanism;
+
+function element(tag, attrs, parent = svg) {
+  const node = document.createElementNS(ns, tag);
+  for (const [key, value] of Object.entries(attrs)) node.setAttribute(key, value);
+  parent.append(node);
+  return node;
+}
+const group = (p, attrs = {}) => element('g', attrs, p);
+const round = n => +n.toFixed(3);
+const rgb = id => 'url(#' + id + ')';
+const point = (r, angle, x = 0, y = 0) => [x + r * Math.cos(angle), y + r * Math.sin(angle)];
+const xy = ([x, y]) => round(x) + ' ' + round(y);
+const polarPath = points => 'M' + points.map(xy).join('L') + 'Z';
+const path = (p, d, a = {}) => element('path', {d, ...a}, p);
+const circle = (p, x, y, r, a = {}) => element('circle', {cx:x, cy:y, r, ...a}, p);
+const line = (p, x1, y1, x2, y2, a = {}) => element('line', {x1, y1, x2, y2, ...a}, p);
+const rect = (p, x, y, width, height, a = {}) => element('rect', {x, y, width, height, ...a}, p);
+function textAt(p, x, y, str, a = {}) {
+  element('text', {x, y, ...a}, p).textContent = str;
+}
+function plane(p, x, y, drop = 0) {
+  return group(p, {transform:'translate(' + round(x) + ' ' + round(y + drop) + ') scale(1 ' + iso + ')'});
+}
+function disc(x, y, r) {
+  return 'M' + xy([x+r,y]) + 'a'+r+' '+r+' 0 1 0 '+(-2*r)+' 0a'+r+' '+r+' 0 1 0 '+(2*r)+' 0Z';
+}
+const ring = (ro, ri, x = 0, y = 0) => disc(x,y,ro) + disc(x,y,ri);
+function arc(r, a, b, x = 0, y = 0) {
+  return 'M'+xy(point(r,a,x,y))+'A'+r+' '+r+' 0 '+(b-a>Math.PI ? 1 : 0)+' 1 '+xy(point(r,b,x,y));
+}
+function slot(x, y, w, h, radius) {
+  const x2=x+w, y2=y+h;
+  return 'M'+xy([x+radius,y])+'H'+round(x2-radius)+'Q'+xy([x2,y])+' '+xy([x2,y+radius])+
+    'V'+round(y2-radius)+'Q'+xy([x2,y2])+' '+xy([x2-radius,y2])+'H'+round(x+radius)+
+    'Q'+xy([x,y2])+' '+xy([x,y2-radius])+'V'+round(y+radius)+'Q'+xy([x,y])+' '+xy([x+radius,y])+'Z';
+}
+function screen([x,y], level) {return [cx+x, level+y*iso];}
+function part(id, name, side, at, draw) {
+  const p = group(mechanism, {'data-part':id, 'data-name':name});
+  draw(p);
+  labels.push({id, name, side, x:cx+(at[0]-cx)*inset, y:540+(at[1]-540)*inset});
+}
+function metal(id, face, side, edge, glint) {
+  function gradient(suffix, colors, diagonal) {
+    const attrs = {id:id+suffix};
+    if (diagonal) Object.assign(attrs, {x1:'12%',y1:'4%',x2:'87%',y2:'96%'});
+    const g = element('linearGradient', attrs, defs);
+    for (const [offset, color] of colors) element('stop',{offset, 'stop-color':color},g);
+  }
+  gradient('Face',face,true);
+  gradient('Side',side,false);
+  return {face:rgb(id+'Face'), side:rgb(id+'Side'), edge, glint};
+}
+
+const silver = metal('ag',
+  [[0,'#f7f7ee'],[.23,'#c4c6bb'],[.44,'#edeee7'],[.67,'#b3b5ad'],[.85,'#e8e8de'],[1,'#a1a49b']],
+  [[0,'#656d69'],[.13,'#b2b6ac'],[.29,'#e1e2d9'],[.42,'#777f7a'],[.60,'#949b95'],[.78,'#c1c4bb'],[.91,'#727974'],[1,'#454b48']],
+  '#626963','#fffff3');
+const steel = metal('st',
+  [[0,'#fcfdf8'],[.2,'#aeb6b5'],[.40,'#e9edeb'],[.56,'#788583'],[.73,'#e9eae1'],[1,'#82918d']],
+  [[0,'#505b5a'],[.13,'#8a9596'],[.26,'#e2e8e6'],[.39,'#747f81'],[.54,'#3b4849'],[.69,'#aab2af'],[.83,'#d8dcd7'],[1,'#4d5857']],
+  '#465452','#fbfdf4');
+const gold = metal('au',
+  [[0,'#fdf0bb'],[.27,'#d0a454'],[.43,'#fff0b3'],[.62,'#c08d39'],[.80,'#e9c475'],[1,'#ac7f37']],
+  [[0,'#7e5727'],[.17,'#c0994f'],[.31,'#f1cd7a'],[.47,'#a47432'],[.66,'#c79947'],[.82,'#e1b663'],[1,'#805421']],
+  '#8b6128','#fff0ba');
+const blue = metal('bl',
+  [[0,'#86abc4'],[.20,'#385c82'],[.42,'#253d62'],[.54,'#6b91af'],[.75,'#263b5a'],[1,'#172e4b']],
+  [[0,'#20344f'],[.29,'#66829a'],[.55,'#263c55'],[.77,'#465e78'],[1,'#1d2f48']],
+  '#1a3049','#aac4d4');
+const rubber = {face:'#53504a', side:'#393733', edge:'#34322e', glint:'#9b9786'};
+const enamel = {face:rgb('dialFace'), side:'#b6a382', edge:'#847454', glint:'#fff9ea'};
+
+function solid(p, at, d, m, thick = 4.5, options = {}) {
+  const [x,y] = at;
+  const base = plane(p,x,y,thick);
+  path(base,d,{fill:m.side, stroke:m.edge, 'stroke-width':.9,'stroke-linejoin':'round','fill-rule':'evenodd'});
+  for (let z = thick-.85; z > .35; z -= .85) {
+    path(plane(p,x,y,z),d,{fill:m.side,'fill-rule':'evenodd'});
+  }
+  const top = plane(p,x,y);
+  path(top,d,{fill:m.face, stroke:m.edge,'stroke-width':options.outline ?? .9,'stroke-linejoin':'round','fill-rule':'evenodd'});
+  if (options.texture) {
+    path(top,d,{fill:options.texture,'fill-rule':'evenodd',opacity:.73});
+  }
+  path(top,d,{fill:'none',stroke:m.glint,opacity:.58,'stroke-width':.52,'stroke-linejoin':'round'});
+  return top;
+}
+function spun(p, r1, r2, color, step = 3.0, x = 0, y = 0, opacity = .30) {
+  for(let r=r1; r<=r2; r+=step) {
+    circle(p,x,y,round(r),{fill:'none',stroke:color,'stroke-width':r%2<1 ? .40 : .66,opacity});
+  }
+}
+function lip(p, r, material, x = 0, y = 0) {
+  circle(p,x,y,r,{fill:'none',stroke:material.edge,'stroke-width':.78,opacity:.67});
+  path(p,arc(r-1,2.79,5.65,x,y),{fill:'none',stroke:material.glint,'stroke-width':1.45,opacity:.87});
+}
+function hole(p,x,y,r) {
+  circle(p,x,y,r+2.5,{fill:silver.side,stroke:'#737770','stroke-width':.65});
+  circle(p,x,y,r,{fill:'#635f54',stroke:'#4e4d45','stroke-width':.48});
+  path(p,arc(r+1.1,.08,2.60,x,y),{fill:'none',stroke:'#fff9e6','stroke-width':1.1,opacity:.8});
+}
+function jewel(p,x,y,r=9) {
+  circle(p,x,y,r+3.7,{fill:gold.side,stroke:'#76613f','stroke-width':.7});
+  circle(p,x,y,r+1.7,{fill:gold.face,stroke:'#ab8550','stroke-width':.55});
+  circle(p,x,y,r,{fill:rgb('ruby'),stroke:'#611e39','stroke-width':.62});
+  path(p,arc(r-1.3,3.06,4.75,x,y),{fill:'none',stroke:'#ffe3dc','stroke-width':1.0,opacity:.89});
+  circle(p,x,y,r*.28,{fill:'#391d28',stroke:'#f68fa1','stroke-width':.8});
+}
+function fastener(p,x,y,r,rotation=-21, material=blue) {
+  circle(p,x,y,r+1.1,{fill:material.side,stroke:material.edge,'stroke-width':.55});
+  circle(p,x,y,r,{fill:material.face,stroke:material.glint,'stroke-width':.56});
+  const a=group(p,{transform:'rotate('+rotation+' '+x+' '+y+')'});
+  rect(a,x-r*.84,y-r*.12,r*1.68,r*.24,{rx:.6,fill:'#152732'});
+  line(a,x-r*.78,y+r*.15,x+r*.78,y+r*.15,{stroke:material.glint,'stroke-width':.64,opacity:.75});
+}
+function screwPart(p,at,r,rotation) {
+  solid(p,[at[0],at[1]+5],disc(0,0,r*.56),steel,6.6);
+  const screw=solid(p,at,disc(0,0,r),blue,3.7);
+  fastener(screw,0,0,r-.5,rotation);
+}
+function tube(p,at,ro,ri,material,thick) {
+  const face=solid(p,at,ring(ro,ri),material,thick);
+  lip(face,ro-1,material);
+  return face;
+}
+function cycloidTooth(r, teeth, add, ded, rake=0) {
+  const pitch=tau/teeth;
+  const roll=Math.max(r/teeth*3.4,add*3);
+  const orbit=r+roll;
+  const flank=[0,.19,.40,.61,.81,1].map(f=>{
+    const height=f*add;
+    const angle=roll/r*Math.acos(1-height*(2*r+height)/(2*orbit*roll));
+    const phase=orbit/roll*angle;
+    const x=orbit*Math.cos(angle)-roll*Math.cos(phase);
+    const y=orbit*Math.sin(angle)-roll*Math.sin(phase);
+    return [r+height,Math.atan2(y,x)];
+  });
+  const outline=[];
+  for(let i=0;i<teeth;i++) {
+    const a=(i+rake)*pitch, w=pitch*.251;
+    outline.push(point(r-ded,a-pitch*.43),point(r-ded,a-w-pitch*.04));
+    for(const [rr,angle] of flank) outline.push(point(rr,a-w+angle));
+    outline.push(point(r+add,a));
+    for(const [rr,angle] of [...flank].reverse()) outline.push(point(rr,a+w-angle));
+    outline.push(point(r-ded,a+w+pitch*.04),point(r-ded,a+pitch*.43));
+  }
+  return polarPath(outline);
+}
+function wedgeWindow(inner, outer, start, end) {
+  const c=.075;
+  const q=(r,a)=>xy(point(r,a));
+  return 'M'+q(inner,start+c)+'Q'+q(inner,start)+' '+q(inner+3,start)+'L'+q(outer-3,start)+
+    'Q'+q(outer,start)+' '+q(outer,start+c)+'A'+outer+' '+outer+' 0 0 1 '+q(outer,end-c)+
+    'Q'+q(outer,end)+' '+q(outer-3,end)+'L'+q(inner+3,end)+'Q'+q(inner,end)+' '+q(inner,end-c)+
+    'A'+inner+' '+inner+' 0 0 0 '+q(inner,start+c)+'Z';
+}
+function gear(p, at, r, teeth, o = {}) {
+  const m=o.material ?? gold, spokeCount=o.spokes ?? 5;
+  const add=o.add ?? Math.max(1.15,r/teeth*1.68);
+  const ded=o.ded ?? Math.max(1.38,r/teeth*2.13);
+  const rim=r-ded-Math.max(3.2,r*.086);
+  const hub=Math.max(o.hub ?? r*.24,7.5);
+  const bore=o.bore ?? Math.max(1.6,r*.053);
+  let profile=cycloidTooth(r,teeth,add,ded,o.phase??.24)+disc(0,0,bore);
+  for(let i=0;i<spokeCount;i++) {
+    const a=tau*(i/spokeCount)+.32;
+    const gap = o.spokeGap ?? .15;
+    profile+=wedgeWindow(hub,rim,a+gap,a+tau/spokeCount-gap);
+  }
+  const top=solid(p,at,profile,m,o.thick ?? 4);
+  if (rim>hub+5) spun(top,rim+.7,r-ded-.2,m.glint,1.8,0,0,.47);
+  lip(top,Math.max(bore+1.2,hub-1.2),m);
+  if (o.pin) tube(p,[at[0],at[1]-2],bore+2.4,bore,steel,2.6);
+  return top;
+}
+function pinion(p,at,r,n=10) {
+  return gear(p,at,r,n,{material:steel,spokes:0,bore:r*.24,add:r*.21,ded:r*.22,thick:5.1});
+}
+function escapeWheel(p,at) {
+  const outline=[];
+  for(let i=0;i<15;i++) {
+    const a=tau*i/15;
+    outline.push(point(17.6,a-.14),point(27.1,a+.058),point(26.4,a+.112),point(21.2,a+.054),point(17.5,a+.153));
+  }
+  let d=polarPath(outline)+disc(0,0,2.6);
+  for(let i=0;i<4;i++) d+=wedgeWindow(6.4,14.6,i*tau/4+.19,(i+1)*tau/4-.19);
+  const top=solid(p,at,d,gold,2.7);
+  lip(top,16.2,gold);
+}
+function spinSpiral(p, outer, inner, revolutions, color, width, phase) {
+  const coords=[];
+  const n=revolutions*65;
+  for(let i=0;i<=n;i++) {
+    const f=i/n;
+    coords.push(point(inner+(outer-inner)*f,phase+tau*revolutions*f));
+  }
+  const d='M'+coords.map(xy).join('L');
+  path(p,d,{fill:'none',stroke:'#263b44','stroke-width':width+1,'stroke-linecap':'round'});
+  path(p,d,{fill:'none',stroke:color,'stroke-width':width,'stroke-linecap':'round'});
+}
+function clipped(p,d) {
+  const id='clip-'+(++clipId);
+  const clip=element('clipPath',{id},defs);
+  path(clip,d,{'clip-rule':'evenodd'});
+  return group(p,{'clip-path':rgb(id)});
+}
+function bridge(p,at,shape,bores,jewels=[],texture=rgb('geneva')) {
+  const d=shape+bores.map(([x,y,r])=>disc(x,y,r)).join('');
+  const top=solid(p,at,d,silver,7.5,{texture});
+  path(top,shape,{fill:'none',stroke:'#f9f7e7','stroke-width':2.1,opacity:.74});
+  path(top,shape,{fill:'none',stroke:'#69716b','stroke-width':.74,opacity:.89});
+  bores.forEach(([x,y,r])=>hole(top,x,y,r-1.2));
+  jewels.forEach(([x,y,r])=>jewel(top,x,y,r));
+  return top;
+}
+function lateral(p,y,x,segments,m) {
+  for(const [w,h,knurl] of segments) {
+    const d='M'+x+' '+(y-h/2)+'h'+w+'q2 0 2 2v'+(h-4)+'q0 2-2 2h'+(-w)+'Z';
+    const id='side-'+(++clipId);
+    const g=element('linearGradient',{id,x1:'0%',y1:'0%',x2:'0%',y2:'100%'},defs);
+    const shades=m===gold ? ['#9f713b','#fee2a1','#d4ad6b','#ac783e','#62442c'] : ['#728080','#f2f5ed','#a3aeaa','#65726f','#394b4d'];
+    for(let i=0;i<shades.length;i++) element('stop',{offset:[0,.19,.38,.67,1][i],'stop-color':shades[i]},g);
+    path(p,d,{fill:rgb(id),stroke:m.edge,'stroke-width':.9});
+    if(knurl) for(let n=2;n<w-1;n+=3.15) {
+      line(p,x+n,y-h/2+1,x+n,y+h/2-1,{stroke:m.edge,'stroke-width':.72,opacity:.84});
+      line(p,x+n+1.05,y-h/2+1.7,x+n+1.05,y+h/2-1.7,{stroke:m.glint,'stroke-width':.65,opacity:.79});
+    }
+    x+=w;
+  }
+}
+
+const B=[82,-13], O=[0,0], T=[-50,43], F=[0,68], E=[-34,88],
+      P=[-74,105], W=[-111,73], C=[126,-65], M=[52,8], K=[108,-8];
+const at=(pair,y)=>screen(pair,y);
+const motionDistance=Math.hypot(...M);
+
+rect(svg,0,0,1920,1080,{fill:rgb('paper')});
+const grain=element('pattern',{id:'grain',width:101,height:97,patternUnits:'userSpaceOnUse'},defs);
+let grainSeed=43917;
+function random() {
+  grainSeed=(Math.imul(grainSeed,1664525)+1013904223)>>>0;
+  return grainSeed/4294967296;
+}
+for(let i=0;i<110;i++) {
+  circle(grain,round(random()*101),round(random()*97),round(.12+random()*.39),
+    {fill:i%2?'#665d4a':'#fffcf4',opacity:.20});
+}
+rect(svg,0,0,1920,1080,{fill:rgb('grain'),opacity:.48});
+element('ellipse',{cx,cy:1018,rx:322,ry:53,fill:rgb('shadow')},svg);
+mechanism=group(svg,{transform:'translate('+((1-inset)*cx)+' '+((1-inset)*540)+') scale('+inset+')'});
+const axes=group(mechanism,{fill:'none','stroke-linecap':'round'});
+line(axes,cx,26,cx,1047,{stroke:'#89806a','stroke-width':1.05,'stroke-dasharray':'13 4 1 4',opacity:.76,'data-axis':'central'});
+line(axes,cx+B[0],519,cx+B[0],824,{stroke:'#9a895c','stroke-width':.7,'stroke-dasharray':'7 3 1 3',opacity:.62});
+line(axes,cx+W[0],654,cx+W[0],838,{stroke:'#9a895c','stroke-width':.7,'stroke-dasharray':'7 3 1 3',opacity:.62});
+
+const backLevel=925;
+part('caseback','旋入式底盖','R',[1179,973],p=>{
+  const q=solid(p,[cx,backLevel],disc(0,0,230),steel,14);
+  solid(p,[cx,backLevel-2],ring(222,196),steel,6);
+  circle(q,0,0,195,{fill:silver.face,stroke:'#73766e','stroke-width':1.8});
+  circle(q,0,0,182,{fill:silver.face,stroke:'#9da398','stroke-width':.75});
+  spun(q,8,176,'#fbfbef',1.55,0,0,.39);
+  spun(q,12.4,176,'#79817b',3.05,0,0,.26);
+  spun(q,198,224,'#fffef6',2.15,0,0,.67);
+  for(let i=0;i<6;i++) {
+    const v=group(q,{transform:'rotate('+(30+60*i)+')'});
+    path(v,slot(208,-9,17,18,3),{fill:'#5c6662',stroke:'#f5f5e7','stroke-width':.85,opacity:.78});
+    line(v,211,7,222,7,{stroke:'#d0d5cb','stroke-width':.7});
+  }
+  lip(q,227,steel);
+});
+part('rear-seal','底盖密封圈','L',[750,930],p=>{
+  const top=tube(p,[cx,889],223,216,rubber,3.5);
+  circle(top,0,0,220,{fill:'none',stroke:'#bfb8a7','stroke-width':.55,opacity:.75});
+});
+
+function drawCase(p,y) {
+  const lugs=[
+    'M112-194C127-207 145-228 155-255L180-254Q190-250 189-238Q185-212 193-192L206-149Q168-156 112-194Z',
+    'M-112-194C-127-207-145-228-155-255L-180-254Q-190-250-189-238Q-185-212-193-192L-206-149Q-168-156-112-194Z',
+    'M112 194C127 207 145 228 155 254L180 254Q190 250 189 238Q185 212 193 192L206 149Q168 156 112 194Z',
+    'M-112 194C-127 207-145 228-155 254L-180 254Q-190 250-189 238Q-185 212-193 192L-206 149Q-168 156-112 194Z'
+  ];
+  for (const d of lugs) solid(p,[cx,y+4],d,steel,20,{outline:1.1});
+  const q=solid(p,[cx,y],ring(234,204),steel,22,{outline:1.2});
+  const rim=tube(p,[cx,y-3],232,217,steel,5);
+  spun(rim,220,231,'#fffef8',2.4,0,0,.57);
+  lip(q,210,steel);
+  const front=plane(p,cx,y+14);
+  path(front,arc(234,.22,2.92),{fill:'none',stroke:'#dce7e1',opacity:.60,'stroke-width':1.8});
+  path(front,arc(234,.1,3.04),{fill:'none',stroke:'#1c3436',opacity:.27,'stroke-width':.65});
+}
+part('midcase','表壳中框与表耳','L',at([-216,75],843),p=>drawCase(p,843));
+part('crown','手动上链表冠','R',[1237,854],p=>{
+  lateral(p,856,1188,[[14,23,false],[8,37,false],[31,46,true],[7,38,false],[2,28,false]],steel);
+  line(p,1249,844,1249,867,{stroke:'#e7ede7','stroke-width':.9,opacity:.67});
+});
+
+part('ratchet','大钢轮（棘轮）','R',at([109,8],811),p=>{
+  const center=at(B,811);
+  const contour=[];
+  for(let i=0;i<52;i++) {
+    const a=tau*i/52;
+    contour.push(point(43.5,a),point(48,a+.105),point(43.4,a+.119));
+  }
+  const q=solid(p,center,polarPath(contour)+slot(-5,-5,10,10,.8),steel,5.4);
+  spun(q,10,41,'#fffdf0',2.2,0,0,.51);
+  lip(q,41.7,steel);
+  circle(q,0,0,9.4,{fill:'none',stroke:'#687771','stroke-width':.75});
+});
+part('ratchet-screw','大钢轮固定螺钉','R',at(B,793),p=>screwPart(p,at(B,793),9.2,23));
+part('click-spring','止逆簧','R',at([179,-43],805),p=>{
+  const d='M171-28Q193-59 190-80Q188-86 184-80Q192-60 166-34Q163-27 171-28Z';
+  solid(p,[cx,805],d,blue,3.1);
+});
+part('click','止逆爪','R',[1113,797],p=>{
+  const d='M134 4C137-7 148-11 160-9C171-7 175 3 169 12C163 20 153 21 143 17L128 14Z'+disc(156,6,4.5);
+  solid(p,[cx,789],d,steel,4.4);
+});
+part('crown-wheel','小钢轮（冠轮）','R',at([143,-57],826),p=>{
+  const q=gear(p,at(C,826),24,28,{material:steel,spokes:0,bore:6.6,thick:6});
+  spun(q,10,21,'#fbfaf1',1.7,0,0,.5);
+});
+part('balance-cock','摆夹板','L',at([-154,110],770),p=>{
+  const shape='M-190 145Q-190 112-165 96Q-150 85-142 66Q-133 42-111 44C-87 45-76 67-84 85Q-98 111-116 119Q-140 128-142 147L-185 157Q-190 153-190 145Z';
+  bridge(p,[cx,770],shape,[[-170,138,7]],[[-111,73,8.4]]);
+});
+part('balance-shock','摆轴防震器与盖石','L',at(W,756),p=>{
+  const q=tube(p,at(W,756),13.4,8.5,steel,4.6);
+  jewel(q,0,0,6.1);
+  const lyre='M-9-6C-15 3-8 12 0 8C8 12 15 3 9-6M-7-8Q-2-3 0-6Q2-3 7-8';
+  path(q,lyre,{fill:'none',stroke:'#8a642b','stroke-width':2.7,'stroke-linecap':'round'});
+  path(q,lyre,{fill:'none',stroke:'#fff0a9','stroke-width':1.2,'stroke-linecap':'round'});
+});
+part('train-bridge','轮系夹板','L',at([-39,69],747),p=>{
+  const shape='M-187 27Q-186-2-168-14Q-145-28-118-18L-79 0Q-57 10-45-8Q-33-24-11-24Q8-31 33-20Q55-8 44 17Q33 40 35 55Q48 84 22 102Q9 111-12 108Q-35 107-51 108Q-69 109-73 91Q-71 79-61 66Q-57 58-73 52L-143 59Q-187 63-187 27Z';
+  bridge(p,[cx,747],shape,[[-163,20,8.7],[28,-9,7.7],[16,88,6.6]],
+      [[0,0,7.9],[-50,43,6.8],[0,68,5.2],[-34,88,4.8]]);
+});
+part('barrel-bridge','发条盒夹板','R',at([154,-2],743),p=>{
+  const shape='M34-127Q65-150 105-138Q167-119 183-65Q193-42 185-14Q177 10 152 21L123 18Q106 17 96 31Q83 51 64 44Q54 38 56 20Q58 6 48 0L22-23Q13-38 20-53L37-76Q43-85 36-96Q24-115 34-127Z';
+  const q=bridge(p,[cx,743],shape,[[53,-113,8.2],[168,-40,8.4],[70,26,6.8]],
+    [[82,-13,9.8],[126,-65,6.3]]);
+  path(q,'M79-123Q142-125 166-69',{fill:'none',stroke:'#76817b','stroke-width':1.3,opacity:.52});
+});
+part('bridge-screw','夹板螺钉','L',at([-162,20],722),p=>screwPart(p,at([-162,20],722),8.5,-37));
+part('fork-bridge','擒纵叉夹板','L',at([-63,118],686),p=>{
+  const shape='M-115 109Q-109 94-96 96L-79 98Q-66 88-54 102Q-47 112-59 120L-99 132Q-115 132-115 109Z';
+  bridge(p,[cx,686],shape,[[-102,115,5]],[[-74,105,5.4]]);
+});
+part('train-jewel','轮轴红宝石轴承','L',at([-35,88],682),p=>{
+  const q=tube(p,at(E,682),8.6,4.3,gold,2.7);
+  jewel(q,0,0,5.4);
+});
+part('roller','双圆盘与冲击钉','L',at([-127,75],692),p=>{
+  const center=at(W,692);
+  tube(p,[center[0],center[1]+4.5],12.3,3.5,steel,3.3);
+  const q=tube(p,center,17.7,3.9,steel,3.4);
+  const impulse=solid(p,[center[0]+11,center[1]-2],slot(-2.7,-3.7,5.4,7.3,1.1),blue,4);
+  rect(impulse,-2.2,-3.2,4.4,6.3,{fill:rgb('ruby'),stroke:'#771c3c','stroke-width':.5,rx:.7});
+});
+part('staff','摆轴','L',at(W,678),p=>{
+  const center=at(W,678);
+  tube(p,[center[0],center[1]+4],5.8,1.2,steel,9.2);
+  tube(p,center,8,2.1,steel,2.4);
+  solid(p,[center[0],center[1]-4],disc(0,0,2.2),steel,4.4);
+});
+part('balance','摆轮','L',[798,688],p=>{
+  const center=at(W,638);
+  let d=ring(55,3.2);
+  for(let i=0;i<3;i++) {
+    const a=i*tau/3+.4;
+    d+=wedgeWindow(10.6,47,a+.15,a+tau/3-.15);
+  }
+  const q=solid(p,center,d,gold,5.1);
+  spun(q,48,54,'#fcdfa6',1.65,0,0,.71);
+  for(let i=0;i<10;i++) {
+    const a=i*tau/10;
+    const [x,y]=point(54.5,a);
+    const qScrew=group(q,{transform:'rotate('+(a*180/Math.PI)+' '+round(x)+' '+round(y)+')'});
+    rect(qScrew,round(x)-2,round(y)-2.5,5,5,{rx:.8,fill:gold.face,stroke:'#906431','stroke-width':.65});
+  }
+  tube(p,[center[0],center[1]-1.8],9,3.1,gold,3.5);
+});
+part('collet','游丝内桩','L',[854.5,674],p=>{
+  const d=ring(7.8,3)+slot(-1.1,-8.2,2.2,3.4,.3);
+  solid(p,at(W,632),d,steel,2.7);
+});
+part('hairspring','游丝','L',at([-144,57],607),p=>{
+  const q=plane(p,...at(W,607));
+  spinSpiral(q,38,4.8,12,'#6b99b2',1.20,.7);
+});
+part('stud','游丝外桩','L',at([-159,49],610),p=>{
+  screwPart(p,at([-159,49],610),5.7,10);
+});
+part('pallet','擒纵叉','L',at([-75,105],643),p=>{
+  const shape='M-100 84L-91 85L-87 95Q-84 97-83 99L-75 102L-66 98L-55 87L-48 89L-50 95L-63 103L-69 110L-66 119L-55 121L-52 129L-62 132L-76 118Q-84 119-87 112Q-89 107-87 102L-94 96L-101 97Z';
+  const q=solid(p,[cx,643],shape,steel,3.8);
+  tube(p,at(P,640),5.3,1.8,steel,3.2);
+  for(const [x,y,rot] of [[-52,90,-24],[-56,125,31]]) {
+    const d=group(q,{transform:'rotate('+rot+' '+x+' '+y+')'});
+    rect(d,x-4,y-2.9,8,5.8,{rx:1,fill:rgb('ruby'),stroke:'#6d2540','stroke-width':.65});
+    line(d,x-3,y-1.9,x+3,y-1.9,{stroke:'#ffccd1','stroke-width':.58});
+  }
+});
+part('escape-wheel','擒纵轮','L',at([-51,97],619),p=>{
+  pinion(p,at(E,623),4.7,8);
+  escapeWheel(p,at(E,619));
+});
+part('fourth-wheel','四轮（小秒轮）','L',at([-21,80],598),p=>{
+  pinion(p,at(F,604),6.6,8);
+  gear(p,at(F,598),35,80,{spokes:5,pin:true,thick:3.7});
+});
+part('third-wheel','三轮','L',at([-75,55],569),p=>{
+  pinion(p,at(T,574),7.3,10);
+  gear(p,at(T,569),49.5,60,{spokes:5,pin:true,thick:4.1});
+});
+part('center-wheel','二轮（中心轮）','L',at([-42,16],575),p=>{
+  pinion(p,at(O,580),12.9,14);
+  gear(p,at(O,575),58.5,80,{spokes:5,pin:true,thick:4.5});
+});
+part('barrel-drum','齿缘发条盒','R',at([131,12],650),p=>{
+  const center=at(B,650);
+  gear(p,[center[0],center[1]+10],70.1,76,{spokes:0,bore:7.2,thick:6.8});
+  const bottom=solid(p,[center[0],center[1]+9],disc(0,0,61.5),gold,3);
+  spun(bottom,13,59,'#e8c078',3,0,0,.63);
+  const q=tube(p,center,65,58.4,gold,9.5);
+  spun(q,59.5,64.4,'#ffe7a2',1.25,0,0,.68);
+  tube(p,[center[0],center[1]+6],8.9,5.8,gold,4.2);
+});
+part('mainspring','主发条','R',at([121,11],602),p=>{
+  const q=plane(p,...at(B,602));
+  spinSpiral(q,57,8,10,'#a9ada2',2.8,2.1);
+  path(q,arc(57,1.34,2.52),{fill:'none',stroke:'#edeadd','stroke-width':1.1,opacity:.82});
+});
+part('barrel-arbor','发条轴','R',[1046,600.5],p=>{
+  const center=at(B,595);
+  solid(p,[center[0],center[1]+4],disc(0,0,5.3),steel,13);
+  const q=solid(p,center,disc(0,0,10.9)+slot(-3,-3,6,6,.52),steel,5.9);
+  lip(q,9.5,steel);
+  solid(p,[center[0],center[1]-5],slot(-3.3,-3.3,6.6,6.6,.5),steel,5);
+});
+part('barrel-cover','发条盒盖','R',at([133,-1],565),p=>{
+  const q=tube(p,at(B,565),63,7.2,gold,4.1);
+  spun(q,10,60,'#fff0bb',2.2,0,0,.59);
+  lip(q,59,gold);
+  path(q,arc(50,2.94,4.86),{fill:'none',stroke:'#735225','stroke-width':.55,opacity:.61});
+});
+
+const plateOutline='M-191 7C-196-68-157-132-99-166C-32-207 51-193 119-151C158-126 178-104 187-73L174-58L179-36L192-28C204 6 185 72 161 107C120 169 51 193-14 190C-90 189-145 153-175 103Q-185 88-190 62L-181 46L-190 35Z';
+part('mainplate','镀铑主夹板','L',at([-148,59],461),p=>{
+  const bores=[[-156,-60,8],[-160,45,9],[109,127,8],[164,12,8],[-68,152,7],[94,-125,8]];
+  const cutouts=disc(107,-38,29)+'M-135-26Q-125-49-94-57L-44-63Q-30-64-28-53L-34-28Q-37-17-50-15L-103-4Q-145 5-135-26Z';
+  const d=plateOutline+cutouts+bores.map(([x,y,r])=>disc(x,y,r)).join('');
+  const q=solid(p,[cx,461],d,silver,8.7,{outline:1.2});
+  const grain=clipped(q,d);
+  for(let y=-177;y<200;y+=24) for(let x=-185;x<200;x+=26) {
+    const xx=x+(Math.floor(y/24)%2)*13;
+    for(let r=3;r<=12;r+=2.6) circle(grain,xx,y,r,{fill:'none',stroke:r>10?'#707971':'#fbfaf0','stroke-width':.6,opacity:.39});
+  }
+  path(q,plateOutline,{fill:'none',stroke:'#fdfbf0','stroke-width':1.85,opacity:.90});
+  path(q,cutouts,{fill:'none',stroke:'#606c65','stroke-width':1.3,opacity:.79});
+  for(const [x,y,r] of bores) hole(q,x,y,r-1.2);
+  const recess='M-153 42Q-125 23-97 37L-75 52Q-51 60-23 38Q-15 32 3 37L39 62Q59 79 34 118Q18 137-23 141L-88 135Q-128 124-149 96Q-167 70-153 42Z';
+  path(q,recess,{fill:'#747d73',opacity:.23,stroke:'#68736b','stroke-width':1.4});
+  path(q,'M-145 96Q-123 124-87 132L-20 138Q17 135 32 116',{fill:'none',stroke:'#fffcef','stroke-width':1.35,opacity:.83});
+  for(const [x,y,r] of [[0,0,8.5],[-50,43,6.1],[0,68,5.7],[-34,88,5.3],[-111,73,7.3],[82,-13,9.2],[-74,105,5.4]]) jewel(q,x,y,r);
+  fastener(q,-100,105,6.5,64);
+  fastener(q,130,66,6.7,-32);
+  fastener(q,7,-120,6.4,34);
+});
+part('main-jewel','中心轴红宝石轴承','L',at(O,472),p=>{
+  const q=tube(p,at(O,472),10.1,5.2,gold,3.1);
+  jewel(q,0,0,6.6);
+});
+
+part('setting-spring','离合杆簧','R',at([144,36],470),p=>{
+  const d='M132 44Q147 32 172 30L170 24Q151 25 139 32L128 40Q123 48 132 49Z';
+  solid(p,[cx,470],d,blue,3.1);
+});
+part('setting-lever','拉档','R',at([123,43],456),p=>{
+  const d='M111 56Q100 50 106 41L123 28Q127 19 140 19L149 22Q152 27 147 32L134 32L124 47Q124 55 111 56Z'+disc(114,46,3.1);
+  solid(p,[cx,456],d,steel,3.6);
+});
+part('yoke','离合杆','R',at([141,20],441),p=>{
+  const d='M122 25Q134 16 142 2L152-1L157 2L155 7L145 13L143 21L157 28L152 34L139 29Q131 34 121 33Q115 30 122 25Z'+disc(125,29,2.2);
+  solid(p,[cx,441],d,steel,3.0);
+});
+part('setting-wheel','拨针轮','R',[1076.2,417.5],p=>{
+  gear(p,at(K,422),motionDistance*.3,18,{spokes:3,bore:2.9,thick:3.8,pin:true,hub:7.5});
+});
+part('winding-pinion','上链小齿轮','R',[1135,435],p=>{
+  lateral(p,435,1122,[[7,14,false],[13,22,true],[4,12,false]],steel);
+});
+part('sliding-pinion','离合轮','R',[1155,421],p=>{
+  lateral(p,421,1148,[[6,18,true],[8,12,false],[11,20,true]],steel);
+});
+part('stem','上链柄轴','R',[1200,408],p=>{
+  lateral(p,408,1110,[[38,5,false],[17,9,false],[10,5,false],[10,8,false],[6,5,false],[17,8,false],[22,6,false],[13,7,true]],steel);
+});
+part('minute-wheel','跨轮','R',[1042.5,446],p=>{
+  const c=at(M,424);
+  gear(p,[c[0],c[1]+2],motionDistance*.8,48,{spokes:4,bore:3.4,thick:3.4});
+  pinion(p,[c[0],c[1]-5],motionDistance*.25,16);
+});
+part('cannon','分轮（空心分针轴）','L',[957,458.5],p=>{
+  const c=at(O,451);
+  gear(p,[c[0],c[1]+4],motionDistance*.2,12,{material:steel,spokes:0,bore:3.1,thick:3.4,add:1.0,ded:1.0});
+  tube(p,[c[0],c[1]-5],5.6,3.15,steel,9.1);
+});
+part('hour-wheel','时轮','L',at([-34,12],417),p=>{
+  const c=at(O,417);
+  const q=gear(p,c,motionDistance*.75,48,{spokes:5,bore:6.3,thick:4.2});
+  lip(q,12.4,gold);
+  tube(p,[c[0],c[1]-7],9.8,6.5,gold,9.2);
+});
+part('dial-spacer','表盘支承圈','R',at([165,108],335),p=>{
+  const q=tube(p,[cx,335],199,185,silver,5.1);
+  spun(q,188,197,'#f8f8ed',2.6,0,0,.54);
+  for(const [xx,yy] of [[-193,-13],[193,14],[-121,150],[121,-150]]) hole(q,xx,yy,3.5);
+});
+
+function dial(p,y) {
+  const q=solid(p,[cx,y],disc(0,0,201)+disc(0,0,7.5)+disc(F[0],F[1],3.6),enamel,5.8);
+  circle(q,0,0,195,{fill:'none',stroke:'#faf0d8','stroke-width':1.65});
+  circle(q,0,0,180,{fill:'none',stroke:'#a99163','stroke-width':.7});
+  circle(q,0,0,164,{fill:'none',stroke:'#af9b73','stroke-width':.65,opacity:.67});
+  for(let i=0;i<60;i++) {
+    const a=i*tau/60-Math.PI/2;
+    const [x,y]=point(177,a),[x2,y2]=point(i%5===0?164:170,a);
+    line(q,x,y,x2,y2,{stroke:'#433e31','stroke-width':i%5===0?1.65:.95});
+  }
+  for(let i=0;i<12;i++) {
+    const a=i*30;
+    const m=group(q,{transform:'rotate('+a+')'});
+    if(i!==0&&i!==3&&i!==6&&i!==9) {
+      path(m,'M-3.2-157L3.2-157L2.4-137L-2.4-137Z',{fill:gold.face,stroke:'#876d42','stroke-width':.7});
+      line(m,-1.9,-154,-1.7,-139,{stroke:'#fff4d0','stroke-width':.6});
+    }
+  }
+  const numeral={'font-family':'Georgia, serif','font-size':27,'font-weight':500,'text-anchor':'middle',fill:'#3d382e'};
+  textAt(q,0,-132,'XII',numeral);
+  textAt(q,144,10,'III',numeral);
+  textAt(q,-144,10,'IX',numeral);
+  textAt(q,0,153,'VI',numeral);
+  hole(q,0,0,5.1);
+
+  const s=group(q,{transform:'translate(0 '+F[1]+')'});
+  circle(s,0,0,48,{fill:rgb('secondsFace'),stroke:'#9b8965','stroke-width':1.1});
+  spun(s,6,45,'#917d54',1.42,0,0,.23);
+  circle(s,0,0,45.5,{fill:'none',stroke:'#fcf1d7','stroke-width':1.0});
+  for(let i=0;i<60;i++) {
+    const a=i*tau/60-Math.PI/2;
+    const [x,y]=point(42,a),[x2,y2]=point(i%5===0?36:39,a);
+    line(s,x,y,x2,y2,{stroke:'#4d4334','stroke-width':i%5===0?1.05:.63});
+  }
+  const small={'font-family':'Georgia, serif','font-size':11.2,'text-anchor':'middle',fill:'#463f32'};
+  textAt(s,0,-24,'60',small);
+  textAt(s,26,4,'15',small);
+  textAt(s,0,31,'30',small);
+  textAt(s,-26,4,'45',small);
+  hole(s,0,0,3.1);
+}
+part('dial','刻度表盘与小秒盘','L',at([-164,45],296),p=>dial(p,296));
+
+function hand(p, center, degrees, length, width, tail, pivot) {
+  const q=group(p,{transform:'translate('+center.map(round).join(' ')+') scale(1 '+iso+') rotate('+degrees+')'});
+  const d='M'+(-tail)+' 0Q'+(-tail+1)+' '+(-width*.7)+' '+(-pivot)+' '+(-width*.56)+
+    'L'+round(length*.45)+' '+(-width/2)+'L'+length+' 0L'+round(length*.45)+' '+(width/2)+
+    'L'+(-pivot)+' '+(width*.56)+'Q'+(-tail+1)+' '+(width*.7)+' '+(-tail)+' 0Z';
+  path(q,d,{fill:'#19283c',stroke:'#182a40','stroke-width':1.3});
+  path(q,'M'+(-pivot)+' 0L'+round(length*.45)+' '+(-width/2)+'L'+length+' 0Z',{fill:blue.face});
+  path(q,'M'+(-pivot)+' 0L'+round(length*.45)+' '+(width/2)+'L'+length+' 0Z',{fill:blue.side});
+  line(q,pivot,0,length-2,0,{stroke:'#b7d0df','stroke-width':.70,opacity:.92});
+  circle(q,0,0,pivot,{fill:blue.face,stroke:'#8fabbe','stroke-width':.85});
+  circle(q,0,0,pivot*.43,{fill:'#d7d3bd',stroke:'#182d45','stroke-width':.72});
+}
+part('second-hand','烧蓝小秒针','R',at([33,62],278),p=>hand(p,at(F,278),-10,38,3.3,9,4.8));
+part('hour-hand','烧蓝时针','L',[912,274],p=>hand(p,at(O,266),165,101,14,17,10.2));
+part('minute-hand','烧蓝分针','R',at([103,11],242),p=>hand(p,at(O,242),6,150,10.5,18,8.7));
+
+part('front-seal','表镜密封圈','L',[777.8,248.5],p=>{
+  const q=tube(p,[cx,184],211,204,rubber,4.1);
+  circle(q,0,0,208,{fill:'none',stroke:'#a7a796','stroke-width':.8,opacity:.64});
+});
+part('bezel','抛光表圈','R',at([192,108],158),p=>{
+  const q=solid(p,[cx,158],ring(229,209),steel,9.7);
+  const rim=tube(p,[cx,156],228,215,steel,4.7);
+  spun(rim,217,227,'#f9fff6',2.1,0,0,.48);
+  lip(q,212,steel);
+  const lower=plane(p,cx,161.5);
+  path(lower,arc(228,.12,3.02),{fill:'none',stroke:'#eff3ea','stroke-width':1.5,opacity:.87});
+});
+part('crystal','蓝宝石表镜','L',at([-174,-106],128),p=>{
+  const edge=plane(p,cx,132.5);
+  circle(edge,0,0,207,{fill:'none',stroke:rgb('glassEdge'),'stroke-width':3.8});
+  const q=plane(p,cx,128);
+  circle(q,0,0,207,{fill:rgb('crystal'),stroke:'#91a7a6','stroke-width':.8,opacity:.94});
+  circle(q,0,0,203.2,{fill:'none',stroke:'#fcffff','stroke-width':1.24,opacity:.78});
+  circle(q,0,0,199.6,{fill:'none',stroke:'#bfd3d3','stroke-width':.65,opacity:.70});
+  path(q,arc(206,3.45,5.30),{fill:'none',stroke:'#faffff','stroke-width':3.2,opacity:.97});
+  path(q,arc(205.9,.42,2.57),{fill:'none',stroke:'#81999b','stroke-width':1.51,opacity:.64});
+  path(q,'M-161-103Q-93-166 22-172Q-88-164-131-64Q-142-77-161-103Z',{fill:'#fdffff',opacity:.29});
+});
+
+function drawLabels() {
+  const front=group(svg,{id:'annotations'});
+  const byY=(a,b)=>a.y-b.y||a.x-b.x;
+  const indexed=[...labels].sort(byY);
+  const serial=new Map(indexed.map((p,i)=>[p.id,String(i+1).padStart(2,'0')]));
+  for(const side of ['L','R']) {
+    const l=side==='L';
+    const column=labels.filter(p=>p.side===side).sort(byY);
+    const elbow=l?657:1263, shoulder=l?490:1430, edge=l?447:1473;
+    const first=68, last=1015;
+    column.forEach((item,i)=>{
+      const preferred=first+(last-first)*i/(column.length-1);
+      const y=round(preferred*.82+Math.min(last,Math.max(first,item.y))*.18);
+      const d='M'+xy([item.x,item.y])+'H'+elbow+'L'+xy([shoulder,y])+'H'+edge;
+      const row=group(front,{'data-leader':item.id});
+      path(row,d,{fill:'none',stroke:'#faf6ec','stroke-width':2.35,opacity:.78,'stroke-linecap':'round','stroke-linejoin':'round'});
+      path(row,d,{fill:'none',stroke:'#625d50','stroke-width':.78,opacity:.82,'stroke-linecap':'round','stroke-linejoin':'round','data-route':'true'});
+      circle(row,item.x,item.y,2.5,{fill:'#6e5c43',stroke:'#f9f2e4','stroke-width':.8});
+      line(row,edge,y-2.6,edge,y+2.6,{stroke:'#8d7c61','stroke-width':.8});
+      textAt(row,l?424:1496,y+4.3,serial.get(item.id),{class:'number','text-anchor':l?'end':'start'});
+      textAt(row,l?383:1537,y+5.6,item.name,{class:'label','text-anchor':l?'end':'start'});
+    });
+  }
+}
+drawLabels();
+document.documentElement.dataset.parts=labels.length;
+document.documentElement.dataset.ready='true';
+</script>
+</body>
+</html>

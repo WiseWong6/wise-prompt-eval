@@ -1,0 +1,2130 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>波尔格瑞恩码头</title>
+<style>
+  :root{ --gold:#d9b366; --paper:#f3e9d4; }
+  *{box-sizing:border-box;}
+  html,body{height:100%;margin:0;background:#070a0d;overflow:hidden;}
+  body{
+    display:flex;align-items:center;justify-content:center;
+    font-family:"PingFang SC","Hiragino Sans GB","Noto Sans SC",system-ui,sans-serif;
+    color:var(--paper); -webkit-font-smoothing:antialiased;
+  }
+  #stage{position:relative;box-shadow:0 0 0 2px #10171b,0 0 0 5px #1d2a31,0 18px 60px rgba(0,0,0,.75);background:#0e1a20;}
+  #cv{display:block;width:100%;height:100%;image-rendering:pixelated;image-rendering:-moz-crisp-edges;}
+  #ui{position:absolute;left:0;top:0;width:1200px;height:780px;transform-origin:top left;pointer-events:none;user-select:none;}
+  .panel{
+    position:absolute;
+    background:linear-gradient(180deg,rgba(18,27,33,.9),rgba(9,15,19,.93));
+    border:2px solid #4c626c;
+    box-shadow:inset 0 0 0 1px rgba(233,221,196,.10),0 3px 0 rgba(0,0,0,.45),0 0 0 2px rgba(6,10,12,.9);
+    padding:12px 14px;pointer-events:auto;
+  }
+  h1{margin:0;font-size:22px;letter-spacing:.22em;font-weight:700;color:#f6ecd6;text-shadow:0 2px 0 #0a1014,0 0 12px rgba(217,179,102,.25);}
+  .sub{margin-top:4px;font-size:9px;letter-spacing:.34em;color:#8fa6ae;text-transform:uppercase;}
+  #title{left:22px;top:20px;padding:14px 18px 12px;}
+  #title .rule{height:2px;margin:10px 0 8px;background:linear-gradient(90deg,#d9b366,rgba(217,179,102,0));}
+  #clockrow{display:flex;align-items:baseline;gap:10px;font-variant-numeric:tabular-nums;}
+  #clock{font-size:19px;letter-spacing:.1em;color:#e9dcc0;}
+  #phaseTag{font-size:11px;letter-spacing:.2em;color:#d9b366;}
+  #wxTag{font-size:11px;letter-spacing:.2em;color:#9fc0c6;}
+  #score{right:22px;top:20px;min-width:210px;}
+  #score .cap{font-size:9px;letter-spacing:.3em;color:#8fa6ae;}
+  #score .row{display:flex;justify-content:space-between;align-items:baseline;gap:14px;margin-top:7px;}
+  #score .k{font-size:10px;color:#93a7ae;letter-spacing:.1em;}
+  #score .v{font-size:15px;color:#f3e6ca;letter-spacing:.04em;}
+  #score .v small{font-size:10px;color:#b6a684;}
+  #bestFish{color:#f0cf8a;}
+  #bar{left:22px;bottom:20px;padding:10px 12px;display:flex;flex-direction:column;gap:8px;}
+  .grp{display:flex;gap:6px;align-items:center;}
+  .gl{font-size:9px;letter-spacing:.24em;color:#7f959d;width:38px;flex:none;}
+  button{
+    font-family:inherit;font-size:11px;letter-spacing:.12em;color:#dce9ec;background:#1d2d36;
+    border:2px solid #435a64;padding:5px 9px;cursor:pointer;border-radius:0;
+    box-shadow:inset 0 0 0 1px rgba(255,255,255,.05);
+    transition:background .12s,color .12s,border-color .12s;
+  }
+  button:hover{background:#2b4450;border-color:#68838e;color:#fff;}
+  button:active{transform:translateY(1px);}
+  button.on{background:#d9b366;border-color:#f2dca6;color:#1a2228;font-weight:700;}
+  #hint{position:absolute;right:22px;bottom:20px;text-align:right;font-size:10px;line-height:1.9;color:#9fb4bb;letter-spacing:.08em;text-shadow:0 1px 0 #060a0c;}
+  #hint b{color:#e6d3a8;font-weight:600;}
+  #hint .dot{color:#5d737d;margin:0 6px;}
+  #toast{position:absolute;left:50%;bottom:96px;transform:translateX(-50%);font-size:12px;letter-spacing:.18em;color:#f6e6c4;opacity:0;text-shadow:0 2px 0 #070b0d;transition:opacity .3s;pointer-events:none;}
+</style>
+</head>
+<body>
+<div id="stage">
+  <canvas id="cv"></canvas>
+  <div id="ui">
+    <div class="panel" id="title">
+      <h1>波尔格瑞恩码头</h1>
+      <div class="sub">BOLGRAINE QUAY · 微缩渔港</div>
+      <div class="rule"></div>
+      <div id="clockrow"><span id="clock">12:10</span><span id="phaseTag">午</span><span id="wxTag">晴</span></div>
+    </div>
+    <div class="panel" id="score">
+      <div class="cap">今 日 记 录</div>
+      <div class="row"><span class="k">最大一尾</span><span class="v" id="bestFish">—</span></div>
+      <div class="row"><span class="k">上岸总重</span><span class="v" id="totalKg">0.0<small> kg</small></span></div>
+    </div>
+    <div class="panel" id="bar">
+      <div class="grp"><span class="gl">视角</span>
+        <button id="btnRot">⟳ 转四分之一圈</button>
+        <button id="btnZi">＋</button><button id="btnZo">－</button>
+        <button id="btnSlow">慢动作</button>
+      </div>
+      <div class="grp"><span class="gl">时辰</span>
+        <button data-ph="0">晨</button><button data-ph="1" class="on">午</button>
+        <button data-ph="2">黄昏</button><button data-ph="3">夜</button>
+      </div>
+      <div class="grp"><span class="gl">天气</span>
+        <button data-wx="0" class="on">晴</button><button data-wx="1">风</button><button data-wx="2">暴风雨</button>
+      </div>
+    </div>
+    <div id="hint">
+      <b>点水面</b> 扔面包 <span class="dot">·</span> <b>点钓手</b> 换饵 / 扬竿<br>
+      <b>敲港钟</b> 唤船回港 <span class="dot">·</span> 鱼讯来时浮子会沉
+    </div>
+    <div id="toast"></div>
+  </div>
+</div>
+<script>
+(function(){
+'use strict';
+window.onerror=function(m,src,l,c,e){var d=document.createElement('div');d.id='err';d.textContent='ERR '+m+' @'+l+':'+c;document.body.appendChild(d);};
+/* ================= 0. 画布 ================= */
+const W=400,H=260;
+const _q=new URLSearchParams(location.search);
+const cv=document.getElementById('cv');
+cv.width=W;cv.height=H;
+const g=cv.getContext('2d');g.imageSmoothingEnabled=false;
+function mkCanvas(){const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');x.imageSmoothingEnabled=false;return [c,x];}
+const [scCv,scG]=mkCanvas();
+const [rfCv,rfG]=mkCanvas();
+const [tnCv,tnG]=mkCanvas();
+const stage=document.getElementById('stage'),ui=document.getElementById('ui');
+function fit(){
+  const pad=26;
+  const s=Math.min((innerWidth-pad*2)/W,(innerHeight-pad*2)/H);
+  const w=Math.max(320,Math.round(W*s)),h=Math.round(w*H/W);
+  stage.style.width=w+'px';stage.style.height=h+'px';
+  ui.style.transform='scale('+(w/1200)+')';
+}
+addEventListener('resize',fit);
+
+/* ================= 1. 工具 ================= */
+const clamp=(v,a,b)=>v<a?a:(v>b?b:v);
+const lerp=(a,b,t)=>a+(b-a)*t;
+const TAU=Math.PI*2;
+function angDiff(a,b){let d=(a-b+Math.PI)%TAU;if(d<0)d+=TAU;return d-Math.PI;}
+function hash2(x,y){let h=(x|0)*374761393+(y|0)*668265263;h=(h^(h>>13))*1274126177;return ((h^(h>>16))>>>0)/4294967296;}
+function rnd(a,b){return a+Math.random()*(b-a);}
+function pick(a){return a[(Math.random()*a.length)|0];}
+function px(c,x,y,w,h,col){c.fillStyle=col;c.fillRect(Math.round(x),Math.round(y),Math.round(w),Math.round(h));}
+function poly(c,p,col){if(!p||p.length<3)return;c.fillStyle=col;c.beginPath();c.moveTo(p[0][0],p[0][1]);for(let i=1;i<p.length;i++)c.lineTo(p[i][0],p[i][1]);c.closePath();c.fill();}
+function line(c,x1,y1,x2,y2,col,w){c.strokeStyle=col;c.lineWidth=w||1;c.beginPath();c.moveTo(x1,y1);c.lineTo(x2,y2);c.stroke();}
+function ell(c,x,y,rx,ry,col){c.fillStyle=col;c.beginPath();c.ellipse(x,y,rx,ry,0,0,TAU);c.fill();}
+
+/* ================= 2. 相机 ================= */
+const ISO=0.60,ZH=0.95;
+let SC=1.62,CX=W/2,CY=137;
+let yaw=0,yawT=0,cosY=1,sinY=0,zoom=0.95,zoomT=0.95;
+function proj(x,y,z){const rx=x*cosY-y*sinY,ry=x*sinY+y*cosY;return [CX+rx*SC,CY+ry*SC*ISO-(z||0)*SC*ZH];}
+function depthOf(x,y){return x*sinY+y*cosY;}
+function unproj(sx,sy){const rx=(sx-CX)/SC,ry=(sy-CY)/(SC*ISO);return [rx*cosY+ry*sinY,-rx*sinY+ry*cosY];}
+function syncCam(){cosY=Math.cos(yaw);sinY=Math.sin(yaw);SC=1.62*zoom;}
+
+/* ================= 3. 世界 ================= */
+const R_ISL=92,BASIN={x:0,y:24,r:52},QUAY_Y=-14,QZ=12;
+const CH_A=55*Math.PI/180,CH_W=12.5;
+const CH_UX=Math.cos(CH_A), CH_UY=Math.sin(CH_A);
+function chanInfo(x,y){
+  const dx=x-BASIN.x, dy=y-BASIN.y;
+  return [dx*CH_UX+dy*CH_UY, Math.abs(-dx*CH_UY+dy*CH_UX)];
+}
+function islHalf(y){const v=R_ISL*R_ISL-y*y;return v>0?Math.sqrt(v):0;}
+function landAt(x,y){
+  if(x*x+y*y>R_ISL*R_ISL)return false;
+  if(y<QUAY_Y)return true;
+  const dx=x-BASIN.x,dy=y-BASIN.y,b=Math.sqrt(dx*dx+dy*dy);
+  if(b<BASIN.r)return false;
+  const c=chanInfo(x,y);
+  if(c[0]>-6&&c[1]<CH_W)return false;
+  return true;
+}
+function shoreDist(x,y){
+  const di=Math.sqrt(x*x+y*y),dx=x-BASIN.x,dy=y-BASIN.y,db=Math.sqrt(dx*dx+dy*dy);
+  if(y>QUAY_Y&&db<BASIN.r)return BASIN.r-db;
+  const c=chanInfo(x,y);
+  if(di<R_ISL){
+    if(c[0]>-6&&c[1]<CH_W+4) return 14+Math.min(12,(CH_W+4-c[1])*0.9);
+    return 0;
+  }
+  if(c[0]>0&&c[1]<CH_W) return 42;
+  return di-R_ISL;
+}
+
+/* ================= 4. 状态 ================= */
+const PHASES=[
+  {n:'晨',clock:5.4,tint:[255,186,150,0.40],deep:[26,58,74],mid:[56,116,124],shal:[122,176,156],foam:[241,232,214]},
+  {n:'午',clock:12.1,tint:[255,248,230,0.10],deep:[17,68,86],mid:[38,126,136],shal:[101,188,170],foam:[247,252,245]},
+  {n:'黄昏',clock:18.4,tint:[196,118,128,0.48],deep:[44,40,70],mid:[104,68,92],shal:[176,120,114],foam:[242,206,186]},
+  {n:'夜',clock:22.2,tint:[62,84,138,0.54],deep:[10,22,40],mid:[20,46,66],shal:[40,84,98],foam:[150,178,190]}
+];
+const WXS=[
+  {n:'晴',mul:[255,255,255],a:0.0,wave:0.0,wind:0.55,rain:0},
+  {n:'风',mul:[212,224,228],a:0.18,wave:0.55,wind:1.6,rain:0},
+  {n:'暴风雨',mul:[118,136,148],a:0.50,wave:1.25,wind:2.9,rain:1}
+];
+let phase=1,wx=0,tSim=0,slowmo=false,clockT=12.1;
+const wind={a:0.7,s:0.55};
+const stats={kg:0,best:null};
+let items=[],lamps=[],targets=[];
+function addItem(d,b,fn){items.push({d:d,b:b,f:fn});}
+
+/* ================= 5. 地形 ================= */
+function clipPolyMinY(pts,ymin){
+  const out=[],n=pts.length;
+  for(let i=0;i<n;i++){
+    const a=pts[i],b=pts[(i+1)%n];
+    const ain=a[1]>=ymin,bin=b[1]>=ymin;
+    if(ain)out.push(a);
+    if(ain!==bin){const t=(ymin-a[1])/(b[1]-a[1]);out.push([a[0]+(b[0]-a[0])*t,ymin]);}
+  }
+  return out;
+}
+function ringOuter(a){
+  const s=Math.sin(a),c=Math.cos(a),b=24*s;
+  const t=-b+Math.sqrt(Math.max(0,b*b+R_ISL*R_ISL-576));
+  return [c*t,24+s*t];
+}
+function buildTerrain(){
+  /* ---------- 花岗岩码头铺面 ---------- */
+  const PAV=['#99928a','#918a82','#9f978d','#948d85'];
+  for(let y0=-90;y0<QUAY_Y-0.01;y0+=3.4){
+    const y1=Math.min(y0+3.4,QUAY_Y);
+    const x0=islHalf(y0),x1=islHalf(y1);
+    const sp=[[-x0,y0],[x0,y0],[x1,y1],[-x1,y1]].map(p=>proj(p[0],p[1],QZ));
+    const d=depthOf(0,(y0+y1)/2);
+    const b=proj(0,(y0+y1)/2,QZ)[1];
+    const row=Math.round((y0+90)/3.4);
+    const off=(row%2)?9:0;
+    const base=PAV[row%4];
+    addItem(d,b,(c)=>{
+      poly(c,sp,base);
+      const a=proj(-x0,y0,QZ),b2=proj(x0,y0,QZ);
+      line(c,a[0],a[1],b2[0],b2[1],'rgba(96,90,84,.34)',1);
+      for(let xw=-96+off;xw<96;xw+=9){
+        if(Math.abs(xw)>x0-2)continue;
+        const p1=proj(xw,y0,QZ),p2=proj(xw,y1,QZ);
+        line(c,p1[0],p1[1],p2[0],p2[1],'rgba(104,98,92,.30)',1);
+      }
+      for(let k=0;k<4;k++){
+        const hh=hash2(row*9+k,k*23+5);
+        if(hh>0.45){
+          const bx2=-x1+hh*x1*1.8;
+          if(Math.abs(bx2)>x0-5)continue;
+          const q=proj(bx2,y0+hash2(k,row)*3,QZ);
+          px(c,q[0],q[1],7,3,hh>0.72?'rgba(168,160,148,.30)':'rgba(126,120,112,.28)');
+        }
+      }
+      if(y1>-22){
+        const q0=proj(-x1,y1,QZ),q1=proj(x1,y1,QZ);
+        line(c,q0[0],q0[1],q1[0],q1[1],'rgba(72,76,70,.30)',2);
+      }
+      for(let i=0;i<2;i++){
+        const hh=hash2(row*5+i,i*17+3);
+        if(hh>0.55){
+          const p=proj((hh-0.5)*x1*1.4,y0+hash2(i,row)*3.2,QZ);
+          px(c,p[0],p[1],1,1,hh>0.8?'#a9a196':'#b3a893');
+        }
+      }
+    });
+  }
+
+  /* ---------- 环抱港湾的岩石 ---------- */
+  const NR=72;
+  for(let i=0;i<NR;i++){
+    const a0=-Math.PI+i*TAU/NR,a1=a0+TAU/NR;
+    const in0=[BASIN.x+Math.cos(a0)*BASIN.r,BASIN.y+Math.sin(a0)*BASIN.r];
+    const in1=[BASIN.x+Math.cos(a1)*BASIN.r,BASIN.y+Math.sin(a1)*BASIN.r];
+    const o0=ringOuter(a0),o1=ringOuter(a1);
+    const cm=[(in0[0]+o0[0])/2,(in0[1]+o0[1])/2];
+    const ci=chanInfo(cm[0],cm[1]);
+    if(ci[0]>-10&&ci[1]<CH_W+6)continue;
+    const top=clipPolyMinY([in0,in1,o1,o0],QUAY_Y+0.2);
+    if(top.length<3)continue;
+    let cx=0,cy=0;
+    for(const p of top){cx+=p[0];cy+=p[1];}
+    cx/=top.length;cy/=top.length;
+    const zt=8.8+hash2(i,3)*2.8;
+    const d=depthOf(cx,cy), b=proj(cx,cy,0)[1];
+    const h=hash2(i*3,7);
+    const i0s=proj(in0[0],in0[1],zt),i1s=proj(in1[0],in1[1],zt);
+    const o0s=proj(o0[0],o0[1],zt),o1s=proj(o1[0],o1[1],zt);
+    const m0=[lerp(in0[0],o0[0],0.46),lerp(in0[1],o0[1],0.46)];
+    const m1=[lerp(in1[0],o1[0],0.46),lerp(in1[1],o1[1],0.46)];
+    const m0s=proj(m0[0],m0[1],zt),m1s=proj(m1[0],m1[1],zt);
+    const grass=h>0.22?'#5f7350':'#55684a';
+    const rock=h>0.55?'#767568':'#6b6a60';
+    addItem(d,b,(c)=>{
+      // 石质外缘
+      poly(c,[m0s,m1s,o1s,o0s],rock);
+      // 草皮内缘
+      poly(c,[i0s,i1s,m1s,m0s],grass);
+      // 内缘白浪
+      line(c,i0s[0],i0s[1],i1s[0],i1s[1],'rgba(238,248,242,.5)',1);
+      // 草皮纹理
+      for(let k=0;k<3;k++){
+        const hk=hash2(i*7+k,k*5+1);
+        const t=0.12+hk*0.75;
+        const gx=lerp(i0s[0],m1s[0],t)+ (hk-0.5)*8;
+        const gy=lerp(i0s[1],m1s[1],t)+ (hash2(k,i)-0.5)*4;
+        if(k%2===0){px(c,gx,gy,1,2,'#6d8259');px(c,gx+1,gy+0.6,1,1,'#4c6044');}
+        else px(c,gx,gy,2,1,'#7b7f6c');
+      }
+      const hd=hash2(i*11,3);
+      if(hd>0.6){
+        const dx2=lerp(i0s[0],m1s[0],0.5), dy2=lerp(i0s[1],m1s[1],0.5);
+        px(c,dx2-2,dy2,4,2,'#6b6151');
+      }
+      // 石块
+      px(c,m0s[0]+1,m0s[1]-1,3,2,'#7f7e70');
+      px(c,o0s[0]-2,o0s[1]+1,2,2,'#5d5c55');
+      // 外崖
+      const dz=-0.9;
+      const o0b=proj(o0[0],o0[1],-0.9),o1b=proj(o1[0],o1[1],-0.9);
+      poly(c,[o0s,o1s,o1b,o0b],'#565459');
+      poly(c,[o0s,o1s,[o1s[0]+1,o1s[1]+5],[o0s[0]-1,o0s[1]+5]],'#666468');
+      line(c,o0s[0],o0s[1]+2.5,o1s[0],o1s[1]+2.5,'rgba(70,70,76,.55)',1);
+      poly(c,[[o0s[0]-1,o0s[1]+5],[o1s[0]+1,o1s[1]+5],[o1s[0]+1,o1s[1]+8],[o0s[0]-1,o0s[1]+8]],'#4b4a4f');
+      line(c,o0s[0],o0s[1]+9,o1s[0],o1s[1]+9,'rgba(226,240,234,.45)',1);
+      // 内壁
+      const b0=proj(in0[0],in0[1],-2),b1=proj(in1[0],in1[1],-2);
+      poly(c,[i0s,i1s,b1,b0],'#3f4441');
+      const w0=proj(in0[0],in0[1],0),w1=proj(in1[0],in1[1],0);
+      poly(c,[b0,b1,w1,w0],'#2d3934');
+    });
+  }
+
+  /* ---------- 码头正面石壁 ---------- */
+  const wallL=-Math.sqrt(BASIN.r*BASIN.r-(QUAY_Y-BASIN.y)*(QUAY_Y-BASIN.y));
+  const wallR=-wallL;
+  const wt0=proj(wallL,QUAY_Y,QZ),wt1=proj(wallR,QUAY_Y,QZ);
+  const wb0=proj(wallL,QUAY_Y,-1.2),wb1=proj(wallR,QUAY_Y,-1.2);
+  addItem(depthOf(0,QUAY_Y)+0.6,proj(0,QUAY_Y,QZ)[1],(c)=>{
+    poly(c,[wt0,wt1,wb1,wb0],'#7c766e');
+    // 砌块
+    for(let r=0;r<7;r++){
+      const z=QZ-r*2.2;
+      const q0=proj(wallL,QUAY_Y,z),q1=proj(wallR,QUAY_Y,z);
+      line(c,q0[0],q0[1],q1[0],q1[1],'#665f58',1);
+      for(let k=-6;k<=6;k++){
+        const xw=k*6.4+(r%2?3.2:0);
+        if(Math.abs(xw)>wallR-2)continue;
+        const a=proj(xw,QUAY_Y,z),b2=proj(xw,QUAY_Y,z-2.2);
+        line(c,a[0],a[1],b2[0],b2[1],'#665f58',1);
+        if(hash2(k,r)>0.75){px(c,a[0]-1,a[1]-1,2,2,'#8b857c');}
+      }
+    }
+    poly(c,[wt0,wt1,[wt1[0],wt1[1]+3],[wt0[0],wt0[1]+3]],'#96908a');
+    line(c,wb0[0],wb0[1],wb1[0],wb1[1],'rgba(230,244,238,.45)',1);
+    // 系缆桩
+    for(const bx of [-30,-14,14,30]){
+      const p=proj(bx,QUAY_Y,QZ),q=proj(bx,QUAY_Y,QZ+2.4);
+      px(c,p[0]-2,p[1]-3,4,3,'#3e3b38');
+      px(c,q[0]-2,q[1],4,2,'#4d4a46');
+    }
+    // 水尺
+    for(let k=0;k<5;k++){
+      const p=proj(2,QUAY_Y,QZ-2-k*1.6);
+      px(c,p[0],p[1],3,1,k%2?'#c9c0ae':'#5a534d');
+    }
+  });
+
+  /* ---------- 水道两侧石壁 ---------- */
+  const cA=[BASIN.x+CH_UX*BASIN.r, BASIN.y+CH_UY*BASIN.r];
+  const outT=ringOuter(CH_A);
+  for(const sgn of [-1,1]){
+    const nx=-CH_UY*sgn*CH_W, ny=CH_UX*sgn*CH_W;
+    const ax=cA[0]+nx, ay=cA[1]+ny;
+    const bx=outT[0]+nx*1.15, by=outT[1]+ny*1.15;
+    const a0=proj(ax,ay,10),a1=proj(bx,by,10);
+    const b0=proj(ax,ay,-1),b1=proj(bx,by,-1);
+    const d=depthOf((ax+bx)/2,(ay+by)/2);
+    addItem(d,proj((ax+bx)/2,(ay+by)/2,0)[1],(c)=>{
+      poly(c,[a0,a1,b1,b0],'#6f695f');
+      for(let r=1;r<7;r++){
+        const t=r/7;
+        const p0=proj(lerp(ax,bx,t),lerp(ay,by,t),10);
+        const p1=proj(lerp(ax,bx,t),lerp(ay,by,t),-4);
+        line(c,p0[0],p0[1],p1[0],p1[1],'#5d574f',1);
+      }
+      poly(c,[a0,a1,[a1[0],a1[1]+4],[a0[0],a0[1]+4]],'#8a847a');
+      line(c,b0[0],b0[1],b1[0],b1[1],'rgba(230,244,238,.4)',1);
+    });
+  }
+}
+
+/* ================= 6. 水面 ================= */
+const imgData=g.createImageData(W,H);
+const buf32=new Uint32Array(imgData.data.buffer);
+function drawWater(t){
+  const ph=PHASES[phase];
+  const wDeep=ph.deep,wMid=ph.mid,wShal=ph.shal,wFoam=ph.foam;
+  const tide=Math.sin(t*0.075)*1.15;
+  const amp=1+WXS[wx].wave;
+  for(let by=0;by<H;by+=2){
+    const py=by+1;
+    for(let bx=0;bx<W;bx+=2){
+      const rx=(bx+1-CX)/SC,ry=(py-CY)/(SC*ISO);
+      const wxp=rx*cosY+ry*sinY, wyp=-rx*sinY+ry*cosY;
+      let sd=shoreDist(wxp,wyp); if(sd<0)sd=0; sd+=tide;
+      const h1=Math.sin(wxp*0.165+wyp*0.085+t*1.05*amp+Math.sin(wyp*0.11-t*0.55)*0.85);
+      const h2=Math.sin((wxp*0.4-wyp*0.23)-t*1.7*amp);
+      const h=h1*0.72+h2*0.28;
+      const streak=Math.sin(wyp*0.82+h*2.9*amp+t*0.6);
+      const L=streak*0.5+0.5;
+      const dep=Math.min(1,sd/38);
+      let r=lerp(wShal[0],wDeep[0],dep),gg=lerp(wShal[1],wDeep[1],dep),b=lerp(wShal[2],wDeep[2],dep);
+      const k=0.84+0.30*L+h*0.06; r*=k;gg*=k;b*=k;
+      if(sd<9){const f=(1-sd/9)*0.30;r=lerp(r,wShal[0]*1.1,f);gg=lerp(gg,wShal[1]*1.1,f);b=lerp(b,wShal[2]*1.1,f);}
+      const fw=1.4+Math.sin(t*1.3+wxp*0.16+wyp*0.1)*0.55;
+      if(sd<fw){const f=1-sd/fw;r=lerp(r,wFoam[0],f*0.9);gg=lerp(gg,wFoam[1],f*0.9);b=lerp(b,wFoam[2],f*0.9);}
+      else if(L>0.955&&sd<13){const f=(L-0.955)/0.045*0.5;r=lerp(r,wFoam[0],f);gg=lerp(gg,wFoam[1],f);b=lerp(b,wFoam[2],f);}
+      if(sd<15&&sd>0.5){const f=(1-sd/15)*0.2;r*=1-f;gg*=1-f*0.9;b*=1-f*0.8;}
+      if(hash2(bx*3,by*3)>0.9968&&L>0.75){r=lerp(r,255,0.5);gg=lerp(gg,255,0.5);b=lerp(b,255,0.45);}
+      r=r<0?0:(r>255?255:r);gg=gg<0?0:(gg>255?255:gg);b=b<0?0:(b>255?255:b);
+      const col=(255<<24)|((b|0)<<16)|((gg|0)<<8)|(r|0);
+      const i0=by*W+bx;
+      buf32[i0]=col;buf32[i0+1]=col;buf32[i0+W]=col;buf32[i0+W+1]=col;
+    }
+  }
+  g.putImageData(imgData,0,0);
+}
+
+/* ================= 7. 建筑 ================= */
+function drawCottage(c,o){
+  const w=o.w,h=o.h,rh=o.rh||8;
+  ell(c,0,0,w*0.68,3,'rgba(0,0,0,.20)');
+  px(c,-w/2,-h,w,h,o.wall);
+  px(c,w/2-4,-h,4,h,o.wallD);
+  px(c,-w/2,-h,w,2,o.wallL);
+  px(c,-w/2-1,-2,w+2,2,'#6d6864');
+  const rt=-h-rh;
+  poly(c,[[-w/2-3,-h+1],[w/2+3,-h+1],[w/2-3,rt],[-w/2+3,rt]],o.roof);
+  poly(c,[[-w/2-3,-h+1],[w/2+3,-h+1],[w/2+1,-h+3],[-w/2-1,-h+3]],o.roofD);
+  poly(c,[[-w/2+3,rt],[w/2-3,rt],[w/2-5,rt+2],[-w/2+5,rt+2]],o.roofL||o.roof);
+  if(o.chimney){
+    px(c,w*0.22,rt-7,4,8,'#8a6252');
+    px(c,w*0.22,rt-7,4,2,'#5d4038');
+    px(c,w*0.22-1,rt-8,6,2,'#6d4a3e');
+  }
+  const dx=o.doorX!==undefined?o.doorX:-w*0.22;
+  px(c,dx-3,-9,6,9,o.door||'#5a4436');
+  px(c,dx-3,-9,6,1,'#3d2e26');
+  px(c,dx+1,-6,1,1,'#d9b366');
+  const wy=-h*0.60;
+  px(c,w*0.06-1,wy-1,7,7,'#b9a894');
+  px(c,w*0.06,wy,5,5,o.lit?'#f3cd7a':'#4a5a60');
+  px(c,w*0.06+2,wy,1,5,o.lit?'#8a6438':'#2f3b40');
+  px(c,w*0.06,wy+2,5,1,o.lit?'#8a6438':'#2f3b40');
+  if(o.lit)litAt(w*0.06+2.5,wy+2.5,14,'255,206,128');
+}
+function drawSmokehouse(c,o){
+  const w=o.w,h=o.h;
+  ell(c,0,0,w*0.72,3,'rgba(0,0,0,.20)');
+  px(c,-w/2,-h,w,h,'#7c6a58');
+  px(c,w/2-4,-h,4,h,'#65564a');
+  px(c,-w/2,-h,w,2,'#917d68');
+  for(let y=-h+4;y<-1;y+=4)line(c,-w/2+1,y,w/2-1,y,'rgba(50,40,32,.30)',1);
+  poly(c,[[-w/2-2,-h+1],[w/2+2,-h+1],[w/2-2,-h-11],[-w/2+2,-h-11]],'#4c4a4c');
+  poly(c,[[-w/2-2,-h+1],[w/2+2,-h+1],[w/2,-h+3],[-w/2,-h+3]],'#3b393b');
+  px(c,-6,-h-18,5,10,'#6b625c');
+  px(c,-6,-h-18,5,2,'#8d827a');
+  for(let i=0;i<3;i++){
+    const fx=-w/2+4+i*4;
+    line(c,fx,-h+5,fx,-h+10,'rgba(200,190,170,.45)',1);
+    px(c,fx-1,-h+10,3,3,'#b98d5e');
+  }
+  px(c,w*0.12,-h*0.5,5,5,o.lit?'#f0c274':'#4d5a52');
+  if(o.lit)litAt(w*0.12+2.5,-h*0.5+2.5,13,'255,196,116');
+}
+function drawHouse(wx,wy,z,opt,fn){
+  const p=proj(wx,wy,z);
+  const b=p[1];
+  const sx=Math.round(p[0]), sy=Math.round(p[1]);
+  const s=SC;
+  const wb=CY+depthOf(wx,wy)*SC*ISO;
+  addItem(depthOf(wx,wy),wb,(c)=>{
+    c.save();c.translate(sx,sy);c.scale(s,s);
+    const prev=lampSink;
+    lampSink=function(lx,ly,r,col){lamps.push({x:sx+lx*s,y:sy+ly*s,r:r*s,c:col});};
+    fn(c,opt);
+    lampSink=prev;
+    c.restore();
+  });
+}
+
+/* ================= 8. 道具绘制 ================= */
+let lampSink=null, reflPass=false;
+function litAt(x,y,r,c){ if(!reflPass&&lampSink) lampSink(x,y,r,c); }
+function spriteAt(wx,wy,z,s,fn){
+  const p=proj(wx,wy,z);
+  addItem(depthOf(wx,wy)+2.5,p[1],(c)=>{
+    c.save();c.translate(Math.round(p[0]),Math.round(p[1]));c.scale(s,s);
+    fn(c);c.restore();
+  });
+}
+
+/* ---- 木桶 ---- */
+function barrel(c,col){
+  px(c,-3,-8,6,8,col||'#7a5a3e');
+  px(c,-3,-8,1,8,'#8f6c4c');
+  px(c,2,-8,1,8,'#5c4230');
+  px(c,-3,-7,6,1,'#4a3527');px(c,-3,-3,6,1,'#4a3527');
+  px(c,-3,-9,6,2,'#8a6647');
+}
+/* ---- 龙虾笼 ---- */
+function trap(c){
+  px(c,-4,-4,8,4,'#6b5334');
+  px(c,-4,-5,8,1,'#8a6c44');
+  line(c,-4,-4,4,-4,'#3d2f1e',1);
+  for(let i=-3;i<4;i+=2)line(c,i,-4,i,-1,'#4a3a24',1);
+  line(c,-4,-1,4,-1,'#3d2f1e',1);
+  px(c,-1,-5,2,1,'#b98d5e');
+}
+/* ---- 木箱 ---- */
+function crate(c,s){
+  s=s||1;
+  px(c,-4*s,-5*s,8*s,5*s,'#8a6a45');
+  px(c,-4*s,-5*s,8*s,1,'#a5835a');
+  line(c,-4*s,-5*s,4*s,-1*s,'#6a4f33',1);
+  line(c,4*s,-5*s,-4*s,-1*s,'#6a4f33',1);
+  px(c,-1*s,-6*s,2*s,1,'#6a4f33');
+}
+/* ---- 晾网架 ---- */
+function netRack(c,o){
+  const sway=(o&&o.sway)||0;
+  px(c,-8,-1,1.6,15,'#5a4128');
+  px(c,6.4,-1,1.6,15,'#5a4128');
+  px(c,-9,-16,18,1.8,'#6f5236');
+  // 网：上缘平直，下缘下垂
+  const n=6;
+  for(let i=0;i<n;i++){
+    const x0=-8+i*2.7;
+    const sag=1.2+Math.sin(tSim*0.9+i)*0.5;
+    poly(c,[[x0,-14.2],[x0+2.7,-14.2],[x0+2.7,-3-sag],[x0,-3.4-sag]],'rgba(96,126,118,.10)');
+  }
+  for(let i=0;i<5;i++){
+    const x0=-8+((i+0.5)*2.7);
+    line(c,x0,-14.2,x0,-3.2+Math.sin(tSim*0.9+i)*0.5,'rgba(150,176,164,.30)',1);
+  }
+  for(let i=0;i<8;i++)line(c,-8+i*2,-14.2,-8+i*2.3,-3,'rgba(140,168,156,.20)',1);
+  for(let i=0;i<7;i++)line(c,-8,-13+i*1.5,8,-12.4+i*1.5,'rgba(140,168,156,.20)',1);
+  // 浮子
+  for(let i=0;i<6;i++){
+    const x0=-7.4+i*2.9;
+    px(c,x0,-14.6,1.2,1.2,i%2?'#c9584a':'#e8dcc0');
+  }
+  // 坠子
+  for(let i=0;i<4;i++)px(c,-6+i*3.4,-3.6+Math.sin(tSim*0.9+i*1.3)*0.5,1,1,'#5a5a52');
+}
+/* ---- 鱼市 ---- */
+function fishMarket(c,o){
+  const w=30;
+  ell(c,0,1,w*0.58,3.6,'rgba(0,0,0,.22)');
+  // 后柱与前柱
+  px(c,-w/2,-26,1.6,26,'#6b5138');
+  px(c,w/2-1.6,-26,1.6,26,'#6b5138');
+  px(c,-w/2+2,-15,1.2,15,'#7a5c3e');
+  px(c,w/2-3.2,-15,1.2,15,'#7a5c3e');
+  // 货台
+  px(c,-w/2-1,-10,w+2,10,'#7a5a3e');
+  px(c,-w/2-1,-10,w+2,1.6,'#a37c54');
+  px(c,-w/2-1,-3,w+2,1.6,'#5d422e');
+  for(let i=0;i<5;i++)line(c,-w/2-1+i*6.4,-10,-w/2-1+i*6.4,-3,'rgba(70,50,32,.35)',1);
+  // 台面鱼（一排）
+  const fc=['#a8b8bc','#c8b184','#9fb2a0','#b8a8a0','#8fa4b0'];
+  for(let i=0;i<8;i++){
+    const fx=-w/2+2.6+i*3.6, fy=-12.4+((i%2)*0.9);
+    px(c,fx,fy,3.4,1.6,fc[i%5]);
+    px(c,fx+2.6,fy,1,1,'#5e6a70');
+    px(c,fx-0.8,fy+0.4,1,1,fc[i%5]);
+    px(c,fx+1,fy-0.6,0.8,0.6,'#e8e0cc');
+  }
+  // 遮阳篷
+  const N=7, sw=(w+4)/N;
+  for(let i=0;i<N;i++){
+    const x0=-w/2-2+i*sw;
+    const col=(i%2===0)?'#c9584a':'#f0e3ca';
+    poly(c,[[x0,-27],[x0+sw,-27],[x0+sw+1.2,-18],[x0-1.2,-18]],col);
+    // 篷边
+    px(c,x0-1.2,-18.6,sw+2.4,1.4,col);
+  }
+  poly(c,[[-w/2-2,-27],[w/2+2,-27],[w/2+1,-28.6],[-w/2-1,-28.6]],'#a2473d');
+  // 招牌
+  px(c,-11,-24.4,15,4.2,'#e8dcc0');
+  px(c,-11,-24.4,15,1,'#b9a888');
+  px(c,-9.6,-23.4,2.6,1.6,'#7d8f92');
+  px(c,-7.2,-23.2,1.2,1.2,'#7d8f92');
+  line(c,-6,-23.6,-4,-23.6,'#a8926a',1);
+  line(c,-6,-22.6,-4,-22.6,'#a8926a',1);
+  // 吊灯
+  line(c,w/2-4,-26,w/2-4,-21,'#4a4038',1);
+  px(c,w/2-5,-21,3,3,o&&o.lit?'#ffd98a':'#c9b48a');
+  if(o&&o.lit)litAt(w/2-3.5,-19.5,16,'255,198,120');
+  // 木箱
+  px(c,-w/2-5,-5,6,5,'#8a6a45');
+  px(c,-w/2-5,-5,6,1,'#a5835a');
+  px(c,-w/2-5,-3,6,1,'#6a4f33');
+}
+/* ---- 港钟 ---- */
+function harborBell(c,o){
+  const swing=(o&&o.swing)||0;
+  px(c,-7,-1,1.6,15,'#5a4128');
+  px(c,5.4,-1,1.6,15,'#5a4128');
+  px(c,-8.4,-15.4,16.8,1.8,'#6f5236');
+  px(c,-8.4,-15.4,16.8,0.8,'#87663f');
+  line(c,-7,-14,7,-14,'rgba(40,30,18,.5)',1);
+  px(c,-1.6,-14.2,3.2,1.4,'#4a3520');
+  c.save();
+  c.translate(0,-13.6);c.rotate(swing);
+  px(c,-0.6,0,1.2,2.4,'#c8bda4');
+  poly(c,[[-2.0,1.6],[2.0,1.6],[4.0,8.2],[-4.0,8.2]],'#a8802a');
+  poly(c,[[2.0,1.6],[4.0,8.2],[2.6,8.2],[1.0,1.6]],'#8a6a1e');
+  px(c,-4.2,8.2,8.4,1.2,'#cfa845');
+  px(c,-4.2,7.4,8.4,0.6,'#7d5f18');
+  px(c,-2.6,1.4,5.2,0.7,'#8a6a1e');
+  px(c,-0.7,9.4,1.4,1.3,'#3f3418');
+  c.restore();
+  // 钟锤绳
+  line(c,6.4,-1,7.2,-5,'#c8bda4',1);
+  px(c,6.6,-5.4,1.6,1.2,'#8a6a48');
+}
+/* ---- 吊杆 ---- */
+function derrick(c,opt){
+  // opt: boomTip 屏幕坐标已算好，只画结构
+  const bx=opt.baseX,by=opt.baseY;
+  // 基座
+  px(c,bx-9,by-6,18,6,'#5c4530');
+  px(c,bx-9,by-6,18,1,'#7a5c3e');
+  px(c,bx-2,by-40,4,40,'#6b5138');
+  px(c,bx-2,by-40,1,40,'#7f6145');
+  // 斜撑
+  line(c,bx-8,by,bx-2,by-22,'#5d422e',2);
+  line(c,bx+8,by,bx+2,by-22,'#5d422e',2);
+  // 顶滑轮
+  px(c,bx-3,by-43,6,4,'#4a3a28');
+  px(c,bx-1,by-42,2,2,'#c9a227');
+}
+/* ---- 灯塔 ---- */
+function lighthouse(c,o){
+  const h=40;
+  ell(c,0,2,13,4,'rgba(0,0,0,.25)');
+  // 基座
+  px(c,-9,-5,18,5,'#6d6a64');
+  px(c,-9,-5,18,1.4,'#8f8b83');
+  px(c,-8,-6,16,1,'#7d7a73');
+  // 塔身
+  for(let i=0;i<6;i++){
+    const y0=-6-i*6.4, y1=y0-6.4;
+    const w0=8-i*0.55, w1=8-(i+1)*0.55;
+    const col=(i%2===0)?'#f0e6d8':'#c9584a';
+    poly(c,[[-w0,y0],[w0,y0],[w1,y1],[-w1,y1]],col);
+  }
+  // 环廊
+  px(c,-5,-45,10,2,'#3f3f44');
+  for(let i=-4;i<=4;i+=2)px(c,i,-43,1,3,'#3f3f44');
+  // 灯室
+  px(c,-4,-53,8,8,'#2f3a40');
+  px(c,-3,-52,6,6,o.lit?'#ffe9a8':'#6f8a90');
+  px(c,-4,-55,8,2,'#3f3f44');
+  px(c,-1,-57,2,2,'#3f3f44');
+  if(o.lit){
+    litAt(0,-49,22,'255,238,180');
+    litAt(0,-49,42,'255,232,160');
+  }
+}
+/* ---- 路灯 ---- */
+function lampPost(c,o){
+  px(c,-1,-15,2,15,'#3a3c42');
+  px(c,-3,-16,6,2,'#4a4c54');
+  px(c,-3,-20,6,5,o.lit?'#ffd98a':'#6d7c82');
+  px(c,-4,-21,8,1,'#3a3c42');
+  px(c,-3,-20,2,5,o.lit?'#fff0c8':'#7d8c92');
+  if(o.lit)litAt(0,-18,20,'255,206,128');
+}
+
+function fencePost(wx,wy){
+  const a=proj(wx,wy,QZ),b=proj(wx,wy,QZ+4);
+  const d=depthOf(wx,wy);
+  addItem(d,proj(wx,wy,0)[1],(c)=>{
+    px(c,a[0],b[1],2,a[1]-b[1],'#6b5138');
+    px(c,a[0],b[1],2,1,'#8a6a46');
+  });
+  const nx=proj(wx+5.5,wy,QZ+3);
+  addItem(d-0.01,proj(wx,wy,0)[1],(c)=>{
+    c.strokeStyle='rgba(210,200,180,.5)';c.lineWidth=1;
+    c.beginPath();c.moveTo(a[0]+1,b[1]+1);c.quadraticCurveTo((a[0]+nx[0])/2,(b[1]+nx[1])/2+3,nx[0]+1,nx[1]+1);c.stroke();
+    c.beginPath();c.moveTo(a[0]+1,b[1]+3.2);c.quadraticCurveTo((a[0]+nx[0])/2,(b[1]+nx[1])/2+5,nx[0]+1,nx[1]+3.2);c.stroke();
+  });
+}
+
+
+/* ---- 码头杂物 ---- */
+function trapStack(c){
+  for(let i=0;i<3;i++){
+    const y=-i*3;
+    px(c,-5,y-3,10,3,'#6b5334');
+    px(c,-5,y-3,1,3,'#8a6c44');
+    for(let k=-4;k<5;k+=2)line(c,k,y-3,k,y-0.4,'rgba(60,44,26,.6)',1);
+    px(c,-5,y-3.4,10,0.6,'#8a6c44');
+  }
+}
+function ropeCoil(c){
+  for(let r=4;r>0;r-=1.2){
+    c.strokeStyle=r%2?'#b9a884':'#a8946e';c.lineWidth=1;
+    c.beginPath();c.ellipse(0,r*0.35,r,r*0.45,0,0,TAU);c.stroke();
+  }
+}
+function cart(c){
+  ell(c,0,1,6,1.8,'rgba(0,0,0,.2)');
+  px(c,-5,-5,10,5,'#7a5a3e');
+  px(c,-5,-5,10,1,'#9a744f');
+  line(c,-3,-1,3,-1,'#4a3424',1);
+  ell(c,-3.4,0,2,2,'#3f3a35');
+  ell(c,3.4,0,2,2,'#3f3a35');
+  px(c,-1,-7,1.4,2,'#6b5138');px(c,1,-7,1.4,2,'#6b5138');
+}
+function upturnedBoat(c){
+  ell(c,0,1.6,12,3,'rgba(0,0,0,.22)');
+  px(c,-9,-2,3,2,'#5c4530');px(c,6,-2,3,2,'#5c4530');
+  poly(c,[[-12,0],[-8,-5],[8,-5],[12,0],[8,1.6],[-8,1.6]],'#6b4c36');
+  poly(c,[[-10,-1],[-7,-4],[7,-4],[10,-1],[7,-0.2],[-7,-0.2]],'#7d5b40');
+  line(c,-8,0.6,8,0.6,'rgba(50,34,22,.5)',1);
+  px(c,-1,-4.6,2,1,'#4a3424');
+}
+
+/* ---- 乱石 ---- */
+function rockSprite(c,r,seed){
+  const h1=hash2(seed,3), h2=hash2(seed,9);
+  ell(c,0,1,r*0.9,r*0.45,'rgba(30,34,34,.35)');
+  ell(c,0,-r*0.2,r,r*0.72,'#6a6c65');
+  ell(c,-r*0.35,-r*0.45,r*0.55,r*0.45,'#7b7d74');
+  ell(c,r*0.3,-r*0.1,r*0.5,r*0.5,'#5c5f59');
+  if(h1>0.5)ell(c,-r*0.2,-r*0.62,r*0.28,r*0.2,'#8b8d82');
+  if(h2>0.6)px(c,-r*0.1,-r*0.9,r*0.35,r*0.2,'#5d7350');
+}
+const boulders=[];
+function buildBoulders(){
+  for(const b of boulders){
+    spriteAt(b.x,b.y,b.z,b.s,(c)=>rockSprite(c,b.r,b.seed));
+  }
+}
+/* ---- 栈桥 ---- */
+const JET={deck0:-14,deck1:20,tipY:38,w:6.2,tw:16,z0:11.4,z1:5.0};
+function jetZ(y){
+  if(y<=JET.deck0)return JET.z0;
+  const t=clamp((y-JET.deck0)/(JET.deck1-JET.deck0),0,1);
+  return lerp(JET.z0,JET.z1,t);
+}
+function buildJetty(){
+  const segs=[];
+  for(let y=-22;y<28;y+=2.2)segs.push([y,y+2.2,JET.w]);
+  for(let y=28;y<JET.tipY;y+=2.2)segs.push([y,Math.min(y+2.2,JET.tipY),JET.tw]);
+  for(const sg of segs){
+    const y0=sg[0],y1=sg[1],hw=sg[2];
+    const p0=proj(-hw,y0,jetZ(y0)),p1=proj(hw,y0,jetZ(y0));
+    const p2=proj(hw,y1,jetZ(y1)),p3=proj(-hw,y1,jetZ(y1));
+    const d=depthOf(0,(y0+y1)/2);
+    const base=proj(0,(y0+y1)/2,0)[1];
+    const shade=(Math.round(y0*3)%2===0)?'#8f6a48':'#84603e';
+    addItem(d,base,(c)=>{
+      // 侧面封板
+      var l0=proj(-hw,y0,jetZ(y0)-2.4),l1=proj(-hw,y1,jetZ(y1)-2.4);
+      var r0=proj(hw,y0,jetZ(y0)-2.4),r1=proj(hw,y1,jetZ(y1)-2.4);
+      poly(c,[p0,p3,l1,l0],'#5a4028');
+      poly(c,[p1,p2,r1,r0],'#6d4c31');
+      poly(c,[p0,p1,p2,p3],shade);
+      line(c,p0[0],p0[1],p1[0],p1[1],'#6b4c31',1);
+      line(c,p3[0],p3[1],p2[0],p2[1],'rgba(56,38,24,.55)',1);
+      if(Math.round(y0)%3===0)line(c,(p0[0]+p3[0])/2,(p0[1]+p3[1])/2,(p1[0]+p2[0])/2,(p1[1]+p2[1])/2,'rgba(120,88,60,.5)',1);
+    });
+  }
+  for(let y=-20;y<=36;y+=6){
+    const wide=(y>=28)?JET.tw+0.8:JET.w+0.8;
+    for(const sx of [-wide,wide]){
+      const zt=jetZ(y);
+      const p=proj(sx,y,zt+0.4),pb=proj(sx,y,-2.5);
+      addItem(depthOf(sx,y)+0.6,p[1],(c)=>{
+        const hgt=Math.max(5,pb[1]-p[1]);
+        px(c,p[0]-1,p[1],3,hgt,'#2c2825');
+        px(c,p[0]-1,p[1],1,hgt,'#3d3833');
+        px(c,p[0]-1,p[1],3,1,'#4a443d');
+        px(c,p[0]-1,p[1]+hgt*0.5,3,1,'rgba(150,140,125,.25)');
+      });
+    }
+  }
+  const f0=proj(-JET.tw,JET.tipY,JET.z1),f1=proj(JET.tw,JET.tipY,JET.z1);
+  const f2=proj(JET.tw,JET.tipY,JET.z1-2.8),f3=proj(-JET.tw,JET.tipY,JET.z1-2.8);
+  addItem(depthOf(0,JET.tipY)+0.4,proj(0,JET.tipY,0)[1],(c)=>{
+    poly(c,[f0,f1,f2,f3],'#6b4c31');
+    poly(c,[f0,f1,[f1[0],f1[1]+1.5],[f0[0],f0[1]+1.5]],'#7f5b3b');
+    for(let i=0;i<6;i++){
+      const t=i/5;
+      line(c,f0[0]+(f1[0]-f0[0])*t,f0[1]+1,f0[0]+(f1[0]-f0[0])*t,f0[1]+2.8,'#4a3424',1);
+    }
+  });
+  // 尽头系缆桩与救生圈
+  for(const sx of [-JET.tw+1.5,JET.tw-1.5]){
+    const p=proj(sx,JET.tipY-1,JET.z1+2.2);
+    addItem(depthOf(sx,JET.tipY-1),p[1],(c)=>{
+      px(c,p[0]-2,p[1],4,3,'#3b3733');
+      px(c,p[0]-2,p[1],4,1,'#4e4943');
+    });
+  }
+}
+
+/* ================= 8.6 帆船 ================= */
+const boats=[];
+function mkBoat(o){
+  const b=Object.assign({h:0,ht:0,speed:7.5,state:'dock',t:0,path:[],wp:0,
+    fish:0,net:0,ph:Math.random()*6,pal:null,name:'',crewPhase:Math.random()*6},o);
+  b.path=[];boats.push(b);return b;
+}
+function routeOut(b){
+  const sgn=b.x<0?-1:1;
+  return [
+    {x:b.x+sgn*8,y:10},
+    {x:sgn*30,y:24},
+    {x:sgn*26,y:50},
+    {x:BASIN.x+CH_UX*34,y:BASIN.y+CH_UY*34},
+    {x:BASIN.x+CH_UX*64,y:BASIN.y+CH_UY*64},
+    {x:BASIN.x+CH_UX*90,y:BASIN.y+CH_UY*90},
+    {x:b.ground.x*0.9,y:b.ground.y*0.78},
+    {x:b.ground.x,y:b.ground.y}
+  ];
+}
+function initBoats(){
+  mkBoat({x:-26,y:-4,h:0,dockTime:9,ground:{x:62,y:100},pal:{hull:'#6a4c36',sail:'#efe4d0',trim:'#b34c3f'},name:'海燕'});
+  mkBoat({x:34,y:-3,h:Math.PI,dockTime:24,ground:{x:-58,y:98},pal:{hull:'#3f5a60',sail:'#e8d8b8',trim:'#3f6b74'},name:'潮汐'});
+  boats[0].state='dock';boats[0].t=0;
+  boats[1].state='dock';boats[1].t=-5;
+}
+function bellRing(){
+  bellSwing=0.5;
+  for(const b of boats){
+    if(b.state!=='dock'){
+      b.path=routeOut(b).reverse();
+      b.state='back';b.t=0;
+    }
+  }
+  toast('钟声一响，船都往回赶');
+  ripples.push({x:13,y:-19,r:2,a:1,c:'rgba(240,230,200,'});
+}
+function steerBoat(b,dt){
+  if(!b.path.length)return;
+  const tp=b.path[0];
+  const dx=tp.x-b.x,dy=tp.y-b.y,d=Math.hypot(dx,dy);
+  const want=Math.atan2(dy,dx);
+  const diff=angDiff(want,b.h);
+  b.h+=clamp(diff,-1.5*dt,1.5*dt);
+  const spd=b.speed*(1-Math.min(1,Math.abs(diff)/1.4)*0.55);
+  b.x+=Math.cos(b.h)*spd*dt;
+  b.y+=Math.sin(b.h)*spd*dt;
+  if(d<4)b.path.shift();
+}
+function updateBoats(dt){
+  for(const b of boats){
+    b.t+=dt;
+    switch(b.state){
+      case 'dock':
+        if(b.t>(b.dockTime||9)){
+          b.path=routeOut(b);b.state='out';b.t=0;b.fish=0;
+        }
+        break;
+      case 'out':
+        steerBoat(b,dt);
+        if(!b.path.length){b.state='fish';b.t=0;b.net=0;}
+        break;
+      case 'fish':
+        if(b.t<1.6)b.net=b.t/1.6;
+        else if(b.t<7)b.net=1;
+        else if(b.t<9.5)b.net=1-(b.t-7)/2.5;
+        else {b.net=0;b.fish=Math.round(rnd(4,9));b.path=routeOut(b).reverse();b.state='back';b.t=0;}
+        break;
+      case 'back':
+        steerBoat(b,dt);
+        if(!b.path.length){b.state='unload';b.t=0;}
+        break;
+      case 'unload':
+        if(b.t>1&&b.fish>0&&crane.state==='idle'){crane.state='lift';crane.t=0;crane.boat=b;}
+        if((b.fish<=0&&b.t>3)||b.t>30){b.state='dock';b.t=0;}
+        break;
+    }
+  }
+}
+function drawBoat(c,b){
+  const bob=Math.sin(tSim*1.4+b.ph)*0.22;
+  const ca=Math.cos(b.h),sa=Math.sin(b.h);
+  const W3=(u,v,z)=>proj(b.x+(u*ca-v*sa)*0.86,b.y+(u*sa+v*ca)*0.86,z+bob);
+  const rel=angDiff(wind.a,b.h);
+  const billow=Math.sin(rel)*2.8*Math.max(0.4,wind.s)+0.5;
+  const heel=clamp(Math.sin(rel)*0.6,-0.6,0.6)*wind.s;
+  const P=b.pal;
+  const HULL=[[13.2,0],[9.8,-3.3],[2.6,-4.2],[-4.2,-4.1],[-11,-2.6],[-12.3,0],[-11,2.6],[-4.2,4.1],[2.6,4.2],[9.8,3.3]];
+  // 尾迹
+  if(b.state==='out'||b.state==='back'){
+    const sx=b.x-Math.cos(b.h)*17, sy=b.y-Math.sin(b.h)*17;
+    for(let i=0;i<3;i++){
+      const p=proj(sx-Math.cos(b.h)*i*4,sy-Math.sin(b.h)*i*4,0.2);
+      c.strokeStyle='rgba(236,248,244,'+(0.35-i*0.1)+')';c.lineWidth=1;
+      c.beginPath();c.ellipse(p[0],p[1],(2+i*2.2),(1+i*0.8),Math.atan2(Math.sin(b.h),Math.cos(b.h)),0,TAU);c.stroke();
+    }
+  }
+  // 船体叠接板
+  const bands=['#3f2d21','#4a3527','#553d2c','#5f4532'];
+  for(let k=0;k<4;k++){
+    const z=-0.7+k*0.72;
+    poly(c,HULL.map(p=>W3(p[0],p[1],z)),bands[k]);
+  }
+  // 舷缘
+  poly(c,HULL.map(p=>W3(p[0],p[1],2.1)),P.hull);
+  poly(c,HULL.map(p=>W3(p[0],p[1],2.1)).map((p,i,arr)=>{
+    const q=W3(HULL[i][0]*0.86,HULL[i][1]*0.72,2.15);return q;
+  }),'#2f2419');
+  // 甲板
+  poly(c,HULL.map(p=>W3(p[0]*0.9,p[1]*0.78,2.2)),'#8a6a48');
+  for(let i=-2;i<=2;i++){
+    poly(c,[W3(-8,i*1.1,2.3),W3(6,i*1.1,2.3),W3(6,i*1.1+0.5,2.3),W3(-8,i*1.1+0.5,2.3)],i%2?'#8f6e4b':'#82623f');
+  }
+  // 桅
+  const mastTop=W3(2,0,23);
+  const mastBot=W3(2,0,2);
+  line(c,mastBot[0],mastBot[1],mastTop[0],mastTop[1],'#6b4a2e',2);
+  line(c,mastBot[0]+1,mastBot[1],mastTop[0]+1,mastTop[1],'#8a6a46',1);
+  const sailing=(b.state!=='dock'&&b.state!=='unload');
+  if(!sailing){
+    // 收帆：卷在吊杆上
+    const f0=W3(2,0,6.8),f1=W3(-9,0,6);
+    line(c,f0[0],f0[1],f1[0],f1[1],'#6b4a2e',2);
+    line(c,f0[0],f0[1]-1,f1[0],f1[1]-1,'#e6dbc4',3);
+    line(c,f0[0],f0[1]+1,f1[0],f1[1]+1,'#cbbd9e',1);
+    for(let i=0;i<4;i++){
+      const t2=0.2+i*0.2;
+      const q=W3(lerp(2,-10,t2),0,lerp(7.2,6.2,t2));
+      line(c,q[0],q[1]-2,q[0],q[1]+2,'rgba(120,100,70,.5)',1);
+    }
+  }
+  // 帆
+  const A=[2,0.15*billow,22];
+  const B=[2,0,6.4];
+  const Cc=[-9,0,5.6];
+  const M1=[lerp(A[0],Cc[0],0.42),billow,lerp(A[2],Cc[2],0.5)];
+  const M2=[lerp(A[0],Cc[0],0.76),billow*0.72,lerp(A[2],Cc[2],0.82)];
+  if(sailing){
+    const sailPts=[A,M1,M2,Cc,B].map(p=>W3(p[0],p[1],p[2]));
+    poly(c,sailPts,'#efe4d0');
+    poly(c,[sailPts[2],sailPts[3],sailPts[4],W3(lerp(A[0],Cc[0],0.78),billow*0.4,9)],'#dccdb1');
+    line(c,sailPts[0][0],sailPts[0][1],sailPts[3][0],sailPts[3][1],'rgba(120,100,70,.35)',1);
+  }
+  // 后帆/前帆
+  if(sailing&&(b.state==='out'||b.state==='back'||b.state==='fish')){
+    const jibA=W3(11,0,16), jibB=W3(2,0.3,6.6), jibC=W3(12,0,2.4);
+    poly(c,[jibA,jibB,jibC],'#e6dbc4');
+  }
+  // 舵手与船员
+  for(let i=0;i<2;i++){
+    const u=i?6.5:-5.5, v=i?-0.6:0.7;
+    const p=W3(u,v,2.2);
+    c.save();c.translate(Math.round(p[0]),Math.round(p[1]));c.scale(SC,SC);
+    const ph=tSim*1.2+b.crewPhase+i;
+    px(c,-1.2,-3.4,2.4,3.4,i?'#4a5f6a':'#7a4d42');
+    px(c,-1.0,-5.6,2.0,2.2,'#e0b48c');
+    px(c,-1.4,-6.2,2.8,0.9,i?'#d9b366':'#3f5f70');
+    if(i)px(c,1.0,-5.2,1.0,2.6,'#4a5f6a');
+    c.restore();
+  }
+  // 系缆绳
+  if(b.state==='dock'||b.state==='unload'){
+    const bow=W3(13.2,0,2.2), stern=W3(-12.3,0,2.2);
+    const bollards=[[-30,-14],[-14,-14],[14,-14],[30,-14]];
+    for(const bp2 of bollards){
+      const q=proj(bp2[0],bp2[1],QZ+1.6);
+      for(const end of [bow,stern]){
+        const d2=Math.hypot(end[0]-q[0],end[1]-q[1]);
+        if(d2<26){
+          c.strokeStyle='rgba(226,220,200,.6)';c.lineWidth=1;
+          c.beginPath();c.moveTo(end[0],end[1]);
+          c.quadraticCurveTo((end[0]+q[0])/2,(end[1]+q[1])/2+3,q[0],q[1]);c.stroke();
+        }
+      }
+    }
+  }
+  // 船旗
+  const fp=W3(2,0,24);
+  const wv=Math.sin(tSim*4+b.ph)*1.4;
+  poly(c,[[fp[0],fp[1]],[fp[0]+6+wv,fp[1]+1],[fp[0],fp[1]+3]],P.trim);
+  // 渔网
+  if(b.net>0.02){
+    const nx=b.x+Math.cos(b.h+1.6)*8, ny=b.y+Math.sin(b.h+1.6)*8;
+    const rr=9*b.net+2;
+    const cc=proj(nx,ny,0.35);
+    c.strokeStyle='rgba(232,240,230,.5)';c.lineWidth=1;
+    c.beginPath();c.ellipse(cc[0],cc[1],rr*SC,rr*SC*0.5,0,0,TAU);c.stroke();
+    for(let i=0;i<10;i++){
+      const a=i/10*TAU+tSim*0.2;
+      const px2=cc[0]+Math.cos(a)*rr*SC, py2=cc[1]+Math.sin(a)*rr*SC*0.5;
+      px(c,px2-1,py2-1,2,2,i%2?'#e8dcc0':'#c9584a');
+      if(i%3===0){
+        line(c,cc[0]+Math.cos(a)*rr*SC*0.3,cc[1]+Math.sin(a)*rr*SC*0.15,px2,py2,'rgba(226,236,226,.25)',1);
+      }
+    }
+    // 跳鱼
+    if(b.net>0.7&&Math.sin(tSim*3+b.ph)>0.3){
+      const a2=tSim*2.1+b.ph;
+      const jx=cc[0]+Math.cos(a2)*rr*SC*0.6, jy=cc[1]+Math.sin(a2)*rr*SC*0.3;
+      const hz=Math.abs(Math.sin(tSim*5+b.ph))*7;
+      c.save();c.translate(jx,jy-hz);c.rotate(Math.sin(a2)*1.2);
+      fishSprite(c,1.2,'#9fb6c0','norm',tSim);
+      c.restore();
+      c.strokeStyle='rgba(236,248,242,.35)';c.beginPath();
+      c.ellipse(jx,jy,3,1.5,0,0,TAU);c.stroke();
+    }
+  }
+}
+function buildBoats(){
+  for(const b of boats){
+    addItem(depthOf(b.x,b.y),proj(b.x,b.y,0)[1],(c)=>drawBoat(c,b));
+  }
+}
+
+/* ================= 8.7 海鸥 ================= */
+const gulls=[];
+function initGulls(){
+  for(let i=0;i<9;i++){
+    gulls.push({x:rnd(-80,80),y:rnd(-60,70),z:rnd(18,34),vx:rnd(-1,1),vy:rnd(-1,1),vz:0,
+      st:'fly',ph:Math.random()*9,tgt:null,t:0,land:null,dir:1});
+  }
+  placeGullPerches();
+}
+function placeGullPerches(){
+  const spots=[[12,-21,13.4],[46,-24,13.4],[-8,34,5.6],[15,34,5.6],[-62,-52,31],[36,-46,24],[62,58,52]];
+  for(let i=0;i<3;i++){
+    const s=spots[i*2%spots.length];
+    gulls[i].st='perch';gulls[i].x=s[0];gulls[i].y=s[1];gulls[i].z=s[2];gulls[i].t=rnd(4,12);
+  }
+  for(let i=3;i<5;i++){
+    gulls[i].st='float';gulls[i].x=rnd(-40,40);gulls[i].y=rnd(20,60);gulls[i].z=0.5;gulls[i].t=rnd(3,8);
+  }
+}
+function updateGulls(dt){
+  for(const gl of gulls){
+    gl.t+=dt;
+    if(gl.st==='perch'){
+      gl.z+=0;
+      if(gl.t>10){gl.st='fly';gl.t=0;gl.tgt={x:gl.x+rnd(-40,40),y:gl.y+rnd(-40,40),z:rnd(20,34)};}
+    } else if(gl.st==='float'){
+      gl.x+=Math.sin(tSim*0.5+gl.ph)*dt*0.6;
+      gl.z=0.5+Math.sin(tSim*1.8+gl.ph)*0.3;
+      if(gl.t>9){gl.st='fly';gl.t=0;gl.tgt={x:gl.x+rnd(-40,40),y:gl.y+rnd(-40,40),z:rnd(18,30)};}
+    } else if(gl.st==='fly'){
+      const fb=boats.find(bb=>bb.state==='fish'&&bb.net>0.5);
+      if(fb&&Math.random()<dt*0.35&&Math.hypot(fb.x-gl.x,fb.y-gl.y)<80){
+        gl.st='dive';gl.t=0;
+        gl.tgt={x:fb.x+Math.cos(fb.h+1.6)*8+rnd(-3,3),y:fb.y+Math.sin(fb.h+1.6)*8+rnd(-3,3)};
+        continue;
+      }
+      if(!gl.tgt||Math.hypot(gl.tgt.x-gl.x,gl.tgt.y-gl.y)<6||gl.t>14){
+        gl.tgt={x:clamp(gl.x+rnd(-60,60),-110,110),y:clamp(gl.y+rnd(-60,60),-80,120),z:rnd(14,32)};
+        gl.t=0;
+      }
+      const dx=gl.tgt.x-gl.x,dy=gl.tgt.y-gl.y,dz=gl.tgt.z-gl.z;
+      const d=Math.hypot(dx,dy)||1;
+      gl.x+=dx/d*dt*9;gl.y+=dy/d*dt*9;gl.z+=clamp(dz,-1,1)*dt*7;
+      gl.dir=dx>0?1:-1;
+    } else if(gl.st==='dive'){
+      const t=gl.tgt;
+      if(t){
+        const dx=t.x-gl.x,dy=t.y-gl.y,d=Math.hypot(dx,dy);
+        gl.x+=dx/Math.max(1,d)*dt*22;gl.y+=dy/Math.max(1,d)*dt*22;
+        gl.z=Math.max(0.5,gl.z-dt*30);
+        if(gl.z<=0.7&&Math.hypot(t.x-gl.x,t.y-gl.y)<3){gl.st='eat';gl.t=0;gl.land={x:gl.x,y:gl.y};}
+      }
+      if(gl.t>5){gl.st='fly';gl.t=0;}
+    } else if(gl.st==='eat'){
+      gl.z=0.5+Math.sin(tSim*3+gl.ph)*0.2;
+      if(gl.t>2.2){gl.st='fly';gl.t=0;gl.tgt={x:gl.x+rnd(-30,30),y:gl.y+rnd(-30,30),z:rnd(18,28)};}
+    }
+  }
+}
+function drawGull(c,gl){
+  const p=proj(gl.x,gl.y,gl.z);
+  const flap=Math.sin(tSim*11+gl.ph);
+  c.save();c.translate(Math.round(p[0]),Math.round(p[1]));
+  if(gl.st==='perch'||gl.st==='float'||gl.st==='eat'){
+    px(c,-1,0,3,2,'#e8eef0');
+    px(c,1,0,2,1,'#f2f6f6');
+    px(c,2,-1,1,1,'#e0a84a');
+    px(c,-1,1,1,1,'#c9d4d6');
+    if(gl.st==='eat')px(c,2,1,1,1,'#c9584a');
+  } else {
+    const w=flap>0?4:2;
+    c.strokeStyle='#eef4f6';c.lineWidth=1;
+    c.beginPath();c.moveTo(-4,-w*0.5);c.lineTo(0,0);c.lineTo(4,-w*0.5);c.stroke();
+    px(c,-1,0,2,1,'#eef4f6');
+  }
+  c.restore();
+}
+function buildCritters(){
+  for(const gl of gulls){
+    addItem(depthOf(gl.x,gl.y)+(gl.st==='fly'?0.4:0),proj(gl.x,gl.y,gl.st==='fly'?0:0)[1],(c)=>drawGull(c,gl));
+  }
+  drawCatItem();
+  drawKidItem();
+  drawWalkerItems();
+  drawBread();
+}
+
+/* ================= 8.8 猫 ================= */
+const cat={x:41,y:-40,z:QZ,t:0,st:'sit',tx:0,ty:0,ph:0,carry:false,fish:0};
+function updateCat(dt){
+  cat.t+=dt;
+  switch(cat.st){
+    case 'sit':
+      if(cat.t>8&&market.stock>0){cat.st='creep';cat.t=0;cat.tx=36;cat.ty=-44;}
+      break;
+    case 'creep':{
+      const dx=cat.tx-cat.x,dy=cat.ty-cat.y,d=Math.hypot(dx,dy);
+      if(d<2){cat.st='steal';cat.t=0;}
+      else{cat.x+=dx/d*dt*3.4;cat.y+=dy/d*dt*3.4;}
+      break;
+    }
+    case 'steal':
+      if(cat.t>1.2){cat.carry=true;market.stock=Math.max(0,market.stock-1);cat.st='flee';cat.t=0;cat.tx=52;cat.ty=-30;}
+      break;
+    case 'flee':{
+      const dx=cat.tx-cat.x,dy=cat.ty-cat.y,d=Math.hypot(dx,dy);
+      if(d<2){cat.st='hide';cat.t=0;}
+      else{cat.x+=dx/d*dt*6;cat.y+=dy/d*dt*6;}
+      break;
+    }
+    case 'hide':
+      if(cat.t>4){cat.carry=false;cat.st='sit';cat.t=0;cat.x=41;cat.y=-40;}
+      break;
+  }
+}
+function drawCatItem(){
+  const p=proj(cat.x,cat.y,cat.z);
+  addItem(depthOf(cat.x,cat.y),p[1],(c)=>{
+    c.save();c.translate(Math.round(p[0]),Math.round(p[1]));c.scale(SC,SC);
+    const walk=(cat.st==='creep'||cat.st==='flee');
+    const bob=walk?Math.sin(tSim*12)*0.3:0;
+    ell(c,0,0.3,2.6,0.9,'rgba(0,0,0,.22)');
+    px(c,-2.6,-2.2+bob,5.0,2.2,'#4a4440');
+    px(c,1.6,-3.4+bob,2.6,2.4,'#4a4440');
+    px(c,2.2,-4.4+bob,0.8,1.0,'#4a4440');
+    px(c,1.8,-4.6+bob,0.8,1.0,'#4a4440');
+    px(c,3.4,-3.2+bob,0.7,0.6,'#e0c8a0');
+    px(c,3.4,-2.2+bob,0.7,0.6,'#e0c8a0');
+    px(c,2.0,-3.2+bob,0.6,0.6,'#2a2624');
+    // 尾
+    c.strokeStyle='#4a4440';c.lineWidth=1;
+    c.beginPath();c.moveTo(-2.6,-2+bob);
+    c.quadraticCurveTo(-4.4,-3.4+bob+Math.sin(tSim*3)*0.8,-4.0,-5.2+bob);c.stroke();
+    if(cat.carry)px(c,2.8,-2.6,2.2,1.0,'#b8c4c8');
+    c.restore();
+  });
+}
+
+/* ================= 8.9 孩子与蟹 ================= */
+const kid={x:-52,y:58,z:QZ,t:0,st:'fish',ph:0,crabs:0,line:0};
+function updateKid(dt){
+  kid.t+=dt;
+  if(kid.st==='fish'&&kid.t>7){kid.st='pull';kid.t=0;}
+  else if(kid.st==='pull'&&kid.t>1.6){kid.st='show';kid.t=0;kid.crabs++;}
+  else if(kid.st==='show'&&kid.t>2.4){kid.st='fish';kid.t=0;}
+}
+function drawKidItem(){
+  const p=proj(kid.x,kid.y,kid.z);
+  addItem(depthOf(kid.x,kid.y),p[1],(c)=>{
+    c.save();c.translate(Math.round(p[0]),Math.round(p[1]));c.scale(SC,SC);
+    ell(c,0,0.4,2.6,1,'rgba(0,0,0,.2)');
+    const lean=kid.st==='pull'?0.25:0;
+    c.rotate(lean);
+    px(c,-1.6,-3.4,1.2,3.4,'#3b4a55');px(c,0.4,-3.4,1.2,3.4,'#3b4a55');
+    px(c,-1.8,-7,3.6,3.6,'#c9a24a');
+    px(c,-1.2,-9.2,2.4,2.2,'#e8c6a0');
+    px(c,-1.6,-9.9,3.2,1,'#3f5f70');
+    c.restore();
+    // 钓线
+    const hand=proj(kid.x+1.6,kid.y+1.2,kid.z+4.4);
+    const tip=proj(kid.x+7,kid.y+4,kid.z+5.4);
+    line(c,hand[0],hand[1],tip[0],tip[1],'#6b5138',1);
+    const fl=proj(kid.x+8,kid.y+5,0.4);
+    line(c,tip[0],tip[1],fl[0],fl[1],'rgba(230,236,226,.55)',1);
+    if(kid.st==='pull'||kid.st==='show'){
+      const k=clamp(kid.t/1.2,0,1);
+      const cr=proj(lerp(kid.x+8,kid.x+3.4,k),lerp(kid.y+5,kid.y+2,k),lerp(0.4,kid.z+4,k));
+      c.save();c.translate(cr[0],cr[1]);c.scale(SC,SC);
+      px(c,-2,-1.4,4,2,'#b8564a');px(c,-2.6,-1,1,1,'#b8564a');px(c,2.6,-1,1,1,'#b8564a');
+      px(c,-1.4,-1.8,0.8,0.8,'#2a2624');px(c,0.8,-1.8,0.8,0.8,'#2a2624');
+      c.restore();
+    }
+    if(kid.crabs>0){
+      const b=proj(kid.x-4,kid.y+1,kid.z+0.1);
+      px(c,b[0]-3,b[1]-4,6,4,'#5e6b70');
+      px(c,b[0]-3,b[1]-4,6,1,'#7d8a8e');
+      for(let i=0;i<Math.min(3,kid.crabs);i++)px(c,b[0]-2+i*2,b[1]-5,1,1,'#b8564a');
+    }
+  });
+}
+
+/* ================= 8.10 镇上的人 ================= */
+const walkers=[];
+function mkWalker(o){
+  const w=Object.assign({t:0,ph:Math.random()*9,speed:3.2,state:'walk',path:[],wp:0,carry:false,x:0,y:0,z:QZ,wait:0},o);
+  walkers.push(w);return w;
+}
+function initWalkers(){
+  mkWalker({x:24,y:-16,z:QZ,path:[{x:24,y:-16},{x:30,y:-34},{x:33,y:-42}],coat:'#5d7a55',hat:'#3f5f70',name:'挑夫甲',carry:true,kind:'porter'});
+  mkWalker({x:28,y:-20,z:QZ,path:[{x:28,y:-20},{x:34,y:-36},{x:36,y:-42}],coat:'#7a4d42',hat:'#d9b366',name:'挑夫乙',carry:true,kind:'porter'});
+  mkWalker({x:20,y:-30,z:QZ,path:[{x:20,y:-30},{x:30,y:-40},{x:33,y:-43}],coat:'#6d5a76',hat:'#c9b08a',name:'客人',carry:false,kind:'customer'});
+  mkWalker({x:-2,y:-30,z:QZ,path:[{x:-2,y:-30},{x:18,y:-38},{x:31,y:-43}],coat:'#8a6a3a',hat:'#4a4440',name:'客人',carry:false,kind:'customer'});
+  walkers.forEach(w=>{w.wait=rnd(0,4);});
+}
+function updateWalkers(dt){
+  for(const w of walkers){
+    w.t+=dt;
+    if(w.wait>0){w.wait-=dt;continue;}
+    if(!w.path.length){
+      if(w.kind==='customer'){
+        if(market.stock>0&&Math.random()<0.55){market.stock--;}
+        w.wait=rnd(5,10);
+      } else {
+        w.wait=rnd(2,4);
+      }
+      continue;
+    }
+    const tp=w.path[0];
+    const dx=tp.x-w.x,dy=tp.y-w.y,d=Math.hypot(dx,dy);
+    if(d<1.4){
+      w.path.shift();
+      if(!w.path.length){
+        if(w.kind==='porter'){w.carry=false;w.wait=rnd(1,2.5);}
+        else w.wait=rnd(2,4);
+      }
+    } else {
+      w.x+=dx/d*dt*w.speed;w.y+=dy/d*dt*w.speed;w.moving=true;
+    }
+  }
+}
+function drawWalkerItems(){
+  for(const w of walkers){
+    const p=proj(w.x,w.y,w.z);
+    addItem(depthOf(w.x,w.y)+0.1,p[1],(c)=>{
+      c.save();c.translate(Math.round(p[0]),Math.round(p[1]));c.scale(SC,SC);
+      const sw=Math.sin(tSim*7+w.ph)*0.8;
+      ell(c,0,0.4,2.6,1,'rgba(0,0,0,.2)');
+      px(c,-1.6+sw*0.5,-3.6,1.3,3.6,'#3b4a55');
+      px(c,0.4-sw*0.5,-3.6,1.3,3.6,'#3b4a55');
+      px(c,-1.9,-7.4,3.8,3.8,w.coat);
+      px(c,-1.9,-7.4,3.8,0.9,'rgba(255,255,255,.14)');
+      px(c,-1.2,-9.7,2.4,2.3,'#e0b48c');
+      px(c,-1.7,-10.4,3.4,1,w.hat);
+      if(w.carry){
+        px(c,-2.6,-10.6,5.2,2.4,'#a07a4e');
+        px(c,-2.6,-10.6,5.2,0.7,'#c09a68');
+        px(c,-2.6,-8.2,1,1,'#8a6438');
+        px(c,1.6,-8.2,1,1,'#8a6438');
+      }
+      c.restore();
+    });
+  }
+}
+
+/* ================= 8.11 鱼市 / 吊杆 / 面包 / 涟漪 ================= */
+const market={stock:4,t:0};
+const ripples=[];
+const breads=[];
+function splash(x,y,s){
+  ripples.push({x:x,y:y,r:1.5*s,a:0.8,c:'rgba(236,248,242,'});
+}
+function updateFx(dt){
+  for(let i=ripples.length-1;i>=0;i--){
+    const r=ripples[i];r.r+=dt*10;r.a-=dt*1.4;
+    if(r.a<=0)ripples.splice(i,1);
+  }
+  for(let i=breads.length-1;i>=0;i--){
+    const b=breads[i];b.t+=dt;
+    if(b.t<0.65){b.z=lerp(b.z0,0.4,b.t/0.65);}
+    else if(!b.hit){b.hit=true;splash(b.x,b.y,1);b.z=0.4;
+      for(const gl of gulls){
+        if(gl.st!=='eat'&&Math.hypot(gl.x-b.x,gl.y-b.y)<70&&Math.random()<0.6){
+          gl.st='dive';gl.t=0;gl.tgt={x:b.x+rnd(-4,4),y:b.y+rnd(-4,4)};
+        }
+      }
+    }
+    if(b.t>22)breads.splice(i,1);
+  }
+}
+function drawRipples(c){
+  for(const r of ripples){
+    const p=proj(r.x,r.y,0.25);
+    c.strokeStyle=r.c+r.a+')';c.lineWidth=1;
+    c.beginPath();c.ellipse(p[0],p[1],r.r,c.r*0.45,0,0,TAU);c.stroke();
+  }
+}
+function drawBread(){
+  for(const b of breads){
+    const p=proj(b.x,b.y,b.z);
+    addItem(depthOf(b.x,b.y),p[1],(c)=>{
+      if(b.t<0.65){
+        px(c,p[0]-1,p[1]-1,2,2,'#d8b074');
+      }else{
+        px(c,p[0]-1,p[1],2,1,'#d8b074');
+        px(c,p[0]-2,p[1],1,1,'#c09a5e');
+      }
+    });
+  }
+}
+
+/* ================= 8.12 吊杆循环 ================= */
+function updateCrane(dt){
+  crane.t+=dt;
+  const targ=(crane.state==='swing'||crane.state==='lower'||crane.state==='rel');
+  const tx=targ?26:38, ty=targ?-14:-2;
+  crane.tipX=lerp(crane.tipX,tx,Math.min(1,dt*2.2));
+  crane.tipY=lerp(crane.tipY,ty,Math.min(1,dt*2.2));
+  switch(crane.state){
+    case 'idle':
+      if(crane.boat&&crane.boat.fish>0&&crane.boat.state==='unload'){
+        crane.state='hook';crane.t=0;
+      }
+      break;
+    case 'hook':
+      crane.crateZ=lerp(crane.crateZ,3,Math.min(1,dt*4));
+      if(crane.t>1.1){crane.state='lift';crane.t=0;}
+      break;
+    case 'lift':
+      crane.crateZ+=dt*11;
+      if(crane.crateZ>15){crane.crateZ=15;crane.state='swing';crane.t=0;}
+      break;
+    case 'swing':
+      if(crane.t>1.8){crane.state='lower';crane.t=0;}
+      break;
+    case 'lower':
+      crane.crateZ-=dt*9;
+      if(crane.crateZ<12.3){crane.crateZ=12.3;crane.state='rel';crane.t=0;}
+      break;
+    case 'rel':
+      if(crane.t>0.7){
+        if(crane.boat){crane.boat.fish--;}
+        market.stock++;
+        for(const w of walkers){
+          if(w.kind==='porter'&&!w.carry){
+            w.path=[{x:27,y:-16},{x:30,y:-34},{x:33,y:-42},{x:27,y:-16}];
+            w.carry=true;w.wait=0;break;
+          }
+        }
+        crane.state='idle';crane.t=0;crane.boat=null;
+      }
+      break;
+  }
+}
+
+/* ================= 9. 场景装配 ================= */
+
+/* 环上乱石 */
+for(let i=0;i<26;i++){
+  const a=-Math.PI+i*TAU/26+0.13;
+  if(chanInfo(BASIN.x+Math.cos(a)*BASIN.r,BASIN.y+Math.sin(a)*BASIN.r)[1]<CH_W+8) continue;
+  const rr=BASIN.r+6+hash2(i,5)*26;
+  const x=BASIN.x+Math.cos(a)*rr, y=BASIN.y+Math.sin(a)*rr;
+  if(y<QUAY_Y+2) continue;
+  boulders.push({x:x,y:y,z:9.5+hash2(i,7)*2.4,r:2.2+hash2(i,11)*2.6,s:SC*(0.8+hash2(i,13)*0.5),seed:i*7+1});
+}
+/* 水道两壁 */
+for(const sgn of [-1,1]){
+  for(let k=0;k<3;k++){
+    const rr=BASIN.r+8+k*10;
+    const off=CH_W+3.5;
+    const x=BASIN.x+CH_UX*rr-CH_UY*off*sgn, y=BASIN.y+CH_UY*rr+CH_UX*off*sgn;
+    boulders.push({x:x,y:y,z:10.4,r:2.4+hash2(k,sgn+4)*1.8,s:SC,seed:k*13+sgn*5+9});
+  }
+}
+/* 码头边角 */
+boulders.push({x:-30,y:-16,z:12.2,r:2.4,s:SC,seed:41});
+boulders.push({x:30.5,y:-16.4,z:12.2,r:2.2,s:SC,seed:43});
+
+const smoke=[];
+function smokePuff(wx,wy,z){
+  smoke.push({x:wx+rnd(-1.2,1.2),y:wy+rnd(-1.2,1.2),z:z,r:rnd(2.4,3.8),a:0.85,life:0,vy:rnd(2,3.2)});
+}
+let smokeTimer=0;
+function buildProps(){
+  const lit=phase>=2;
+  // 小屋
+  drawHouse(-68,-42,QZ,{w:24,h:19,rh:9,wall:'#f2ded3',wallD:'#dcc0b4',wallL:'#fdf2ea',roof:'#5f6670',roofD:'#49505a',lit,chimney:true},drawCottage);
+  drawHouse(-32,-56,QZ,{w:27,h:21,rh:10,wall:'#edc9c0',wallD:'#d6aca3',wallL:'#fbe4dc',roof:'#8a5148',roofD:'#6d3f39',lit,chimney:true},drawCottage);
+  drawHouse(-2,-40,QZ,{w:17,h:14,rh:7,wall:'#f2ded3',wallD:'#d8bdb1',wallL:'#fdf2ea',roof:'#4f6b5a',roofD:'#3d5546',lit:false},drawCottage);
+  drawHouse(12,-62,QZ,{w:20,h:17,rh:8,wall:'#e8ddd0',wallD:'#cdc0b0',wallL:'#f7efe4',roof:'#5f6670',roofD:'#49505a',lit,chimney:true},drawCottage);
+  // 熏鱼屋
+  drawHouse(64,-42,QZ,{w:14,h:19,lit},drawSmokehouse);
+  // 鱼市
+  drawHouse(36,-46,QZ,{lit},fishMarket);
+  // 港钟
+  drawHouse(16,-22,QZ,{swing:bellSwing},harborBell);
+  (function(){
+    const bp=proj(16,-22,QZ+8);
+    targets.push({x:bp[0],y:bp[1],r:11,kind:'bell'});
+  })();
+  // 鱼市老板娘
+  spriteAt(30,-45,QZ,SC,(c)=>{
+    ell(c,0,0.4,3,1,'rgba(0,0,0,.2)');
+    px(c,-1.6,-3.6,1.3,3.6,'#4a3a44');px(c,0.4,-3.6,1.3,3.6,'#4a3a44');
+    px(c,-2.0,-7.6,4.0,4.0,'#7a5a72');
+    px(c,-1.4,-5.4,2.8,2.0,'#e8e0cc');
+    px(c,-1.2,-10.0,2.4,2.4,'#e0b48c');
+    px(c,-1.8,-10.8,3.6,1.1,'#b34c3f');
+    px(c,1.4,-7.0,1.0,2.6,'#7a5a72');
+  });
+  // 晾网架
+  drawHouse(-26,-31,QZ,{sway:tSim*0.9},netRack);
+  drawHouse(-8,-34,QZ,{sway:tSim*0.9+2},netRack);
+  // 灯塔
+  drawHouse(66,34,QZ,{lit:phase===3},lighthouse);
+  // 路灯
+  drawHouse(-36,-26,QZ,{lit},lampPost);
+  drawHouse(28,-25,QZ,{lit},lampPost);
+  // 吊杆
+  drawCrane();
+  // 木桶 / 笼 / 箱
+  const props=[[-40,-20,'b'],[-36.5,-21,'b'],[-33,-19.5,'t'],[-30,-21,'t'],[55,-20,'b'],[58.5,-21,'t'],
+               [-13,-20,'c'],[-10.5,-21,'c'],[20,-22,'b'],[23,-23,'b'],[49,-25,'c'],[52,-24,'c'],
+               [-62,-38,'b'],[-65,-37,'b']];
+  for(const p of props){
+    spriteAt(p[0],p[1],QZ,SC,(c)=>{
+      if(p[2]==='b')barrel(c);
+      else if(p[2]==='t')trap(c);
+      else crate(c,1);
+    });
+  }
+  for(let x0=-72;x0<=-50;x0+=5.5) fencePost(x0,-17.5);
+  for(let x0=50;x0<=70;x0+=5.5) fencePost(x0,-17.5);
+  // 东侧杂物
+  spriteAt(64,-22,QZ,SC,(c)=>{barrel(c,'#7a5a3e');});
+  spriteAt(67,-23,QZ,SC,(c)=>{trap(c);});
+  spriteAt(44,-30,QZ,SC,(c)=>{crate(c,1);});
+  drawHouse(66,-26,QZ,{sway:tSim*1.1+1},netRack);
+  // 拖上岸的小划艇
+  spriteAt(-26,72,QZ,SC,(c)=>{
+    ell(c,0,0.8,7,2.4,'rgba(0,0,0,.22)');
+    poly(c,[[-7,0],[-4.6,-2.6],[3.4,-2.6],[6.4,0],[3.4,2.4],[-4.6,2.4]],'#7a5a3e');
+    poly(c,[[-6,0],[-4,-1.8],[3,-1.8],[5.4,0],[3,1.6],[-4,1.6]],'#3d2f22');
+    for(let i=-3;i<4;i+=2)line(c,i*1.4,-1.6,i*1.4,1.4,'#8f6a48',1);
+    line(c,-7,0,6.4,0,'#5c4230',1);
+    line(c,5,-1,-8,4,'#a07a4e',1);
+  });
+  // 码头上的零碎
+  spriteAt(-72,-26,QZ,SC,(c)=>{upturnedBoat(c);});
+  spriteAt(-16,-23,QZ,SC,(c)=>{trapStack(c);});
+  spriteAt(23,-29,QZ,SC,(c)=>{trapStack(c);});
+  spriteAt(6,-31,QZ,SC,(c)=>{cart(c);});
+  spriteAt(-30,-25,QZ,SC,(c)=>{ropeCoil(c);});
+  spriteAt(33,-34,QZ,SC,(c)=>{ropeCoil(c);});
+  spriteAt(-52,-24,QZ,SC,(c)=>{barrel(c,'#6f5236');});
+  spriteAt(-49,-25,QZ,SC,(c)=>{barrel(c,'#7a5a3e');});
+  spriteAt(70,-30,QZ,SC,(c)=>{crate(c,1.1);});
+  spriteAt(67,-32,QZ,SC,(c)=>{crate(c,0.9);});
+  buildBoulders();
+  buildJetty();
+  buildBuoys();
+  buildSmoke();
+}
+function buildSmoke(){
+  for(const s of smoke){
+    const p=proj(s.x,s.y,s.z);
+    const a=s.a*(1-s.life/3.2);
+    if(a<=0)continue;
+    addItem(depthOf(s.x,s.y),p[1],(c)=>{
+      c.fillStyle='rgba(214,214,206,'+(a*0.42)+')';
+      c.beginPath();c.arc(p[0],p[1],s.r*SC,c,0,TAU);c.fill();
+      c.fillStyle='rgba(232,232,224,'+(a*0.22)+')';
+      c.beginPath();c.arc(p[0]-1,p[1]-1,s.r*SC*0.6,c,0,TAU);c.fill();
+    });
+  }
+}
+const buoys=[
+  {x:-30,y:44,ph:0,c:'#c9584a'},{x:24,y:60,ph:1.2,c:'#efe3cd'},
+  {x:-8,y:62,ph:2.1,c:'#c9584a'},{x:34,y:40,ph:0.7,c:'#efe3cd'},
+  {x:-46,y:52,ph:1.7,c:'#e0c070'},{x:12,y:30,ph:2.6,c:'#c9584a'}
+];
+function buildBuoys(){
+  for(const b of buoys){
+    const bob=Math.sin(tSim*1.6+b.ph)*0.5;
+    const p=proj(b.x,b.y,0.4+bob*0.5);
+    addItem(depthOf(b.x,b.y),p[1],(c)=>{
+      // 涟漪
+      const rr=2.2+Math.sin(tSim*1.6+b.ph)*0.6;
+      c.strokeStyle='rgba(230,246,240,.28)';c.lineWidth=1;
+      c.beginPath();c.ellipse(p[0],p[1]+1,rr*SC,rr*SC*0.5,0,0,TAU);c.stroke();
+      px(c,p[0]-1,p[1]-3,3,3,b.c);
+      px(c,p[0]-1,p[1]-3,3,1,'#f2e8d8');
+      px(c,p[0]-1,p[1]-3,1,3,'#e8dccb');
+    });
+  }
+}
+const crane={ang:0,tipX:38,tipY:-2,crateZ:3,state:'idle',t:0};
+function drawCrane(){
+  const base=proj(38,-22,QZ);
+  const top=proj(38,-22,QZ+34);
+  const tip=proj(crane.tipX,crane.tipY,QZ+30);
+  const d=depthOf(38,-22);
+  addItem(d,base[1],(c)=>{
+    // 基座
+    px(c,base[0]-10,base[1]-6,20,6,'#4e3b2a');
+    px(c,base[0]-10,base[1]-6,20,2,'#6b5138');
+    for(let i=0;i<4;i++)px(c,base[0]-9+i*5,base[1]-6,1,6,'#3d2e20');
+    // 主柱（A 形）
+    px(c,base[0]-5,top[1],3,base[1]-top[1],'#6b5138');
+    px(c,base[0]+2,top[1],3,base[1]-top[1],'#5d4530');
+    px(c,base[0]-5,top[1],3,2,'#8a6a46');
+    line(c,base[0]-9,base[1]-2,base[0]-4,top[1]+14,'#5d422e',2);
+    line(c,base[0]+9,base[1]-2,base[0]+4,top[1]+14,'#5d422e',2);
+    // 吊臂
+    line(c,base[0],top[1]+2,tip[0],tip[1],'#7a5c3e',3);
+    line(c,base[0],top[1]+1,tip[0],tip[1]-1,'#9a744f',1);
+    line(c,base[0],top[1]+10,tip[0],tip[1]+2,'#5d422e',1);
+    px(c,tip[0]-2,tip[1]-2,5,4,'#4a3a28');
+    px(c,tip[0]-1,tip[1]-1,2,2,'#c9a227');
+    // 底座待运木箱
+    for(let i=0;i<2;i++){
+      const q=proj(34+i*5.5,-19,QZ);
+      px(c,q[0]-3,q[1]-5,7,5,'#a07a4e');
+      px(c,q[0]-3,q[1]-5,7,1,'#c09a68');
+      line(c,q[0]-3,q[1]-5,q[0]+4,q[1],'#7a5a36',1);
+    }
+    if(crane.state!=='idle'){
+      const cw=proj(crane.tipX,crane.tipY,crane.crateZ+3);
+      line(c,tip[0],tip[1]+2,cw[0],cw[1],'#d8cfbc',1);
+      const cr=proj(crane.tipX,crane.tipY,crane.crateZ);
+      px(c,cr[0]-4,cr[1]-6,9,7,'#a07a4e');
+      px(c,cr[0]-4,cr[1]-6,9,1,'#c09a68');
+      line(c,cr[0]-4,cr[1]-6,cr[0]+5,cr[1],'#7a5a36',1);
+      line(c,cr[0]+5,cr[1]-6,cr[0]-4,cr[1],'#7a5a36',1);
+    }
+  });
+}
+
+/* ================= 10. 占位 ================= */
+/* ================= 8.5 钓手 ================= */
+const DIG={
+ '0':['111','101','101','101','111'],'1':['010','110','010','010','111'],
+ '2':['111','001','111','100','111'],'3':['111','001','111','001','111'],
+ '4':['101','101','111','001','001'],'5':['111','100','111','001','111'],
+ '6':['111','100','111','101','111'],'7':['111','001','010','010','010'],
+ '8':['111','101','111','101','111'],'9':['111','101','111','001','111'],
+ '.':['000','000','000','000','010'],'k':['101','101','110','100','100'],
+ 'g':['011','100','100','101','010'],'!':['010','010','010','000','010'],
+ '-':['000','000','111','000','000'],'+':['000','010','111','010','000'],
+ ' ':['000','000','000','000','000'],'?':['111','001','011','000','010'],
+ 'm':['000','110','111','101','101'],'i':['010','000','010','010','010']
+};
+function tinyText(c,x,y,str,col,sc){
+  sc=sc||1;
+  c.fillStyle=col;
+  let cx=Math.round(x);
+  for(let i=0;i<str.length;i++){
+    const gl=DIG[str[i]]||DIG[' '];
+    for(let r=0;r<5;r++)for(let q=0;q<3;q++){
+      if(gl[r][q]==='1')c.fillRect(Math.round(cx+q*sc),Math.round(y+r*sc),sc,sc);
+    }
+    cx+=4*sc;
+  }
+  return cx;
+}
+
+const SPECIES=[
+  {n:'鲭鱼',w:[0.3,0.9],min:0.35,c:'#7f9fb0',b:'slim',ph:[1,1.1,1,0.7]},
+  {n:'鲽鱼',w:[0.4,1.6],min:0.5,c:'#b09a6a',b:'flat',ph:[1,1.2,1,0.6]},
+  {n:'鲈鱼',w:[0.9,3.2],min:1.0,c:'#8ea78a',b:'norm',ph:[2.2,0.7,2.2,0.5]},
+  {n:'金头鲷',w:[0.8,2.4],min:0.9,c:'#c9a06a',b:'norm',ph:[1.8,1,1.6,0.5]},
+  {n:'鳕鱼',w:[1.5,5.5],min:1.6,c:'#9aa58e',b:'norm',ph:[0.5,1,0.8,2.2]},
+  {n:'鳗鱼',w:[0.6,2.2],min:0.7,c:'#5b6b52',b:'eel',ph:[0.2,0.4,0.6,3]},
+  {n:'大比目鱼',w:[4,13],min:5,c:'#7f8b94',b:'flat',ph:[0.6,0.9,1.2,1.5]}
+];
+function rollSpecies(){
+  let tot=0;
+  for(const s of SPECIES) tot+=s.ph[phase];
+  let r=Math.random()*tot;
+  for(const s of SPECIES){ r-=s.ph[phase]; if(r<=0) return s; }
+  return SPECIES[0];
+}
+function fishSprite(c,w,col,kind,t){
+  const L=Math.max(3,Math.min(8,3+w*0.8));
+  if(kind==='eel'){
+    c.strokeStyle=col;c.lineWidth=1;c.beginPath();
+    c.moveTo(-L,0);
+    for(let i=1;i<=6;i++)c.lineTo(-L+i*L/3,Math.sin(t*8+i)*0.7);
+    c.stroke();
+    return;
+  }
+  const h=L*0.4;
+  c.fillStyle=col;
+  c.beginPath();
+  c.moveTo(L*0.5,0);c.lineTo(L*0.2,-h);c.lineTo(-L*0.3,-h*0.6);c.lineTo(-L*0.5,0);
+  c.lineTo(-L*0.3,h*0.6);c.lineTo(L*0.2,h);c.closePath();c.fill();
+  c.beginPath();c.moveTo(-L*0.5,0);c.lineTo(-L*0.8,-h*0.7);c.lineTo(-L*0.8,h*0.7);c.closePath();c.fill();
+  px(c,L*0.25,-h*0.35,1,1,'#20282c');
+}
+
+const ANGLERS=[];
+function mkAngler(o){
+  const a=Object.assign({
+    state:'idle',t:Math.random()*1.2,bait:true,tension:0,rodBend:0,skill:0.45+Math.random()*0.4,
+    fish:null,msg:null,msgT:0,bucket:0,fightDur:4,willSnap:0,caught:0
+  },o);
+  a.ti=ANGLERS.length%2;
+  ANGLERS.push(a);
+  return a;
+}
+function initAnglers(){
+  mkAngler({x:2.2,y:37.2,z:JET.z1,dir:2.35,pose:'sit',name:'老考尔',coat:'#3f5f70',hat:'#a8443a',skin:'#dcae86',stool:false,rodLen:9.2});
+  mkAngler({x:-10.5,y:35.4,z:JET.z1,dir:2.05,pose:'stool',name:'梅芙',coat:'#5d7a55',hat:'#d9b366',skin:'#e8c6a0',stool:true,rodLen:8.6});
+  mkAngler({x:12.0,y:34.0,z:JET.z1,dir:2.6,pose:'stand',name:'小佩德',coat:'#c9a24a',hat:'#3f5f70',skin:'#e8c6a0',small:true,rodLen:8.4});
+  mkAngler({x:3.6,y:8.5,z:jetZ(8.5),dir:0.55,pose:'sit',name:'艾萨克',coat:'#6a4f46',hat:'#46504a',skin:'#c99a72',stool:false,rodLen:9.6});
+  mkAngler({x:-3.6,y:18.5,z:jetZ(18.5),dir:-0.5,pose:'stand',name:'薇拉',coat:'#6d5a76',hat:'#c9b08a',skin:'#e2bb95',rodLen:9.0,longRod:true});
+  for(const a of ANGLERS) placeFloat(a);
+}
+function placeFloat(a){
+  for(let k=0;k<10;k++){
+    const d=11+Math.random()*9;
+    const ang=a.dir+rnd(-0.32,0.32);
+    const fx=a.x+Math.cos(ang)*d, fy=a.y+Math.sin(ang)*d;
+    if(!landAt(fx,fy)&&shoreDist(fx,fy)>1.6){ a.fx=fx;a.fy=fy;a.castAng=ang; return; }
+  }
+  a.fx=a.x+Math.cos(a.dir)*14; a.fy=a.y+Math.sin(a.dir)*14;
+}
+function startCast(a){
+  placeFloat(a);
+  a.state='cast';a.t=0;a.bait=true;a.msg=null;
+}
+function strike(a){
+  if(a.state==='sink'){
+    a.state='fight';a.t=0;a.tension=0.8;
+    a.fish={sp:a.pending,c:'#fff'};
+    a.fightDur=clamp(2.4+a.fw*0.55,2.6,7.4);
+    a.willSnap=0;a.snapChecked=false;
+    splash(a.fx,a.fy,1.4);
+  } else if(a.state==='tap'){
+    a.state='lost';a.t=0;a.bait=false;a.msg='太早';a.msgT=1.4;
+    splash(a.fx,a.fy,0.7);
+    toast(a.name+' 扬竿太早，鱼跑了');
+  } else if(a.state==='wait'||a.state==='idle'||a.state==='lost'){
+    startCast(a);
+    toast('换上新饵 · '+a.name);
+  }
+}
+function snapLine(a){
+  a.state='lost';a.t=0;a.bait=false;a.rodBend=0;
+  a.msg='断线';a.msgT=1.6;
+  splash(a.fx,a.fy,1.2);
+  toast(a.name+' 的线断了');
+}
+function landFish(a){
+  const f=a.fish;
+  const big=f.w>=f.sp.min;
+  stats.kg+=big?f.w:0;
+  if(big&&(!stats.best||f.w>stats.best.w)){stats.best={name:f.sp.n,w:f.w};toast('今日最大：'+f.sp.n+' '+f.w.toFixed(1)+'kg');}
+  if(big){a.bucket++;}else{toast('太小，放回水里');}
+  a.caught++;
+  addBubble(f.sp.n);
+}
+const bubbles=[];
+function addBubble(n){ bubbles.push({x:0,y:0,txt:n,t:2.0}); }
+function updateAnglers(dt){
+  for(const a of ANGLERS){
+    a.t+=dt;
+    if(a.msgT>0)a.msgT-=dt;
+    switch(a.state){
+      case 'idle': if(a.t>2.2) startCast(a); break;
+      case 'cast':
+        if(a.t>0.55){a.state='wait';a.t=0;a.waitT=rnd(5,14)*(phase===3?1.25:1);}
+        break;
+      case 'wait':
+        if(!a.bait){a.state='idle';a.t=0;break;}
+        if(a.t>a.waitT){
+          if(Math.random()<0.82){a.state='tap';a.t=0;}
+          else {a.waitT=rnd(2,5);a.t=0;}
+        }
+        break;
+      case 'tap': if(a.t>0.95){
+          a.state='sink';a.t=0;a.pending=rollSpecies();
+          a.fw=rnd(a.pending.w[0],a.pending.w[1]);
+          a.autoT=0.22+Math.random()*0.62;
+          a.autoOk=Math.random()<(a.skill||0.6);
+        } break;
+      case 'sink':
+        if(a.t>a.autoT){
+          if(a.autoOk)strike(a);
+          else{a.state='lost';a.t=0;a.bait=false;a.msg='脱饵';a.msgT=1.4;}
+        }
+        break;
+      case 'lost': if(a.t>1.8){a.state='idle';a.t=0;} break;
+      case 'fight':{
+        const f=a.fish;
+        a.tension=clamp(0.55+0.42*Math.sin(a.t*6.2+a.fw)+Math.sin(a.t*17.3)*0.14,0.15,1.35);
+        a.rodBend=lerp(a.rodBend,a.tension,dt*8);
+        if(!a.snapChecked&&a.t>1.0){
+          a.snapChecked=true;
+          if(a.fw>6.5&&Math.random()<0.5)a.willSnap=a.t+0.5;
+        }
+        if(Math.random()<dt*1.6&&a.tension>0.9)splash(a.fx,a.fy,0.8);
+        if(a.willSnap&&a.t>a.willSnap){snapLine(a);break;}
+        if(a.t>a.fightDur){
+          a.fish.w=a.fw;
+          a.state='land';a.t=0;a.rodBend=0.2;
+          splash(a.fx,a.fy,1.8);
+        }
+        break;
+      }
+      case 'land':{
+        a.fish.w=a.fw;
+        if(a.t>1.5&&!a.done){a.done=true;landFish(a);}
+        if(a.t>2.9){a.state='idle';a.t=0;a.done=false;a.fish=null;a.rodBend=0;}
+        break;
+      }
+    }
+  }
+  for(let i=bubbles.length-1;i>=0;i--){bubbles[i].t-=dt;if(bubbles[i].t<=0)bubbles.splice(i,1);}
+}
+
+/* ---- 钓手绘制 ---- */
+function anglerFigure(c,a,t){
+  const sk=a.skin||'#e2b58e', co=a.coat, ha=a.hat;
+  const sh=(a.small?0.82:1);
+  c.save();c.scale(sh,sh);
+  ell(c,0,0.6,3.0,1.0,'rgba(0,0,0,.22)');
+  if(a.stool){
+    px(c,-2.2,-2.6,4.4,1.2,'#6b5138');
+    px(c,-2.0,-1.4,0.9,1.4,'#5a432c');px(c,1.1,-1.4,0.9,1.4,'#5a432c');
+    // 坐姿腿
+    px(c,-2.0,-4.6,1.5,3.4,'#3b4a55');
+    px(c,0.6,-4.6,1.5,3.4,'#3b4a55');
+    px(c,-2.0,-1.4,1.7,0.9,'#2a2622');px(c,0.5,-1.4,1.7,0.9,'#2a2622');
+    px(c,-2.2,-8.6,4.4,4.6,co);
+    px(c,-2.2,-8.6,4.4,0.9,'rgba(255,255,255,.16)');
+    px(c,1.3,-7.8,1.0,3.4,co);
+    px(c,-1.4,-11.1,2.8,2.6,sk);
+    px(c,-2.0,-11.8,4.2,1.1,ha);
+    px(c,-2.6,-11.9,5.4,0.6,ha);
+  } else if(a.pose==='sit'){
+    // 坐在边缘，腿垂下
+    px(c,-2.2,-5.0,1.5,3.0,'#3b4a55');
+    px(c,0.6,-5.0,1.5,3.0,'#3b4a55');
+    px(c,-2.2,-2.0,1.8,1.0,'#2a2622');px(c,0.4,-2.0,1.8,1.0,'#2a2622');
+    px(c,-2.2,-9.2,4.4,4.4,co);
+    px(c,-2.2,-9.2,4.4,0.9,'rgba(255,255,255,.16)');
+    px(c,1.3,-8.4,1.0,3.2,co);
+    px(c,-1.4,-11.6,2.8,2.6,sk);
+    px(c,-2.0,-12.3,4.2,1.1,ha);
+  } else {
+    const sw=Math.sin(t*1.4+a.x)*0.8;
+    px(c,-2.0+sw*0.4,-4.2,1.5,4.2,'#3b4a55');
+    px(c,0.5-sw*0.4,-4.2,1.5,4.2,'#3b4a55');
+    px(c,-2.2+sw*0.4,0.0,1.8,0.9,'#2a2622');px(c,0.3-sw*0.4,0.0,1.8,0.9,'#2a2622');
+    px(c,-2.2,-8.8,4.4,4.6,co);
+    px(c,-2.2,-8.8,4.4,0.9,'rgba(255,255,255,.16)');
+    px(c,1.4,-8.0,1.0,3.4,co);
+    px(c,-1.4,-11.3,2.8,2.6,sk);
+    px(c,-2.0,-12.0,4.2,1.1,ha);
+    px(c,-2.6,-12.1,5.4,0.6,ha);
+  }
+  // 桶
+  if(a.pose!=='stand'||true){
+    const bx=-4.0,by=-0.2;
+    px(c,bx-1.8,by-3.2,3.6,3.2,'#5e6b70');
+    px(c,bx-2.0,by-3.6,4.0,0.7,'#7d8a8e');
+    for(let i=0;i<Math.min(3,a.bucket);i++)px(c,bx-1.4+i*1.2,by-4.0,1.0,1.2,'#9fb0b8');
+  }
+  c.restore();
+}
+function drawAnglerItem(c,a){
+  const p=proj(a.x,a.y,a.z);
+  const t=tSim;
+  c.save();
+  c.translate(Math.round(p[0]),Math.round(p[1]));
+  c.scale(SC,SC);
+  anglerFigure(c,a,t);
+  c.restore();
+
+  // 竿
+  const hx=a.x+Math.cos(a.dir)*2.6, hy=a.y+Math.sin(a.dir)*2.6;
+  const hand=proj(hx,hy,a.z+5.6);
+  const L=a.rodLen||9;
+  let tipW=[a.x+Math.cos(a.dir)*L,a.y+Math.sin(a.dir)*L,a.z+9.4];
+  const tip=proj(tipW[0],tipW[1],tipW[2]);
+  const fl=proj(a.fx,a.fy,a.floatZ||0.6);
+
+  // 手到竿梢的弧度
+  let tx=tip[0],ty=tip[1];
+  let fx=fl[0],fy=fl[1];
+  if(a.state==='fight'||a.state==='land'){
+    const k=lerp(0.15,0.55,a.rodBend);
+    tx=lerp(tip[0],fx,k);ty=lerp(tip[1],fy,k);
+  }
+  if(a.state==='cast'){
+    const k=clamp(a.t/0.55,0,1);
+    fx=lerp(tx,fl[0],k);
+    fy=lerp(ty,fl[1],k)-Math.sin(k*Math.PI)*14;
+  }
+  const dx=tx-hand[0],dy=ty-hand[1];
+  const len=Math.hypot(dx,dy)||1;
+  const nx=-dy/len,ny=dx/len;
+  const bend=(a.state==='fight'?a.rodBend*7:(a.state==='cast'?Math.sin(a.t*10)*2:0.6));
+  c.beginPath();
+  c.moveTo(hand[0],hand[1]);
+  c.quadraticCurveTo(hand[0]+dx*0.5+nx*bend,hand[1]+dy*0.5+ny*bend,tx,ty);
+  c.strokeStyle='#6b4a2e';c.lineWidth=1;c.stroke();
+  c.strokeStyle='rgba(255,240,210,.35)';c.lineWidth=1;c.stroke();
+
+  // 线
+  if(a.state!=='idle'&&a.bait){
+    const sag=(a.state==='fight'||a.state==='land')?0:(1.2+a.rodBend*4);
+    c.beginPath();c.moveTo(tx,ty);
+    c.quadraticCurveTo((tx+fx)/2,(ty+fy)/2+sag,fx,fy);
+    c.strokeStyle='rgba(232,238,228,.65)';c.lineWidth=1;c.stroke();
+  }
+  // 浮子
+  if(a.state!=='idle'&&a.bait){
+    let fz=0;
+    if(a.state==='tap')fz=Math.abs(Math.sin(a.t*18))*1.4;
+    if(a.state==='sink')fz=-2.6+Math.sin(a.t*30)*0.4;
+    const fy2=fy+fz;
+    const bob=Math.sin(t*2.2+a.x)*0.6;
+    c.strokeStyle='rgba(226,242,238,.32)';c.lineWidth=1;
+    c.beginPath();c.ellipse(fx,fy+0.5,3.2+bob,1.5+bob*0.4,0,0,TAU);c.stroke();
+    px(c,fx-1,fy2-3,2,2,'#e8e0cc');
+    px(c,fx-1,fy2-1,2,2,'#c9584a');
+    if(a.state==='sink'||a.state==='tap'){
+      c.strokeStyle='rgba(232,244,240,.5)';
+      const rr=3+((a.t*14)%5);
+      c.beginPath();c.ellipse(fx,fy,rr,rr*0.45,0,0,TAU);c.stroke();
+    }
+  }
+  // 上钩提示
+  if(a.state==='sink'){
+    const bl=Math.sin(t*22)>0;
+    if(bl){
+      px(c,p[0]-1,p[1]-Math.round(SC*15)-4,2,4,'#f0cf8a');
+      px(c,p[0]-1,p[1]-Math.round(SC*15)-1,2,1,'#f0cf8a');
+    }
+  }
+  // 鱼讯文字
+  if(a.msgT>0&&a.msg){
+    const alpha=clamp(a.msgT,0,1);
+    c.globalAlpha=alpha;
+    const str=a.msg;
+    const w=str.length*4+2;
+    const my=p[1]-Math.round(SC*17)-10-(a.ti||0)*9;
+    c.fillStyle='rgba(12,20,24,.55)';
+    c.fillRect(p[0]-w/2,my-2,w,9);
+    tinyText(c,p[0]-w/2+2,my,str,a.msg.indexOf('-')===0?'#e0876f':'#f0d79a',1);
+    c.globalAlpha=1;
+  }
+  // 鱼跃
+  if(a.state==='fight'&&Math.sin(t*3.1+a.x)>0.55){
+    const jump=Math.sin(t*3.1+a.x);
+    const jp=proj(a.fx,a.fy,1.2+ (jump-0.55)*4.5);
+    c.save();c.translate(jp[0],jp[1]);c.rotate(Math.sin(t*7)*0.5);
+    fishSprite(c,Math.min(3,a.fw*0.4+a.fw*0.2),'#b9c8cf','norm',t);
+    c.restore();
+    c.strokeStyle='rgba(236,248,242,.4)';c.lineWidth=1;
+    c.beginPath();c.ellipse(fx,fy,4+ (1-jump)*3,1.8,0,0,TAU);c.stroke();
+  }
+  // 上鱼过程
+  if(a.state==='land'&&a.fish){
+    const k=clamp(a.t/1.1,0,1);
+    const wx=lerp(a.fx,tipW[0],k), wy=lerp(a.fy,tipW[1],k);
+    const wz=lerp(0.4,tipW[2],k*k);
+    const fp=proj(wx,wy,wz);
+    c.save();c.translate(fp[0],fp[1]);
+    c.scale(SC,SC);
+    c.rotate(Math.sin(t*6)*0.2);
+    fishSprite(c,a.fw,a.fish.sp.c,a.fish.sp.b,t);
+    c.restore();
+    if(k>0.95){
+      const str=a.fw.toFixed(1)+'kg';
+      const w=str.length*4+4;
+      const tx2=fp[0],ty2=fp[1]-14;
+      c.fillStyle='rgba(12,20,24,.75)';c.fillRect(tx2-w/2,ty2-2,w,9);
+      tinyText(c,tx2-w/2+2,ty2,str,a.fw>=a.fish.sp.min?'#f5dfa8':'#e0876f',1);
+    }
+  }
+}
+function buildAnglers(){
+  for(const a of ANGLERS){
+    const p=proj(a.x,a.y,a.z);
+    const b=proj(a.x,a.y,0)[1];
+    addItem(depthOf(a.x,a.y)+1.3,b,(c)=>drawAnglerItem(c,a));
+    targets.push({x:p[0],y:p[1]-SC*7,r:Math.max(9,SC*7),kind:'angler',ref:a});
+  }
+  for(const b of bubbles) drawBubble(b);
+}
+function drawBubble(){}
+
+
+let bellSwing=0;
+function updateWorld(dt){
+  bellSwing*=Math.pow(0.12,dt);
+  smokeTimer+=dt;
+  if(smokeTimer>0.34){smokeTimer=0;smokePuff(64,-42,QZ+22);}
+  for(let i=smoke.length-1;i>=0;i--){
+    const s=smoke[i];
+    s.life+=dt;
+    s.z+=dt*5.2;
+    s.x+=Math.cos(wind.a)*dt*2.2*WXS[wx].wind;
+    s.y+=Math.sin(wind.a)*dt*2.2*WXS[wx].wind;
+    if(s.life>3.6)smoke.splice(i,1);
+  }
+  wind.a+=dt*0.05*(0.4+WXS[wx].wind*0.5);
+  wind.s=WXS[wx].wind;
+  market.t+=dt;
+  updateBoats(dt);
+  updateCrane(dt);
+  updateGulls(dt);
+  updateCat(dt);
+  updateKid(dt);
+  updateWalkers(dt);
+  updateFx(dt);
+  if(WXS[wx].rain&&Math.random()<dt*0.25)lightning=1;
+  lightning=Math.max(0,lightning-dt*2.4);
+}
+let lightning=0;
+function throwBread(x,y){
+  breads.push({x:x,y:y,z0:32,z:32,t:0,hit:false});
+  splash(x,y,0.8);
+  toast('面包落水');
+}
+
+/* ================= 9. 渲染 ================= */
+function tintLayer(){
+  const ph=PHASES[phase];
+  g.globalCompositeOperation='multiply';
+  g.fillStyle='rgba('+ph.tint[0]+','+ph.tint[1]+','+ph.tint[2]+','+ph.tint[3]+')';
+  g.fillRect(0,0,W,H);
+  const w=WXS[wx];
+  if(w.a>0){g.fillStyle='rgba('+w.mul[0]+','+w.mul[1]+','+w.mul[2]+','+w.a+')';g.fillRect(0,0,W,H);}
+  g.globalCompositeOperation='source-over';
+}
+function render(){
+  lamps.length=0;targets.length=0;items.length=0;
+  buildTerrain();buildProps();buildBoats();buildAnglers();buildCritters();
+  items.sort((a,b)=>a.d-b.d);
+  scG.clearRect(0,0,W,H);rfG.clearRect(0,0,W,H);
+  for(let i=0;i<items.length;i++){
+    const it=items[i];
+    it.f(scG);
+    reflPass=true;
+    rfG.save();rfG.translate(0,it.b*2);rfG.scale(1,-1);it.f(rfG);rfG.restore();
+    reflPass=false;
+  }
+  tnG.globalCompositeOperation='source-over';
+  tnG.clearRect(0,0,W,H);
+  tnG.drawImage(rfCv,0,0);
+  tnG.globalCompositeOperation='source-atop';
+  tnG.fillStyle='rgba(16,54,64,.55)';
+  tnG.fillRect(0,0,W,H);
+  tnG.globalCompositeOperation='source-over';
+
+  drawWater(tSim);
+  for(let y=0;y<H;y+=2){
+    const wob=Math.sin(y*0.41+tSim*2.1)*1.7+Math.sin(y*0.117-tSim*1.3)*1.1;
+    const a=0.32+0.18*Math.sin(y*0.9+tSim*2.6);
+    g.globalAlpha=clamp(a,0.06,0.5);
+    g.drawImage(tnCv,0,y,W,2,Math.round(wob),y,W,2);
+  }
+  g.globalAlpha=1;
+  g.drawImage(scCv,0,0);
+  tintLayer();
+  g.globalCompositeOperation='lighter';
+  for(const l of lamps){
+    g.fillStyle='rgba('+l.c+',.10)';g.beginPath();g.arc(l.x,l.y,l.r,0,TAU);g.fill();
+    g.fillStyle='rgba('+l.c+',.14)';g.beginPath();g.arc(l.x,l.y,l.r*0.55,0,TAU);g.fill();
+    g.fillStyle='rgba('+l.c+',.22)';g.beginPath();g.arc(l.x,l.y,l.r*0.24,0,TAU);g.fill();
+  }
+  // 灯塔光束
+  if(phase===3){
+    const bx=66,by=34;
+    const ang=tSim*0.62;
+    g.globalCompositeOperation='lighter';
+    for(const d of [ang,ang+Math.PI]){
+      for(const wdt of [0.055,0.11]){
+        const len=wdt>0.08?74:96;
+        const p0=proj(bx,by,1.4);
+        const p1=proj(bx+Math.cos(d-wdt)*len,by+Math.sin(d-wdt)*len,1.4);
+        const p2=proj(bx+Math.cos(d+wdt)*len,by+Math.sin(d+wdt)*len,1.4);
+        g.fillStyle='rgba(255,238,186,'+(wdt>0.08?0.10:0.20)+')';
+        g.beginPath();g.moveTo(p0[0],p0[1]);g.lineTo(p1[0],p1[1]);g.lineTo(p2[0],p2[1]);g.closePath();g.fill();
+      }
+    }
+    g.globalCompositeOperation='source-over';
+  }
+  // 雨
+  if(WXS[wx].rain>0){
+    g.strokeStyle='rgba(206,230,240,.42)';g.lineWidth=1;
+    for(let i=0;i<170;i++){
+      const s1=hash2(i,7),s2=hash2(i,13);
+      const yy=((s2*260+tSim*260)%280)-10;
+      const xx=((s1*460+tSim*70)%460)-30;
+      g.beginPath();g.moveTo(xx,yy);g.lineTo(xx-3,yy+9);g.stroke();
+    }
+  }
+  if(lightning>0){
+    g.fillStyle='rgba(214,232,245,'+(lightning*0.35)+')';
+    g.fillRect(0,0,W,H);
+  }
+  g.globalCompositeOperation='source-over';
+  const vg=g.createRadialGradient(W/2,H*0.46,H*0.3,W/2,H*0.5,H*0.88);
+  vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,'rgba(0,0,0,.4)');
+  g.fillStyle=vg;g.fillRect(0,0,W,H);
+}
+
+/* ================= 10. 主循环 ================= */
+let last=0;
+if(_q.has('dbg')){
+  const dv=document.createElement('div');
+  dv.id='dbg';dv.style.cssText='position:fixed;left:0;top:0;color:#0f0;font:10px monospace;background:#000;z-index:99;padding:2px';
+  document.body.appendChild(dv);
+  window.__dbg=()=>{
+    dv.textContent='boats '+boats.map(b=>b.state+':'+b.fish).join('|')+
+      ' ang '+ANGLERS.map(a=>a.state).join(',')+
+      ' kg '+stats.kg.toFixed(1)+' best '+(stats.best?stats.best.name:'-')+
+      ' market '+market.stock+' crane '+crane.state+' gulls '+gulls.length+
+      ' cat '+cat.st+' kid '+kid.st+' t '+tSim.toFixed(1);
+  };
+  setInterval(window.__dbg,500);
+}
+function loop(ts){
+  if(!last)last=ts;
+  let dt=(ts-last)/1000;last=ts;
+  if(dt>0.06)dt=0.06;
+  const sdt=dt*(slowmo?0.32:1);
+  tSim+=sdt;
+  clockT+=sdt*0.02;
+  if(clockT>24)clockT-=24;
+  yaw+=(yawT-yaw)*Math.min(1,dt*7);
+  if(Math.abs(yawT-yaw)<0.0005)yaw=yawT;
+  zoom+=(zoomT-zoom)*Math.min(1,dt*8);
+  syncCam();
+  updateWorld(sdt);
+  updateAnglers(sdt);
+  render();
+  updateHUD();
+  requestAnimationFrame(loop);
+}
+
+/* ================= 11. HUD / 交互 ================= */
+const elClock=document.getElementById('clock'),elPh=document.getElementById('phaseTag'),elWx=document.getElementById('wxTag');
+const elBest=document.getElementById('bestFish'),elKg=document.getElementById('totalKg');
+let hudAcc=0;
+function updateHUD(){
+  hudAcc++;
+  if(hudAcc%6)return;
+  const h=Math.floor(clockT),m=Math.floor((clockT-h)*60);
+  elClock.textContent=(h<10?'0':'')+h+':'+(m<10?'0':'')+m;
+  elPh.textContent=PHASES[phase].n;
+  elWx.textContent=WXS[wx].n;
+  elBest.textContent=stats.best?(stats.best.name+' '+stats.best.w.toFixed(1)+'kg'):'—';
+  elKg.innerHTML=stats.kg.toFixed(1)+'<small> kg</small>';
+}
+const toastEl=document.getElementById('toast');
+let toastT=0;
+function toast(m){toastEl.textContent=m;toastEl.style.opacity='1';toastT=2.4;}
+setInterval(()=>{if(toastT>0){toastT-=0.2;if(toastT<=0)toastEl.style.opacity='0';}},200);
+
+cv.addEventListener('pointerdown',(e)=>{
+  const r=cv.getBoundingClientRect();
+  const sx=(e.clientX-r.left)/r.width*W;
+  const sy=(e.clientY-r.top)/r.height*H;
+  let hit=null,best=1e9;
+  for(const t of targets){
+    const d=Math.hypot(sx-t.x,sy-t.y);
+    if(d<t.r&&d<best){hit=t;best=d;}
+  }
+  if(hit){
+    if(hit.kind==='angler')strike(hit.ref);
+    else if(hit.kind==='bell')bellRing();
+    return;
+  }
+  const w=unproj(sx,sy);
+  if(!landAt(w[0],w[1])&&w[1]>-70)throwBread(w[0],w[1]);
+});
+document.getElementById('btnRot').onclick=()=>{yawT+=Math.PI/2;};
+document.getElementById('btnZi').onclick=()=>{zoomT=Math.min(1.7,zoomT*1.25);};
+document.getElementById('btnZo').onclick=()=>{zoomT=Math.max(0.8,zoomT/1.25);};
+const btnSlow=document.getElementById('btnSlow');
+btnSlow.onclick=()=>{slowmo=!slowmo;btnSlow.classList.toggle('on',slowmo);};
+function syncUI(){
+  document.querySelectorAll('[data-ph]').forEach(x=>x.classList.toggle('on',+x.dataset.ph===phase));
+  document.querySelectorAll('[data-wx]').forEach(x=>x.classList.toggle('on',+x.dataset.wx===wx));
+  btnSlow.classList.toggle('on',slowmo);
+  clockT=PHASES[phase].clock;
+  if(typeof updateHUD==='function')updateHUD();
+}
+document.querySelectorAll('[data-ph]').forEach(b=>{
+  b.onclick=()=>{
+    phase=+b.dataset.ph;
+    document.querySelectorAll('[data-ph]').forEach(x=>x.classList.toggle('on',x===b));
+    clockT=PHASES[phase].clock;
+  };
+});
+document.querySelectorAll('[data-wx]').forEach(b=>{
+  b.onclick=()=>{
+    wx=+b.dataset.wx;
+    document.querySelectorAll('[data-wx]').forEach(x=>x.classList.toggle('on',x===b));
+  };
+});
+if(_q.has('p')){phase=+_q.get('p');}
+if(_q.has('w')){wx=+_q.get('w');}
+if(_q.has('z')){zoom=zoomT=+_q.get('z');}
+if(_q.has('y')){yaw=yawT=+_q.get('y')*Math.PI/2;}
+initAnglers();
+initBoats();
+initGulls();
+initWalkers();
+fit();syncUI();syncCam();
+if(_q.has('sim')){
+  const N=+_q.get('sim');
+  for(let i=0;i<N*24;i++){tSim+=1/24;updateWorld(1/24);updateAnglers(1/24);}
+}
+requestAnimationFrame(loop);
+if(_q.has('test')){
+  setTimeout(()=>{
+    const a=ANGLERS[0];
+    a.state='sink';a.t=0;a.autoT=9;a.autoOk=false;a.fw=2.2;a.pending=SPECIES[2];
+    const p=proj(a.x,a.y,a.z);
+    const r=cv.getBoundingClientRect();
+    const cx=r.left+(p[0]/W)*r.width, cy=r.top+((p[1]-SC*7)/H)*r.height;
+    cv.dispatchEvent(new PointerEvent('pointerdown',{clientX:cx,clientY:cy,bubbles:true}));
+    const st1=a.state;
+    const bp=targets.find(t=>t.kind==='bell');
+    let st2='nobell';
+    if(bp){
+      boats[0].state='out';boats[0].path=[{x:20,y:40}];
+      cv.dispatchEvent(new PointerEvent('pointerdown',{clientX:r.left+(bp.x/W)*r.width,clientY:r.top+(bp.y/H)*r.height,bubbles:true}));
+      st2=boats[0].state;
+    }
+    document.title='TEST ang:'+st1+' bell:'+st2+' targets:'+targets.length;
+  },400);
+}
+})();
+</script>
+</body>
+</html>

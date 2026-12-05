@@ -1,0 +1,1090 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#875232">
+<title>水杯中绽放的墨彩</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; background: #875232; }
+  canvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; }
+  canvas:active { cursor: grabbing; }
+  canvas:focus-visible { outline: 1px solid #ffedc299; outline-offset: -3px; }
+  #failure {
+    position: fixed; inset: 0; display: grid; place-items: center;
+    padding: 24px; color: #fff2de; font: 16px/1.6 system-ui, sans-serif; text-align: center;
+  }
+  #failure[hidden] { display: none; }
+</style>
+</head>
+<body>
+<canvas id="scene" tabindex="0" aria-label="水杯里绽放的墨彩。拖动或按方向键旋转，滚轮、双指张合或加减键缩放，空格暂停，零键恢复视角。"></canvas>
+<div id="failure" role="status" hidden>请在支持 WebGL 2 的浏览器中打开此场景。</div>
+<script>
+(() => {
+  'use strict';
+
+  const canvas = document.getElementById('scene');
+  const failure = document.getElementById('failure');
+  const gl = canvas.getContext('webgl2', {
+    alpha: false, antialias: false, depth: false, stencil: false, powerPreference: 'high-performance'
+  });
+  if (!gl) {
+    canvas.hidden = true;
+    failure.hidden = false;
+    return;
+  }
+
+  const vertex = `#version 300 es
+  void main() {
+    vec2 corner = vec2(float((gl_VertexID << 1) & 2), float(gl_VertexID & 2));
+    gl_Position = vec4(corner * 2.0 - 1.0, 0.0, 1.0);
+  }`;
+
+  const finishFragment = `#version 300 es
+  precision highp float;
+
+  uniform sampler2D uImage;
+  uniform vec2 uTexel, uOutput;
+  out vec4 outColor;
+
+  float luma(vec3 color) { return dot(color,vec3(.299,.587,.114)); }
+  vec3 highlight(vec3 color) { return max(color-vec3(.73),vec3(0.)); }
+
+  void main() {
+    vec2 pixel = gl_FragCoord.xy;
+    vec2 uv = pixel/uOutput;
+    vec3 center = texture(uImage,uv).rgb;
+    vec3 nw = texture(uImage,uv+uTexel*vec2(-1., 1.)).rgb;
+    vec3 ne = texture(uImage,uv+uTexel*vec2( 1., 1.)).rgb;
+    vec3 sw = texture(uImage,uv+uTexel*vec2(-1.,-1.)).rgb;
+    vec3 se = texture(uImage,uv+uTexel*vec2( 1.,-1.)).rgb;
+    float a = luma(nw), b = luma(ne), c = luma(sw), d = luma(se);
+    float low = min(luma(center),min(min(a,b),min(c,d)));
+    float high = max(luma(center),max(max(a,b),max(c,d)));
+    vec3 color = center;
+    if (high-low>max(.043,high*.12)) {
+      vec2 direction = vec2(c+d-a-b,a+c-b-d);
+      float span = min(abs(direction.x),abs(direction.y))+max(.009,(a+b+c+d)*.03125);
+      direction = clamp(direction/span,vec2(-5.),vec2(5.))*uTexel;
+      vec3 inner = (texture(uImage,uv-direction*.1667).rgb+
+                    texture(uImage,uv+direction*.1667).rgb)*.5;
+      vec3 outer = inner*.5+.25*(texture(uImage,uv-direction*.5).rgb+
+                                 texture(uImage,uv+direction*.5).rgb);
+      float l = luma(outer);
+      color = l<low || l>high ? inner : outer;
+    }
+    vec3 spill = highlight(nw)+highlight(ne)+highlight(sw)+highlight(se);
+    vec2 soft = uTexel*4.1;
+    spill += highlight(texture(uImage,uv+soft*vec2( 1., .34)).rgb)
+           + highlight(texture(uImage,uv+soft*vec2(-1.,-.34)).rgb)
+           + highlight(texture(uImage,uv+soft*vec2(-.34,1.)).rgb)
+           + highlight(texture(uImage,uv+soft*vec2( .34,-1.)).rgb);
+    color += spill*vec3(.058,.044,.028);
+    float film = fract(52.9829189*fract(dot(pixel,vec2(.06711056,.00583715))))-.5;
+    outColor = vec4(color+film*.013,1.);
+  }`;
+
+  const grainFunctions = `
+  float sq(float a) { return a*a; }
+  float veil(float x) { return exp2(-x*x*1.442695); }
+  float grain(vec3 p) { return texture(uGrain, (p+.5)/64.).r; }
+  vec2 turn(vec2 p, float a) {
+    float c=cos(a), s=sin(a);
+    return vec2(c*p.x-s*p.y,s*p.x+c*p.y);
+  }
+
+`;
+  const atlasFragment = `#version 300 es
+  precision highp float;
+  precision mediump sampler3D;
+
+  uniform sampler3D uGrain;
+  uniform float uGrid, uClock;
+  uniform vec4 uDrops[6], uPigments[6], uPlume[6], uDecay[6];
+  uniform vec3 uExtinction[6];
+  layout(location=0) out vec4 outDensity;
+  layout(location=1) out vec4 outLight;
+
+  const float waterLevel = 2.375;
+  ${grainFunctions}
+  // The first fold rolls under the surface before it stretches into a drape.
+  vec2 impactCurl(vec3 p, vec4 drop, float fade) {
+    float age = drop.z;
+    if (age<0. || age>=.88) return vec2(0.);
+    vec2 q = p.xz-drop.xy+.053*age*vec2(cos(drop.w),sin(drop.w));
+    float radius = length(q);
+    float depth = waterLevel-p.y;
+    float centerR = .042+.317*age+.065*sqrt(age);
+    float centerD = .046+.61*age;
+    if (abs(radius-centerR)>.14 || abs(depth-centerD)>.18) return vec2(0.);
+    float angle = atan(q.y,q.x);
+    radius -= centerR+.042*age*cos(3.*angle+drop.w);
+    depth -= centerD+.061*age*sin(4.*angle+drop.w)+.011*sin(2.*angle-age*7.);
+    vec2 section = vec2(radius,depth*1.12);
+    float winding = atan(section.y,section.x);
+    float width = .017+.029*age;
+    float edge = veil((length(section)-width*(.86+.22*sin(4.*angle+winding)))/(width*.75));
+    float seam = .56+.44*sq(.5+.5*sin(2.*angle+winding-drop.w));
+    float density = 23.*edge*seam*fade*smoothstep(0.,.061,age);
+    float light = .40+.62*seam+.22*max(0.,sin(winding+.71));
+    return vec2(density,light);
+  }
+
+  // Thin, curled membranes, a feeding stem, and the rolling torus at the drop's leading edge.
+  vec2 silk(vec3 p, vec4 drop, vec4 size, vec4 fading, vec2 turbulence) {
+    float age = drop.z;
+    if (age<0. || age>8.3) return vec2(0.);
+    float phase = drop.w;
+    float depth = waterLevel-p.y;
+    float s = depth/size.x;
+    if (s<-.018 || s>1.29) return vec2(0.);
+    float spread = size.y;
+    float twist = s*size.z-age*.38;
+    vec2 axis = turn(drop.xy,twist*.70)*(1.-.19*s)
+              + size.w*s*vec2(sin(6.1*s+phase+age*.34),cos(5.9*s+phase+age*.42));
+    vec2 q = p.xz-axis;
+    q += (.010+.020*s)*turbulence;
+    if (dot(q,q)>sq(spread*1.56)) return vec2(0.);
+    float rr = length(q)/spread;
+    float t = atan(q.y,q.x) + twist + .28*sin(10.3*s+phase);
+    float weave = t+.23*sin(5.*t+11.6*s+phase);
+    float folds = .126*sin(3.*t+7.6*s+phase)+.080*sin(6.*t-10.4*s)+
+                  .040*sin(14.*weave+7.*s)+.022*sin(27.*weave-16.*s);
+    float scallop = .050*sin(2.*t+.8+phase)+.039*sin(5.*t-1.2)+.035*turbulence.x;
+    float warp = .036*turbulence.x + .017*turbulence.y;
+    float front = .866+scallop+.037*sin(t+4.*s+phase);
+    float falloff = (1.-smoothstep(.94,1.29,s))*smoothstep(-.01,.14,s);
+    float drape = (.068+.74*smoothstep(.08,.73,s)+.12*smoothstep(.63,.86,s)-.28*smoothstep(.91,1.19,s))
+                * (1.+folds*1.65) + warp;
+    float shellPos = (rr-drape)/(.033+.039*s);
+    float shell = veil(shellPos);
+    float broad = sq(.5+.5*sin(t*1.72-5.9*s+phase));
+    float gaps = .21+.79*broad;
+    float fin = veil((rr-drape+.114+.037*sin(10.*weave+9.*s))/.036)*smoothstep(.33,.9,broad);
+    fin *= falloff*(.23+.77*smoothstep(.19,.63,s));
+    float outerVeil = shell * gaps * falloff * (.33+.67*smoothstep(.18,.67,s));
+    float innerR = drape*(.52+.23*sin(t*1.49-8.8*s+phase))+.041*turbulence.y+.023*sin(17.*weave+9.*s);
+    float innerVeil = veil((rr-innerR)/(.039+.046*s))*falloff;
+    innerVeil *= .25+.75*sq(.5+.5*sin(2.*t+19.*s+rr*3.+phase));
+    float torusR = .606+.182*sin(2.*t+phase-1.3)+.094*sin(4.*t+2.3)+.057*turbulence.y;
+    vec2 section = vec2((rr-torusR)*1.03,(s-front)*4.3);
+    float curl = length(section);
+    float curlAngle = atan(section.y,section.x);
+    float fringe = sin(3.*t-1.7+curlAngle*1.3);
+    float lipFold = veil((curl-(.248+.073*fringe))/(.043+.039*s)) *
+                    (1.-smoothstep(.05,.44,abs(s-front))) *
+                    (.37+.63*sq(.5+.5*sin(2.1*t+curlAngle+phase)));
+    float ruffle = veil((curl-(.127+.056*sin(4.4*t+1.45*curlAngle)+.024*sin(15.*weave+curlAngle)))/.046) *
+                   (.42+.58*sq(.5+.5*sin(t*2.18+1.7*curlAngle+phase)));
+    float wisps = veil((rr-(.36+.26*sin(1.58*t+11.4*s+phase)))/.137)*falloff;
+    float pleats = sin(3.*t-15.*s+rr*8.+phase+1.22*sin(4.*t+9.*s)+.54*turbulence.x);
+    wisps *= veil(pleats/.28)*smoothstep(.13,.67,s)*(1.-smoothstep(.89,1.23,s));
+    float fineR = .27+.14*sin(3.82*weave+10.5*s+phase)+.33*s;
+    float threads = veil((rr-fineR)/.040)*falloff*veil((s-.58)/.40);
+    threads *= pow(.5+.5*sin(6.7*t+24.*s+5.*rr+.7*turbulence.y),3.);
+    float stem = veil(rr/(.084+.14*s)) * (1.-smoothstep(.5,.95,s));
+    stem *= smoothstep(0.,.22,s+.08)*fading.y * (1.+.20*sin(17.*s+phase));
+
+    float texture = .70 + .21*turbulence.x + .15*turbulence.y;
+    float density = fading.x*max(.14,texture)*(4.85*outerVeil+2.55*innerVeil+5.7*lipFold+
+                     2.7*ruffle+3.6*wisps+3.95*threads+4.1*stem+3.35*fin);
+    float litSide = dot(q,vec2(.68,.76))+.22*sin(t+2.*s);
+    float backlit = .44+.49*smoothstep(-.42,.35,litSide);
+    float iridescence = .09*sin(24.*s+4.*weave+6.*rr)+.045*sin(21.*weave+51.*s);
+    float light = backlit*(.58+.29*sin(2.*t-7.*s+phase)+.18*turbulence.x+iridescence)
+                 + .52*lipFold+.21*ruffle+.45*outerVeil+.37*threads+.54*fin;
+    return vec2(density,max(.24,light));
+  }
+
+  void main() {
+    vec2 pixel = gl_FragCoord.xy-.5;
+    vec2 tile = floor(pixel/uGrid);
+    float z = tile.x+tile.y*12.;
+    if (z>=uGrid) {
+      outDensity = outLight = vec4(0.);
+      return;
+    }
+    vec3 index = vec3(mod(pixel,uGrid),z)/(uGrid-1.);
+    vec3 p = vec3(-1.025,.25,-1.025)+index*vec3(2.05,2.178,2.05);
+    vec3 noisePoint = p*vec3(8.8,7.0,9.3)+vec3(0.,uClock*.18,0.);
+    vec2 turbulence = (vec2(grain(noisePoint),grain(noisePoint*3.1+vec3(12.,21.,7.)))-.5)*2.;
+    vec3 density = vec3(0.);
+    vec3 scattered = vec3(0.);
+    for (int j=1; j<6; ++j) {
+      vec2 detail = silk(p,uDrops[j],uPlume[j],uDecay[j],turbulence);
+      vec2 curl = impactCurl(p,uDrops[j],uDecay[j].z);
+      if (detail.x+curl.x<.004) continue;
+      vec4 pigment = uPigments[j];
+      density += (detail.x+curl.x)*pigment.w*uExtinction[j];
+      float light = detail.x*(.085+.735*sq(detail.y))+curl.x*(.10+.71*sq(curl.y));
+      scattered += pigment.w*pigment.rgb*light;
+    }
+    outDensity = vec4(clamp(density/26.,0.,1.),1.);
+    outLight = vec4(clamp(scattered/16.,0.,1.),1.);
+  }`;
+
+  const fragment = `#version 300 es
+  precision highp float;
+  precision mediump sampler3D;
+
+  uniform vec2 uResolution;
+  uniform vec3 uEye, uForward, uRight, uUp;
+  uniform float uFocal, uQuality, uGrid;
+  uniform sampler2D uDensity, uLight;
+  uniform sampler3D uGrain;
+  uniform vec4 uDrops[6];
+  uniform vec4 uPigments[6];
+  uniform vec4 uBubbles[13];
+
+  out vec4 outColor;
+
+  const float waterLevel = 2.375;
+  const float lipY = 2.655;
+  const float lipR = 1.012475;
+  const float lipT = .051;
+  const float nowhere = 45.0;
+    const vec3 pointWhite = vec3(1.0, .87, .68);
+  const int outside = 1, inside = 2, surface = 3, bead = 4, splashlet = 5;
+  const int air = 0, crystal = 1, water = 2;
+
+  struct Crossing { float t; vec3 n; int material; };
+
+  ${grainFunctions}
+  float rectangle(vec2 p, vec2 halfSize, float soft) {
+    vec2 edge = abs(p)-halfSize;
+    return (1.-smoothstep(-soft,soft,edge.x))*(1.-smoothstep(-soft,soft,edge.y));
+  }
+
+  float windowLight(vec2 p, float soft) {
+    vec2 offset = p-vec2(-2.55,2.76);
+    float frame = rectangle(offset,vec2(1.98,2.40),soft);
+    float upright = 1.-.83*veil((offset.x+.09)/(.054+.65*soft));
+    float crossbar = 1.-.79*veil((offset.y+.76)/(.060+.62*soft));
+    return frame*upright*crossbar;
+  }
+
+  vec3 plaster(vec3 p, vec3 d) {
+    float mottle = grain(vec3(p.xy*.56,p.z*.64))-.5;
+    float vignette = .70+.30*veil((p.x+2.5)/6.9);
+    float sunwash = veil((p.x+3.5)/4.1) * smoothstep(-.2,3.7,p.y);
+    vec3 base = mix(vec3(.130,.061,.038),vec3(.52,.308,.176),sunwash*.81+.09);
+    if (p.z < -6.59) {
+      float bloom = rectangle(p.xy-vec2(-2.55,2.76),vec2(2.22,2.60),.75);
+      float glass = windowLight(p.xy,.245);
+      float trees = grain(vec3(p.x*1.25,p.y*1.65,3.8))*.66 +
+                    grain(vec3(p.x*3.4,p.y*3.1,16.6))*.34;
+      float reflectedGlow = veil((p.x-.8)/3.2)*veil((p.y-1.0)/2.5);
+      base += vec3(.29,.165,.070)*bloom + vec3(.075,.048,.035)*reflectedGlow;
+      base = mix(base,vec3(1.79,1.27,.72)*(1.0+trees*.52),glass*.88);
+    }
+    return base*(.975+mottle*.10)*vignette + vec3(.016,.011,.007)*max(0.,d.y);
+  }
+
+  vec3 wood(vec2 p, float distance) {
+    vec2 flow = turn(p,.112);
+    float crossGrain = flow.y+.043*sin(flow.x*1.22+.8)
+                    + .12*(grain(vec3(flow*vec2(.69,1.6),11.6))-.5);
+    vec2 knot = flow-vec2(-2.47,1.32);
+    crossGrain += .061*veil(length(knot/vec2(1.23,.29)))*sin(8.3*knot.y-1.8*knot.x);
+    float grainWidth = grain(vec3(flow.x*.49,crossGrain*15.0,12.4));
+    float fibers = grain(vec3(flow.x*2.4,crossGrain*94.,18.3));
+    float finish = grain(vec3(flow.x*.81,flow.y*2.1,24.));
+    float pore = pow(1.-grainWidth,3.);
+    float textureWeight = mix(1.05,.27,smoothstep(6.5,16.,distance));
+    float textureTone = (grainWidth-.5)*.155 + (fibers-.5)*.145 - pore*.20;
+    vec3 oak = mix(vec3(.169,.063,.030),vec3(.282,.124,.064),finish);
+    oak *= 1. + textureTone*textureWeight;
+    float slant = p.x - .37*p.y;
+    float shaft = smoothstep(-4.1,-3.55,slant)*(1.-smoothstep(.40,1.0,slant));
+    float bar = 1.-.56*veil((slant+1.47)/.096);
+    float cross = 1.-.60*veil((p.y+.28+.14*p.x)/.16);
+    float light = shaft*bar*cross;
+    oak *= vec3(1.0) + vec3(1.52,1.29,.92)*light;
+    oak += vec3(.080,.043,.015)*veil((slant+1.05)/3.2);
+    oak += vec3(.074,.032,.015)*(1.-smoothstep(-3.8,2.0,p.y))*veil((p.x+3.9)/4.7);
+
+    vec2 spread = turn(p-vec2(.37,.79),-.30);
+    float longShadow = veil(length(spread/vec2(.80,1.91)));
+    float contact = 1.-smoothstep(.64,1.18,length(p*vec2(1.0,.985)));
+    oak *= 1.-.32*longShadow-.68*contact;
+    vec2 arc = turn(p-vec2(.16,.35),-.31)/vec2(1.00,1.14);
+    float radius = length(arc);
+    float front = smoothstep(-.21,.63,arc.y) * (1.-smoothstep(.91,1.42,abs(arc.x)));
+    float wash = veil((radius-1.08)/.35)*front;
+    float bow = veil((radius-1.04-.042*sin(6.1*arc.x))/.068)*front;
+    float innerBow = veil((radius-.92+.029*sin(9.8*arc.x-.7))/.032)*front;
+    float bands = .76+.24*sin(18.*arc.x+2.0*sin(7.*arc.y));
+    float sweep = veil((length((p-vec2(.47,.65))/vec2(.86,1.34))-1.02)/.11);
+    float focus = veil(length((p-vec2(.94,.85))/vec2(.37,.31)));
+    oak += vec3(.25,.116,.036)*wash + vec3(.53,.271,.073)*bow*bands
+         + vec3(.24,.109,.037)*innerBow + vec3(.095,.039,.012)*sweep*front
+         + vec3(.28,.113,.028)*focus;
+    return oak;
+  }
+
+  vec3 room(vec3 o, vec3 d) {
+    float floorT = d.y<-.0001 ? -o.y/d.y : nowhere;
+    float wallT = nowhere;
+    if (d.z < -.0001) wallT = min(wallT,(-6.6-o.z)/d.z);
+    if (d.z >  .0001) wallT = min(wallT,(10.1-o.z)/d.z);
+    if (d.x < -.0001) wallT = min(wallT,(-8.3-o.x)/d.x);
+    if (d.x >  .0001) wallT = min(wallT,(8.3-o.x)/d.x);
+    if (d.y >  .0001) wallT = min(wallT,(7.6-o.y)/d.y);
+    vec3 p = o+d*wallT;
+    if (floorT < wallT && floorT > 0.) {
+      vec2 board = (o+d*floorT).xz;
+      vec3 table = wood(board,floorT);
+      float farEdge = smoothstep(0.,1.45,wallT-floorT);
+      return mix(plaster(p,d),table,farEdge);
+    }
+    return plaster(p,d);
+  }
+
+  float panel(vec3 d, vec3 axis, vec2 width, float soft) {
+    float f = dot(d,axis);
+    if (f<.05) return 0.;
+    vec3 x = normalize(vec3(axis.z,0.,-axis.x));
+    vec3 y = cross(axis,x);
+    return rectangle(vec2(dot(d,x),dot(d,y))/f,width,soft);
+  }
+
+  vec3 reflection(vec3 p, vec3 d) {
+    float crown = smoothstep(-.55,.80,d.y);
+    vec3 base = mix(vec3(.083,.041,.026),vec3(.32,.222,.145),crown);
+    float key = panel(d,vec3(-.762,.311,.568),vec2(.117,.82),.049);
+    float strip = panel(d,vec3(-.665,.218,.714),vec2(.026,.69),.018);
+    float frontSpark = panel(d,vec3(-.354,.343,.870),vec2(.089,.27),.045);
+    float fill = panel(d,vec3(.865,.166,.474),vec2(.050,.63),.025);
+    float upper = panel(d,vec3(-.254,.810,.528),vec2(.41,.13),.095);
+    float backdrop = panel(d,vec3(-.370,.367,-.853),vec2(.50,.59),.18);
+    float windowBar = panel(d,vec3(-.361,.231,-.903),vec2(.50,.021),.022);
+    float noon = panel(d,vec3(-.117,.961,-.250),vec2(.26,.17),.14);
+    float edge = panel(d,vec3(.694,-.349,-.630),vec2(.096,.20),.051);
+    float floorBounce = veil((d.y+.43)*7.0)*(1.-smoothstep(-.77,.28,d.z));
+    return base + vec3(4.55,3.71,2.47)*key + vec3(2.88,2.40,1.70)*strip + vec3(1.25,1.05,.81)*frontSpark
+         + vec3(1.98,1.59,1.13)*fill + vec3(2.29,1.69,.93)*backdrop*(1.-.71*windowBar)
+         + vec3(.82,.88,.84)*edge + vec3(1.23,1.05,.86)*upper + vec3(1.71,1.36,.93)*noon + vec3(.49,.261,.104)*floorBounce*(.64+.36*min(1.,p.y));
+  }
+
+  // Height and gradient of the meniscus and the ripples from recent impacts.
+  vec3 waterShape(vec2 p) {
+    float radius = length(p);
+    float rise = .036*exp(clamp((radius-.949)*41.,-32.,.05));
+    vec3 h = vec3(waterLevel+rise,41.*rise*p/max(radius,.0001));
+    for (int i=0; i<2; ++i) {
+      float a = uDrops[i].z;
+      if (a<0. || a>1.16) continue;
+      vec2 q = p-uDrops[i].xy;
+      float rr = length(q);
+      float delta = rr-(.024+.53*a);
+      float width = .055+.075*a;
+      float envelope = veil(delta/width) * exp(-3.65*a)*smoothstep(0.,.024,a);
+      float wave = 35.*delta;
+      float damp = .020*envelope;
+      h.x += damp*sin(wave);
+      h.yz += damp*(35.*cos(wave)-2.*delta/sq(width)*sin(wave))*q/max(rr,.0001);
+    }
+    return h;
+  }
+
+  bool alongY(vec3 o, vec3 d, float a, float b, float distance) {
+    float end = o.y+d.y*distance;
+    return min(o.y,end)<=b && max(o.y,end)>=a;
+  }
+
+  void cone(
+    vec3 o, vec3 d, vec4 profile, vec2 tangents, int kind, inout Crossing hit
+  ) {
+    if (!alongY(o,d,profile.x,profile.z,hit.t)) return;
+    float k = (profile.w-profile.y)/(profile.z-profile.x);
+    float r = profile.y+(o.y-profile.x)*k;
+    float s = d.y*k;
+    float a = dot(d.xz,d.xz)-s*s;
+    float b = dot(o.xz,d.xz)-r*s;
+    float c = dot(o.xz,o.xz)-r*r;
+    float h = b*b-a*c;
+    if (h<0.) return;
+    float q = -b-(b>=0. ? 1. : -1.)*sqrt(h);
+    float t0 = q/(abs(a)<.000001 ? .000001 : a);
+    float t1 = c/(abs(q)<.000001 ? .000001 : q);
+    for (int n=0; n<2; ++n) {
+      float t = n==0 ? min(t0,t1) : max(t0,t1);
+      float y = o.y+d.y*t;
+      if (t<=.0007 || t>=hit.t || y<profile.x || y>profile.z) continue;
+      vec3 p = o+d*t;
+      float m = mix(tangents.x,tangents.y,(y-profile.x)/(profile.z-profile.x));
+      vec3 normal = normalize(vec3(p.x,-m*length(p.xz),p.z));
+      if (kind==inside) normal = -normal;
+      if (profile.x>=lipY-.0001) {
+        normal = normalize(vec3(normalize(p.xz)*(length(p.xz)-lipR),y-lipY).xzy);
+      }
+      hit = Crossing(t,normal,kind);
+      break;
+    }
+  }
+
+  void disc(vec3 o, vec3 d, float y, float radius, float side, int kind, inout Crossing hit) {
+    if (abs(d.y)<.00001) return;
+    float t = (y-o.y)/d.y;
+    if (t<=.0007 || t>=hit.t) return;
+    vec2 p = (o+d*t).xz;
+    if (dot(p,p)<radius*radius) hit = Crossing(t,vec3(0.,side,0.),kind);
+  }
+
+  // Exact elliptical transition between the flat foot and the tapered wall.
+  vec2 heelField(vec3 p, vec3 ray, vec4 profile, out vec3 normal) {
+    float radius = length(p.xz);
+    float x = max(0.,(radius-profile.z-.045*(p.y-profile.x))/profile.w);
+    float y = (p.y-profile.y)/(profile.y-profile.x);
+    vec2 radial = (x/profile.w)*p.xz/max(radius,.0001);
+    normal = vec3(radial.x,y/(profile.y-profile.x)-.045*x/profile.w,radial.y);
+    return vec2(x*x+y*y-1.,2.*dot(normal,ray));
+  }
+
+  void heel(vec3 o, vec3 d, vec4 profile, int kind, inout Crossing hit) {
+    if (!alongY(o,d,profile.x,profile.y,hit.t)) return;
+    float start = .0007, end = hit.t;
+    if (abs(d.y)>.00001) {
+      vec2 crossingY = (profile.xy-o.y)/d.y;
+      start = max(start,min(crossingY.x,crossingY.y));
+      end = min(end,max(crossingY.x,crossingY.y));
+    }
+    if (end<=start) return;
+
+    vec3 normal;
+    vec2 first = heelField(o+d*start,d,profile,normal);
+    vec2 last = heelField(o+d*end,d,profile,normal);
+    if (first.x>=0. && last.x>=0.) {
+      if (first.y>=0. || last.y<=0.) return;
+      float lo = start, hi = end;
+      for (int i=0; i<7; ++i) {
+        float middle = .5*(lo+hi);
+        vec2 v = heelField(o+d*middle,d,profile,normal);
+        if (v.y<0.) lo = middle;
+        else hi = middle;
+      }
+      end = .5*(lo+hi);
+      last = heelField(o+d*end,d,profile,normal);
+      if (last.x>0.) return;
+    } else if (first.x<0. && last.x<0.) return;
+
+    bool front = first.x>=0.;
+    float t = mix(start,end,clamp(first.x/(first.x-last.x),.12,.88));
+    for (int i=0; i<10; ++i) {
+      vec2 v = heelField(o+d*t,d,profile,normal);
+      if (abs(v.x)<.00005) break;
+      if ((v.x>0.)==front) start = t;
+      else end = t;
+      float next = t-v.x/v.y;
+      t = next>start && next<end ? next : .5*(start+end);
+    }
+    if (t<=.0007 || t>=hit.t) return;
+    heelField(o+d*t,d,profile,normal);
+    hit = Crossing(t,(kind==inside ? -1. : 1.)*normalize(normal),kind);
+  }
+
+  void lip(vec3 o, vec3 d, inout Crossing hit) {
+    if (!alongY(o,d,lipY,lipY+lipT,hit.t)) return;
+    cone(o,d,vec4(lipY,lipR+lipT,lipY+.01952,lipR+.04712),vec2(0.),outside,hit);
+    cone(o,d,vec4(lipY+.01952,lipR+.04712,lipY+.03606,lipR+.03606),vec2(0.),outside,hit);
+    cone(o,d,vec4(lipY+.03606,lipR+.03606,lipY+.04712,lipR+.01952),vec2(0.),outside,hit);
+    cone(o,d,vec4(lipY+.04712,lipR+.01952,lipY+lipT,lipR),vec2(0.),outside,hit);
+    cone(o,d,vec4(lipY+.04712,lipR-.01952,lipY+lipT,lipR),vec2(0.),outside,hit);
+    cone(o,d,vec4(lipY+.03606,lipR-.03606,lipY+.04712,lipR-.01952),vec2(0.),outside,hit);
+    cone(o,d,vec4(lipY+.01952,lipR-.04712,lipY+.03606,lipR-.03606),vec2(0.),outside,hit);
+    cone(o,d,vec4(lipY,lipR-lipT,lipY+.01952,lipR-.04712),vec2(0.),outside,hit);
+  }
+
+  void waterTop(vec3 o, vec3 d, inout Crossing hit) {
+    if (!alongY(o,d,waterLevel-.022,waterLevel+.042,hit.t)) return;
+    if (abs(d.y)<.0002) return;
+    float t = (waterLevel-o.y)/d.y;
+    if (t<-.7 || t>hit.t+.35) return;
+    vec3 w;
+    for (int i=0; i<4; ++i) {
+      vec3 p = o+d*t;
+      w = waterShape(p.xz);
+      float slope = d.y-dot(w.yz,d.xz);
+      if (abs(slope)>.003) t -= clamp((p.y-w.x)/slope,-.11,.11);
+    }
+    vec3 p = o+d*t;
+    w = waterShape(p.xz);
+    if (t>.0007 && t<hit.t && abs(p.y-w.x)<.0015 && length(p.xz)<.842+.045*p.y) {
+      hit = Crossing(t,normalize(vec3(-w.y,1.,-w.z)),surface);
+    }
+  }
+
+  void droplet(vec3 o, vec3 d, vec3 p, vec3 r, inout Crossing hit) {
+    vec3 l = (o-p)/r;
+    vec3 v = d/r;
+    float b = dot(l,v), a = dot(v,v);
+    float disc = b*b-a*(dot(l,l)-1.);
+    if (disc<0.) return;
+    float t = (-b-sqrt(disc))/a;
+    if (t>.0007 && t<hit.t) {
+      hit = Crossing(t,normalize((l+t*v)/r),bead);
+    }
+  }
+
+  Crossing nextCrossing(vec3 o, vec3 d, int medium) {
+    float floorT = d.y<-.0001 ? -o.y/d.y : nowhere;
+    Crossing hit = Crossing(floorT,vec3(0.),0);
+    if (medium!=water) {
+      cone(o,d,vec4(.199,.952955,lipY,lipR+lipT),vec2(.045),outside,hit);
+      if (alongY(o,d,.026,.199,hit.t)) {
+        heel(o,d,vec4(.026,.199,.795,.15017),outside,hit);
+        disc(o,d,.026,.795,-1.,outside,hit);
+      }
+      lip(o,d,hit);
+    }
+    cone(o,d,vec4(.337,.857165,lipY,lipR-lipT),vec2(.045),inside,hit);
+    if (alongY(o,d,.258,.337,hit.t)) {
+      heel(o,d,vec4(.258,.337,.767,.08661),inside,hit);
+      disc(o,d,.258,.767,1.,inside,hit);
+    }
+    if (medium!=crystal) waterTop(o,d,hit);
+    float a = uDrops[0].z;
+    if (medium==air && a>=-.40 && a<0.) {
+      float t = 1.+a/.40;
+      float y = waterLevel+.048+.82*(1.-t*t);
+      droplet(o,d,vec3(uDrops[0].x,y,uDrops[0].y),
+              vec3(.041-smoothstep(.58,1.,t)*.008,.048+.033*t,.041-smoothstep(.58,1.,t)*.008),hit);
+      if (t>.5) {
+        droplet(o,d,vec3(uDrops[0].x+.009,y+.17,uDrops[0].y-.009),vec3(.012,.022,.012),hit);
+      }
+    }
+    float impact = uDrops[1].z;
+    if (medium==air && impact>=.012 && impact<.19) {
+      for (int i=0; i<3; ++i) {
+        float t = impact-.012-float(i)*.017;
+        if (t<0.) continue;
+        float angle = uDrops[1].w+float(i)*2.39996;
+        vec2 splash = uDrops[1].xy+(.032+t*(.30+.068*float(i)))*vec2(cos(angle),sin(angle));
+        float height = waterLevel+(.93+.12*float(i))*t-5.5*t*t;
+        if (height<=waterLevel+.007) continue;
+        float size = .0095-float(i)*.0018;
+        droplet(o,d,vec3(splash.x,height,splash.y),vec3(size,size*1.21,size),hit);
+        if (hit.material==bead) hit.material = splashlet;
+      }
+    }
+    return hit;
+  }
+
+  bool nearGlass(vec3 o, vec3 d) {
+    vec3 inv = 1./d;
+    vec3 a = (vec3(-1.072,.024,-1.072)-o)*inv;
+    vec3 b = (vec3( 1.072,3.34,1.072)-o)*inv;
+    vec3 lo = min(a,b), hi = max(a,b);
+    return min(hi.x,min(hi.y,hi.z)) >= max(0.,max(lo.x,max(lo.y,lo.z)));
+  }
+
+  // The atlas stores two independent RGB fields: extinction and in-scattered light.
+  void locateInk(vec3 p, out vec2 a, out vec2 b, out float blend) {
+    vec3 voxel = clamp((p-vec3(-1.025,.25,-1.025))/vec3(2.05,2.178,2.05),0.,1.)*(uGrid-1.);
+    float slice = floor(voxel.z);
+    float next = min(slice+1.,uGrid-1.);
+    vec2 tile0 = vec2(mod(slice,12.),floor(slice/12.));
+    vec2 tile1 = vec2(mod(next,12.),floor(next/12.));
+    vec2 size = vec2(12.,ceil(uGrid/12.))*uGrid;
+    a = (tile0*uGrid+voxel.xy+.5)/size;
+    b = (tile1*uGrid+voxel.xy+.5)/size;
+    blend = fract(voxel.z);
+  }
+
+  void ink(vec3 o, vec3 d, float len, inout vec3 result, inout vec3 transmission) {
+    if (len<.003) return;
+    int steps = int(clamp(ceil(len*(19.+23.*uQuality)),7.,80.));
+    float interval = len/float(steps);
+    vec3 stepVector = d*interval;
+    vec3 p = o+stepVector*.5;
+    for (int i=0; i<80; ++i) {
+      if (i>=steps) break;
+      vec2 a,b;
+      float blend;
+      locateInk(p,a,b,blend);
+      vec3 density = 26.*mix(texture(uDensity,a).rgb,texture(uDensity,b).rgb,blend);
+      if (max(density.r,max(density.g,density.b))>.026) {
+        vec3 scattered = 16.*mix(texture(uLight,a).rgb,texture(uLight,b).rgb,blend);
+        vec3 stepTransmission = exp(-density*interval);
+        result += transmission*scattered*(1.-stepTransmission)/max(density,vec3(.023));
+        transmission *= stepTransmission;
+        if (max(transmission.r,max(transmission.g,transmission.b))<.014) break;
+      }
+      p += stepVector;
+    }
+  }
+
+  void bubbles(vec3 o, vec3 d, float distance, out vec4 glint) {
+    glint = vec4(0.,0.,0.,distance);
+    for (int i=0; i<13; ++i) {
+      vec4 particle = uBubbles[i];
+      if (particle.w==0.) continue;
+      vec3 q = particle.xyz-o;
+      float t = dot(q,d);
+      if (t<=0. || t>=glint.w) continue;
+      vec3 local = d*t-q;
+      float r2 = dot(local,local)/sq(particle.w);
+      if (r2>=1.) continue;
+      float crown = sqrt(1.-r2);
+      vec3 n = local/particle.w-d*crown;
+      float edge = pow(1.-crown,1.7);
+      float spot = pow(max(0.,dot(reflect(d,n),vec3(-.484,.727,.484))),17.);
+      float glimmer = .12*edge+.80*spot;
+      glint = vec4(vec3(.93,.88,.71)*glimmer,t);
+    }
+  }
+
+  float indexOf(int medium) {
+    if (medium==crystal) return 1.514;
+    if (medium==water) return 1.333;
+    return 1.;
+  }
+
+  vec3 opticalPath(vec3 o, vec3 d) {
+    if (!nearGlass(o,d)) return room(o,d);
+    vec3 glow = vec3(0.);
+    vec3 through = vec3(1.);
+    int medium = air;
+    for (int bounce=0; bounce<9; ++bounce) {
+      Crossing hit = nextCrossing(o,d,medium);
+      if (hit.material==0) break;
+      vec3 p = o+d*hit.t;
+      if (medium==water) {
+        vec4 glint;
+        bubbles(o,d,hit.t,glint);
+        ink(o,d,glint.w,glow,through);
+        if (glint.w<hit.t) {
+          glow += through*glint.rgb;
+          through *= 1.-.30*length(glint.rgb);
+          ink(o+d*glint.w,d,hit.t-glint.w,glow,through);
+        }
+      }
+      if (medium==crystal) through *= exp(-hit.t*vec3(.045,.012,.025));
+      if (hit.material==bead || hit.material==splashlet) {
+        vec3 r = reflect(d,hit.n);
+        float edge = pow(1.-max(0.,-dot(hit.n,d)),2.8);
+        float gleam = pow(max(0.,dot(r,normalize(vec3(-.52,.64,.56)))),42.);
+        vec3 hue = uPigments[hit.material==bead ? 0 : 1].rgb;
+        return glow+through*(hue*(.45+.95*edge)+reflection(p,r)*(.066+.46*edge)+gleam*pointWhite*2.2);
+      }
+      vec3 n = hit.n;
+      bool leaving = dot(d,n)>0.;
+      int outerMedium = hit.material==inside && p.y<waterShape(p.xz).x ? water : air;
+      int denser = hit.material==surface ? water : crystal;
+      int after = leaving ? outerMedium : denser;
+      
+      if (leaving) n = -n;
+      float inIndex = indexOf(medium), outIndex = indexOf(after);
+      vec3 refracted = refract(d,n,inIndex/outIndex);
+      vec3 mirrored = reflect(d,n);
+      if (dot(refracted,refracted)<.4) {
+        d = mirrored;
+        o = p+.00064*n+.00055*d;
+        through *= .947;
+        continue;
+      }
+      float ci = abs(dot(n,d)), ct = abs(dot(n,refracted));
+      float rs = (inIndex*ci-outIndex*ct)/max(.0001,inIndex*ci+outIndex*ct);
+      float rp = (inIndex*ct-outIndex*ci)/max(.0001,inIndex*ct+outIndex*ci);
+      float fresnel = clamp((rs*rs+rp*rp)*.50,0.,1.);
+      vec3 reflecting = reflection(p,mirrored);
+      if (hit.material==surface) {
+        float outline = smoothstep(.888,.95,length(p.xz));
+        reflecting += vec3(.46,.244,.092)*outline;
+      }
+      glow += through*fresnel*reflecting;
+      through *= 1.-fresnel;
+      d = refracted;
+      o = p-.00064*n+.00055*d;
+      medium = after;
+      if (max(through.r,max(through.g,through.b))<.014) return glow;
+    }
+    return glow+through*room(o,d);
+  }
+
+  vec3 displayColor(vec3 c) {
+    c = max(vec3(0.),c);
+    c = (c*(2.51*c+.03))/(c*(2.43*c+.59)+.14);
+    return pow(clamp(c,0.,1.),vec3(.454545));
+  }
+
+  void main() {
+    vec2 pixel = gl_FragCoord.xy;
+    vec2 screen = (pixel-.5*uResolution)/uResolution.y;
+    vec3 d = normalize(uForward*uFocal+uRight*screen.x+uUp*screen.y);
+    vec3 color = opticalPath(uEye,d);
+    vec2 frame = (pixel/uResolution-.5)*vec2(1.18,.91);
+    color *= 1.-.26*dot(frame,frame);
+    color = displayColor(color);
+    outColor = vec4(color,1.);
+  }`;
+
+  function linkScene(pixelShader) {
+    const program = gl.createProgram();
+    for (const [type, source] of [[gl.VERTEX_SHADER, vertex], [gl.FRAGMENT_SHADER, pixelShader]]) {
+      const shader = gl.createShader(type);
+      gl.shaderSource(shader, source);
+      gl.compileShader(shader);
+      if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
+        throw new Error(gl.getShaderInfoLog(shader));
+      }
+      gl.attachShader(program, shader);
+      gl.deleteShader(shader);
+    }
+    gl.linkProgram(program);
+    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(program));
+    return program;
+  }
+
+  let program, atlasProgram, finishProgram;
+  try {
+    program = linkScene(fragment);
+    atlasProgram = linkScene(atlasFragment);
+    finishProgram = linkScene(finishFragment);
+  } catch (error) {
+    console.error(error);
+    canvas.hidden = true;
+    failure.hidden = false;
+    return;
+  }
+
+  gl.useProgram(program);
+  gl.disable(gl.DITHER);
+  gl.bindVertexArray(gl.createVertexArray());
+
+  function uniforms(program, keys) {
+    return Object.fromEntries(keys.map(key => [key,gl.getUniformLocation(program,'u'+key)]));
+  }
+  const uniform = uniforms(program,[
+    'Resolution','Eye','Forward','Right','Up','Focal','Quality','Grain','Grid','Density','Light','Drops[0]','Pigments[0]','Bubbles[0]'
+  ]);
+  const atlasUniform = uniforms(atlasProgram,[
+    'Grid','Clock','Grain','Drops[0]','Pigments[0]','Plume[0]','Decay[0]','Extinction[0]'
+  ]);
+  const finishUniform = uniforms(finishProgram,['Image','Texel','Output']);
+
+  // A small, repeatable source of 3D noise for water, smoke and the tabletop.
+  const grainTexture = gl.createTexture();
+  const voxels = new Uint8Array(64 ** 3);
+  let seed = 0x6432fa91;
+  for (let i = 0; i < voxels.length; i++) {
+    seed ^= seed << 13;
+    seed ^= seed >>> 17;
+    seed ^= seed << 5;
+    voxels[i] = seed & 255;
+  }
+  gl.activeTexture(gl.TEXTURE0);
+  gl.bindTexture(gl.TEXTURE_3D, grainTexture);
+  gl.texImage3D(gl.TEXTURE_3D, 0, gl.R8, 64, 64, 64, 0, gl.RED, gl.UNSIGNED_BYTE, voxels);
+  gl.texParameteri(gl.TEXTURE_3D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_3D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  gl.uniform1i(uniform.Grain,0);
+  gl.uniform1i(uniform.Density,1);
+  gl.uniform1i(uniform.Light,2);
+
+  const atlas = gl.createFramebuffer();
+  const atlasTextures = [gl.createTexture(),gl.createTexture()];
+  let grid = 0;
+  let atlasWidth = 0;
+  let atlasHeight = 0;
+
+  function sizeAtlas(size) {
+    grid = size;
+    atlasWidth = grid*12;
+    atlasHeight = grid*Math.ceil(grid/12);
+    gl.bindFramebuffer(gl.FRAMEBUFFER,atlas);
+    atlasTextures.forEach((texture,i) => {
+      gl.activeTexture(gl.TEXTURE1+i);
+      gl.bindTexture(gl.TEXTURE_2D,texture);
+      gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,atlasWidth,atlasHeight,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
+      gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+      gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0+i,gl.TEXTURE_2D,texture,0);
+    });
+    gl.drawBuffers([gl.COLOR_ATTACHMENT0,gl.COLOR_ATTACHMENT1]);
+    gl.bindFramebuffer(gl.FRAMEBUFFER,null);
+  }
+
+  const photo = gl.createFramebuffer();
+  const picture = gl.createTexture();
+  let pictureWidth = 0;
+  let pictureHeight = 0;
+
+  function sizePicture(width,height) {
+    pictureWidth = width;
+    pictureHeight = height;
+    gl.activeTexture(gl.TEXTURE3);
+    gl.bindTexture(gl.TEXTURE_2D,picture);
+    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,width,height,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+    gl.bindFramebuffer(gl.FRAMEBUFFER,photo);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,picture,0);
+    gl.bindFramebuffer(gl.FRAMEBUFFER,null);
+  }
+
+  const magenta = [1.00, .017, .222];
+  const teal = [.008, .446, .457];
+  const ember = [1.21, .251, .019];
+  const violet = [.365, .041, .885];
+  const sequence = [
+    [-.24,.02,1.14,magenta,1.10],
+    [.16,.225,2.75,teal,1.18],
+    [.18,-.27,4.49,ember,1.11],
+    [.27,-.08,5.08,violet,1.04],
+    [-.31,-.19,1.53,magenta,1.27],
+    [.05,.27,.75,ember,.82],
+    [-.23,.18,3.66,teal,.98],
+    [.17,-.23,2.22,violet,.83],
+  ];
+  const drops = new Float32Array(6*4);
+  const pigments = new Float32Array(6*4);
+  const plume = new Float32Array(6*4);
+  const decay = new Float32Array(6*4);
+  const extinction = new Float32Array(6*3);
+  const cadence = 1.61;
+  const bubbles = new Float32Array(13*4);
+  const bubblesInGlass = [
+    [-.69,1.24,.38,.007], [.62,.86,.43,.0095], [-.54,.88,.37,.0045],
+    [.43,1.88,.39,.006], [-.52,1.97,-.18,.005],
+    [.59,1.23,-.18,.004], [-.33,1.59,.49,.0045], [.34,1.46,.35,.0055]
+  ];
+
+  function setBubbles(time) {
+    for (let i=0; i<8; i++) {
+      const [x,y,z,r] = bubblesInGlass[i];
+      bubbles.set([x+.015*Math.sin(time*.65+i),y+.039*Math.sin(time*.37+i),z,r],i*4);
+    }
+    const [x,z,age] = drops.subarray(4,7);
+    for (let i=0; i<5; i++) {
+      const t = age-i*.073;
+      const angle = i*2.39996+t*2.5;
+      const radius = (.030+i*.019)*Math.exp(Math.min(1.3,t)*.34);
+      const y = 2.347+t*(.105+i*.033)-i*.041;
+      const size = t>=0 && t<1.2 && y<2.369 ? (.0085+i*.0011)*Math.min(1,t*15)*(1-t/1.2) : 0;
+      bubbles.set([x+radius*Math.cos(angle),y,z+radius*Math.sin(angle),size],(i+8)*4);
+    }
+    gl.uniform4fv(uniform['Bubbles[0]'],bubbles);
+  }
+  function updateDrops(seconds) {
+    const upcoming = Math.floor(seconds/cadence)+1;
+    for (let i = 0; i < 6; i++) {
+      const n = upcoming-i;
+      const offset = i*4;
+      const [x,z,phase,tint,strength] = sequence[(n%sequence.length+sequence.length)%sequence.length];
+      const age = n<0 ? -20 : seconds-n*cadence;
+      drops.set([x,z,age,phase],offset);
+      pigments.set(tint,offset);
+      pigments[offset+3] = strength;
+      if (age<0) continue;
+      plume.set([
+        .145+(1.71+.15*Math.sin(phase*1.8))*(1-Math.exp(-.455*age)),
+        .053+.525*(1-Math.exp(-.45*age)),
+        3.10+.46*Math.sin(age*.63),
+        .13+.105*Math.sin(age*.46)
+      ],offset);
+      decay.set([
+        smooth(0,.10,age)*(1-smooth(4.05,8.0,age)),
+        1-smooth(.40,2.2,age),
+        1-smooth(.31,.88,age),
+        0
+      ],offset);
+      const peak = Math.max(...tint);
+      extinction.set(tint.map(channel => 1.48-1.15*(channel/peak)**.66),i*3);
+    }
+  }
+
+  function setDrops(locations) {
+    gl.uniform4fv(locations['Drops[0]'],drops);
+    gl.uniform4fv(locations['Pigments[0]'],pigments);
+  }
+
+  function clamp(value, min, max) { return Math.min(max,Math.max(min,value)); }
+  function smooth(edge0,edge1,x) {
+    const t = clamp((x-edge0)/(edge1-edge0),0,1);
+    return t*t*(3-2*t);
+  }
+
+  const home = { yaw: -.055, pitch: .397, zoom: 1 };
+  const target = { ...home };
+  const view = { ...home };
+  const focus = 1.257;
+  let seconds = 5.38;
+  let playing = true;
+  let lastFrame;
+  let animation = 0;
+  let inkTime = -1;
+  let resolution = 1;
+  let checkAt;
+  let frameSpan = 0;
+  let measuredFrames = 0;
+
+  function tuneResolution(now, gap) {
+    if (checkAt===undefined || gap>.6) {
+      checkAt = now+1400;
+      frameSpan = 0;
+      measuredFrames = 0;
+    }
+    if (gap>0 && gap<.6) {
+      frameSpan += gap;
+      measuredFrames++;
+    }
+    if (now<checkAt) return;
+    const average = frameSpan/Math.max(1,measuredFrames);
+    if (average>.038) resolution = Math.max(.60,resolution-.11);
+    if (average<.019) resolution = Math.min(1,resolution+.06);
+    checkAt = now+850;
+    frameSpan = 0;
+    measuredFrames = 0;
+  }
+
+  function render(now) {
+    const gap = lastFrame===undefined ? 0 : (now-lastFrame)/1000;
+    const delta = gap>.68 ? 0 : Math.max(0,gap);
+    if (playing) tuneResolution(now,gap);
+    lastFrame = now;
+    if (playing) seconds += delta;
+    const follow = 1-Math.exp(-16*delta);
+    view.yaw += (target.yaw-view.yaw)*follow;
+    view.pitch += (target.pitch-view.pitch)*follow;
+    view.zoom += (target.zoom-view.zoom)*follow;
+
+    const w = canvas.clientWidth;
+    const h = canvas.clientHeight;
+    const aspect = w/Math.max(1,h);
+    const scale = Math.min(window.devicePixelRatio || 1, 1.45, 1512/w, 1080/h);
+    const width = Math.max(1,Math.round(w*scale));
+    const height = Math.max(1,Math.round(h*scale));
+    if (canvas.width!==width || canvas.height!==height) {
+      canvas.width = width;
+      canvas.height = height;
+    }
+    const pictureScale = resolution;
+    const drawnWidth = Math.max(1,Math.round(width*pictureScale));
+    const drawnHeight = Math.max(1,Math.round(height*pictureScale));
+    if (pictureWidth!==drawnWidth || pictureHeight!==drawnHeight) {
+      sizePicture(drawnWidth,drawnHeight);
+    }
+
+    const nominalGrid = aspect < .72 ? 90 : 108;
+    const requiredGrid = 6*Math.round(nominalGrid*(.57+.43*resolution)/6);
+    if (grid!==requiredGrid) {
+      sizeAtlas(requiredGrid);
+      inkTime = -1;
+    }
+    updateDrops(seconds);
+    const atlasInterval = resolution<.8 ? 1/24 : 1/34;
+    if (inkTime<0 || seconds-inkTime>=atlasInterval) {
+      gl.useProgram(atlasProgram);
+      gl.bindFramebuffer(gl.FRAMEBUFFER,atlas);
+      gl.viewport(0,0,atlasWidth,atlasHeight);
+      gl.uniform1i(atlasUniform.Grain,0);
+      gl.uniform1f(atlasUniform.Grid,grid);
+      gl.uniform1f(atlasUniform.Clock,seconds);
+      setDrops(atlasUniform);
+      gl.uniform4fv(atlasUniform['Plume[0]'],plume);
+      gl.uniform4fv(atlasUniform['Decay[0]'],decay);
+      gl.uniform3fv(atlasUniform['Extinction[0]'],extinction);
+      gl.drawArrays(gl.TRIANGLES,0,3);
+      inkTime = seconds;
+    }
+    gl.useProgram(program);
+    gl.bindFramebuffer(gl.FRAMEBUFFER,photo);
+    gl.viewport(0,0,drawnWidth,drawnHeight);
+    gl.uniform1f(uniform.Grid,grid);
+
+    // Fit the opening and the heel to the short side of a portrait screen.
+    const distance = 7.12*view.zoom;
+    const focal = 1.91*Math.min(1,aspect/.681);
+    const sy = Math.sin(view.yaw), cy = Math.cos(view.yaw);
+    const sp = Math.sin(view.pitch), cp = Math.cos(view.pitch);
+    gl.uniform2f(uniform.Resolution,drawnWidth,drawnHeight);
+    gl.uniform3f(uniform.Eye,sy*cp*distance,focus+sp*distance,cy*cp*distance);
+    gl.uniform3f(uniform.Forward,-sy*cp,-sp,-cy*cp);
+    gl.uniform3f(uniform.Right,cy,0,-sy);
+    gl.uniform3f(uniform.Up,-sy*sp,cp,-cy*sp);
+    gl.uniform1f(uniform.Focal,focal);
+    gl.uniform1f(uniform.Quality,resolution*(width*height>1450000 ? .88 : 1));
+    setDrops(uniform);
+    setBubbles(seconds);
+    gl.drawArrays(gl.TRIANGLES,0,3);
+
+    gl.useProgram(finishProgram);
+    gl.bindFramebuffer(gl.FRAMEBUFFER,null);
+    gl.viewport(0,0,width,height);
+    gl.uniform1i(finishUniform.Image,3);
+    gl.uniform2f(finishUniform.Texel,1/drawnWidth,1/drawnHeight);
+    gl.uniform2f(finishUniform.Output,width,height);
+    gl.drawArrays(gl.TRIANGLES,0,3);
+    animation = requestAnimationFrame(render);
+  }
+
+  const pointers = new Map();
+  const point = event => ({ x:event.clientX, y:event.clientY });
+  const separation = (a,b) => Math.hypot(a.x-b.x,a.y-b.y);
+
+  function orbit(dx,dy) {
+    target.yaw -= dx*.008;
+    target.pitch = clamp(target.pitch+dy*.006,.052,.90);
+  }
+
+  function zoom(factor) { target.zoom = clamp(target.zoom*factor,.68,1.62); }
+
+  canvas.addEventListener('pointerdown',event => {
+    if (event.pointerType==='mouse' && event.button!==0) return;
+    canvas.setPointerCapture(event.pointerId);
+    pointers.set(event.pointerId,point(event));
+  });
+  canvas.addEventListener('pointermove',event => {
+    const previous = pointers.get(event.pointerId);
+    if (!previous) return;
+    const current = point(event);
+    if (pointers.size===1) {
+      orbit(current.x-previous.x,current.y-previous.y);
+    } else if (pointers.size===2) {
+      const other = [...pointers].find(([id]) => id!==event.pointerId)[1];
+      zoom(Math.max(8,separation(previous,other))/Math.max(8,separation(current,other)));
+    }
+    pointers.set(event.pointerId,current);
+  });
+  for (const name of ['pointerup','pointercancel','lostpointercapture']) {
+    canvas.addEventListener(name,event => pointers.delete(event.pointerId));
+  }
+  canvas.addEventListener('wheel',event => {
+    event.preventDefault();
+    const units = event.deltaMode===1 ? 16 : event.deltaMode===2 ? canvas.clientHeight : 1;
+    zoom(Math.exp(clamp(event.deltaY*units,-370,370)*.00105));
+  },{ passive:false });
+
+  window.addEventListener('keydown',event => {
+    switch (event.key) {
+      case 'ArrowLeft': orbit(-20,0); break;
+      case 'ArrowRight': orbit(20,0); break;
+      case 'ArrowUp': orbit(0,14); break;
+      case 'ArrowDown': orbit(0,-14); break;
+      case '+': case '=': zoom(.91); break;
+      case '-': zoom(1.10); break;
+      case '0': Object.assign(target,home); break;
+      case ' ': if (!event.repeat) playing = !playing; break;
+      default: return;
+    }
+    event.preventDefault();
+  });
+  document.addEventListener('visibilitychange',() => { lastFrame = undefined; });
+  canvas.addEventListener('webglcontextlost',event => {
+    event.preventDefault();
+    cancelAnimationFrame(animation);
+  });
+  canvas.addEventListener('webglcontextrestored',() => location.reload());
+
+  animation = requestAnimationFrame(render);
+})();
+</script>
+</body>
+</html>

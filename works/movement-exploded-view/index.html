@@ -1,0 +1,1001 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>机芯爆炸图</title>
+<style>
+html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#e6e4de}
+#stage{position:absolute;left:50%;top:50%;width:1920px;height:1080px;transform:translate(-50%,-50%)}
+#stage svg{display:block;width:100%;height:100%}
+text{font-family:"Helvetica Neue",Helvetica,Arial,"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans CJK SC",sans-serif;-webkit-user-select:none;user-select:none}
+.n{font-size:12.5px;font-weight:400;fill:#8d8578;letter-spacing:.04em;font-variant-numeric:tabular-nums}
+.t{font-size:15px;font-weight:500;fill:#34312d;letter-spacing:.03em}
+</style>
+</head>
+<body>
+<div id="stage"><svg id="art" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080"></svg></div>
+<script>
+(function () {
+  'use strict';
+
+  /* ================= 常量：等轴测投影 =================
+     平面坐标 (x, y) 为表盘俯视：x 向右（3 点），y 向下（6 点），单位 mm。
+     屏幕：u = X0 + U·x ，v = 级高 + KY·U·y − 高度。
+     KY = tan30°，水平圆一律投成 (R, KY·R) 的椭圆。 */
+  var NS = 'http://www.w3.org/2000/svg';
+  var KY = 0.5773502691896258;
+  var W = 1920, H = 1080, CX = 960;
+  var U = 4.14;                                  // 每毫米像素（机芯 Ø36.6mm → 152px）
+  var GAP = 2;                                   // 零件之间的最小间隙
+  var PITCH = 22.5;                             // 标注行最小行距
+  var INK = '#3a3733', INK2 = 'rgba(52,49,46,0.78)', EDGE = 'rgba(38,36,34,0.6)';
+  var svg = document.getElementById('art');
+
+  function f(v) { return Math.round(v * 100) / 100; }
+  function el(n, a, p) {
+    var e = document.createElementNS(NS, n);
+    if (a) for (var k in a) if (a[k] !== null && a[k] !== undefined) e.setAttribute(k, a[k]);
+    (p || svg).appendChild(e);
+    return e;
+  }
+  function P(d, a, p) { return el('path', Object.assign({ d: d }, a), p); }
+
+  /* ================= 渐变与材质 ================= */
+  var defs = el('defs', {});
+  function lin(stops, x1, y1, x2, y2) {
+    var id = 'g' + (lin.n = (lin.n || 0) + 1);
+    var g = el('linearGradient', { id: id, x1: x1, y1: y1, x2: x2, y2: y2 }, defs);
+    stops.forEach(function (s) { el('stop', { offset: s[0], 'stop-color': s[1], 'stop-opacity': s[2] === undefined ? 1 : s[2] }, g); });
+    return 'url(#' + id + ')';
+  }
+  function rad(stops, fx, fy) {
+    var id = 'g' + (lin.n = (lin.n || 0) + 1);
+    var g = el('radialGradient', { id: id, cx: 0.5, cy: 0.5, r: 0.62, fx: fx === undefined ? 0.36 : fx, fy: fy === undefined ? 0.3 : fy }, defs);
+    stops.forEach(function (s) { el('stop', { offset: s[0], 'stop-color': s[1], 'stop-opacity': s[2] === undefined ? 1 : s[2] }, g); });
+    return 'url(#' + id + ')';
+  }
+  var HOR = [0, 0, 1, 0], VER = [0, 0, 0, 1];
+  // 顶面
+  var tRh = rad([['0', '#ffffff'], ['0.5', '#eef0f3'], ['1', '#cdd1d8']]);
+  var tGilt = rad([['0', '#fff7d6'], ['0.45', '#f4de98'], ['1', '#cca243']]);
+  var tSteel = rad([['0', '#fcfdfe'], ['0.5', '#e6e8ec'], ['1', '#bdc1c9']]);
+  var tBlue = rad([['0', '#9ab1f8'], ['0.3', '#4365d9'], ['0.75', '#1e3ba7'], ['1', '#152e84']]);
+  var tCase = rad([['0', '#fcfdfe'], ['0.5', '#e2e4e8'], ['1', '#babec6']]);
+  var tDial = rad([['0', '#fdfcf9'], ['0.55', '#f3f1eb'], ['1', '#dbd8d0']]);
+  var tSub = rad([['0', '#f1efe9'], ['0.6', '#e6e3db'], ['1', '#d3d0c8']]);
+  var tRuby = rad([['0', '#ffa9bc'], ['0.22', '#e5316b'], ['0.7', '#a91241'], ['1', '#6b0a25']]);
+  var tGold = rad([['0', '#fcedb4'], ['0.55', '#ddb65c'], ['1', '#a37e2b']]);
+  var tHole = rad([['0', '#232428'], ['0.62', '#3b3d43'], ['1', '#7b7e87']]);
+  var tPerl = rad([['0', '#f6f7f9'], ['0.5', '#ebecef'], ['0.86', '#d7dae1'], ['0.96', '#f3f4f7'], ['1', '#e3e5ea']]);
+  var tGlass = rad([['0', '#ffffff', 0.24], ['0.6', '#ebf2fa', 0.10], ['1', '#7896c3', 0.38]], 0.36, 0.3);
+  var tStripe = lin([['0', '#f8f9fb'], ['0.42', '#eff1f4'], ['0.78', '#d4d8df'], ['0.965', '#c3c8d1'], ['1', '#f8f9fb']].map(function (s) { return s; }), 0, 0, 0, 1);
+  var tHand = lin([['0', '#88a2f4'], ['0.4', '#3558cd'], ['1', '#132b88']], 0, 0, 0, 1);
+  var tIdx = lin([['0', '#ffffff'], ['0.5', '#e9ebef'], ['1', '#b9bdc6']], 0, 0, 1, 0);
+  var tShadow = rad([['0', '#2b2723', 0.17], ['0.55', '#2b2723', 0.09], ['1', '#2b2723', 0]], 0.5, 0.5);
+  var tGiltIn = rad([['0', '#e2c576'], ['0.6', '#c9a44c'], ['1', '#9a7729']], 0.4, 0.3);
+  // 侧壁
+  var sRh = lin([['0', '#9599a2'], ['0.1', '#e6e8ec'], ['0.24', '#ffffff'], ['0.42', '#d2d5db'], ['0.7', '#b2b6be'], ['1', '#7d818a']], 0, 0, 1, 0);
+  var sGilt = lin([['0', '#9a772a'], ['0.1', '#e9d08a'], ['0.24', '#fff1bd'], ['0.45', '#dcc06a'], ['0.72', '#b9943b'], ['1', '#82641f']], 0, 0, 1, 0);
+  var sSteel = lin([['0', '#7f8289'], ['0.1', '#d8dade'], ['0.24', '#fbfcfd'], ['0.45', '#c9ccd2'], ['0.72', '#a5a8b0'], ['1', '#6d7078']], 0, 0, 1, 0);
+  var sBlue = lin([['0', '#0c1d63'], ['0.16', '#2a4fc6'], ['0.3', '#7d99f4'], ['0.5', '#2142b0'], ['0.8', '#132e8e'], ['1', '#0a1752']], 0, 0, 1, 0);
+  var sCase = lin([['0', '#83868d'], ['0.1', '#dfe1e5'], ['0.26', '#fafbfc'], ['0.5', '#cacdd3'], ['0.78', '#a2a5ad'], ['1', '#71747c']], 0, 0, 1, 0);
+  var sDark = lin([['0', '#3a3c41'], ['0.3', '#898c93'], ['0.6', '#5d5f65'], ['1', '#313338']], 0, 0, 1, 0);
+  var sGlass = lin([['0', '#ffffff', 0.82], ['1', '#a5b9d7', 0.34]], 0, 0, 0, 1);
+  var sRod = lin([['0', '#55585f'], ['0.14', '#f2f4f6'], ['0.34', '#c2c5cc'], ['0.6', '#8d9098'], ['0.86', '#686b72'], ['1', '#46484e']], 0, 0, 0, 1);
+  var sRodB = lin([['0', '#0a1752'], ['0.2', '#4d6de0'], ['0.42', '#8ea6f6'], ['0.7', '#1d3ba6'], ['1', '#0a1752']], 0, 0, 0, 1);
+  var MAT = {
+    rh: { top: tRh, side: sRh, inner: sDark }, gilt: { top: tGilt, side: sGilt, inner: sGilt },
+    steel: { top: tSteel, side: sSteel, inner: sSteel }, blue: { top: tBlue, side: sBlue, inner: sBlue },
+    case: { top: tCase, side: sCase, inner: sDark }, dial: { top: tDial, side: sSteel, inner: sDark }
+  };
+  MAT.gilt.inner = lin([['0', '#77601f'], ['0.3', '#c7a24e'], ['0.6', '#98782f'], ['1', '#5a4514']], 0, 0, 1, 0);
+
+  /* ================= 图层 ================= */
+  el('rect', { x: 0, y: 0, width: W, height: H, fill: lin([['0', '#f2f1ed'], ['0.6', '#eceae5'], ['1', '#e1dfd8']], 0, 0, 1, 1) });
+  var gAxis = el('g', {}), gParts = el('g', {}), gLead = el('g', {}), gText = el('g', {});
+  var clipN = 0;
+  function clipOf(pts) {                       // 以一组屏幕/平面点做裁剪
+    var id = 'cp' + (++clipN);
+    el('path', { d: pd(pts) }, el('clipPath', { id: id }, defs));
+    return id;
+  }
+
+  /* ================= 几何小工具 ================= */
+  function pd(pts, close) {
+    var s = 'M' + f(pts[0][0]) + ',' + f(pts[0][1]);
+    for (var i = 1; i < pts.length; i++) s += 'L' + f(pts[i][0]) + ',' + f(pts[i][1]);
+    return close === false ? s : s + 'Z';
+  }
+  function ellPts(cx, cy, R, n) {
+    n = n || 48; var a = [], B = KY * R;
+    for (var i = 0; i < n; i++) { var t = i / n * 6.283185307; a.push([cx + R * Math.cos(t), cy + B * Math.sin(t)]); }
+    return a;
+  }
+  function planPts(mm, cx, cy) { return mm.map(function (q) { return [cx + U * q[0], cy + KY * U * q[1]]; }); }
+  function circPts(r, n, cx, cy) {
+    cx = cx || 0; cy = cy || 0; var a = [];
+    for (var i = 0; i < n; i++) { var t = i / n * 6.283185307; a.push([cx + r * Math.cos(t), cy + r * Math.sin(t)]); }
+    return a;
+  }
+  function circD(cx, cy, r) { return 'M' + f(cx - r) + ',' + f(cy) + 'A' + f(r) + ',' + f(r) + ' 0 1 0 ' + f(cx + r) + ',' + f(cy) + 'A' + f(r) + ',' + f(r) + ' 0 1 0 ' + f(cx - r) + ',' + f(cy) + 'Z'; }
+  function ellD(cx, cy, R) { var B = KY * R; return 'M' + f(cx - R) + ',' + f(cy) + 'A' + f(R) + ',' + f(B) + ' 0 1 0 ' + f(cx + R) + ',' + f(cy) + 'A' + f(R) + ',' + f(B) + ' 0 1 0 ' + f(cx - R) + ',' + f(cy) + 'Z'; }
+  function sideD(cx, cy, R, hp) {              // 圆柱侧壁：上椭圆下半 → 右侧直边 → 下椭圆下半
+    var B = KY * R;
+    return 'M' + f(cx - R) + ',' + f(cy) + 'A' + f(R) + ',' + f(B) + ' 0 0 0 ' + f(cx + R) + ',' + f(cy) +
+      'L' + f(cx + R) + ',' + f(cy + hp) + 'A' + f(R) + ',' + f(B) + ' 0 0 1 ' + f(cx - R) + ',' + f(cy + hp) + 'Z';
+  }
+  function innerD(cx, cy, R, hp) {             // 孔内远侧内壁：上内椭圆上半 → 下内椭圆上半
+    var B = KY * R;
+    return 'M' + f(cx - R) + ',' + f(cy) + 'A' + f(R) + ',' + f(B) + ' 0 0 1 ' + f(cx + R) + ',' + f(cy) +
+      'L' + f(cx + R) + ',' + f(cy + hp) + 'A' + f(R) + ',' + f(B) + ' 0 0 0 ' + f(cx - R) + ',' + f(cy + hp) + 'Z';
+  }
+  function arcD(cx, cy, a, b, t1, t2) {
+    return 'M' + f(cx + a * Math.cos(t1)) + ',' + f(cy + b * Math.sin(t1)) + 'A' + f(a) + ',' + f(b) + ' 0 ' + (t2 - t1 > 3.1416 ? 1 : 0) + ' 1 ' + f(cx + a * Math.cos(t2)) + ',' + f(cy + b * Math.sin(t2));
+  }
+  function smoothPts(pts, seg) {               // Catmull-Rom 闭合样条 → 稠密折线
+    seg = seg || 6; var n = pts.length, out = [], i, j;
+    for (i = 0; i < n; i++) {
+      var p0 = pts[(i - 1 + n) % n], p1 = pts[i], p2 = pts[(i + 1) % n], p3 = pts[(i + 2) % n];
+      for (j = 0; j < seg; j++) {
+        var t = j / seg, t2 = t * t, t3 = t2 * t;
+        out.push([
+          0.5 * (2 * p1[0] + (-p0[0] + p2[0]) * t + (2 * p0[0] - 5 * p1[0] + 4 * p2[0] - p3[0]) * t2 + (-p0[0] + 3 * p1[0] - 3 * p2[0] + p3[0]) * t3),
+          0.5 * (2 * p1[1] + (-p0[1] + p2[1]) * t + (2 * p0[1] - 5 * p1[1] + 4 * p2[1] - p3[1]) * t2 + (-p0[1] + 3 * p1[1] - 3 * p2[1] + p3[1]) * t3)]);
+      }
+    }
+    return out;
+  }
+  function lowerChain(poly) {                  // 轮廓的下缘链（最左点 → 最右点，走下方）
+    var n = poly.length, iL = 0, iR = 0, i;
+    for (i = 0; i < n; i++) { if (poly[i][0] < poly[iL][0]) iL = i; if (poly[i][0] > poly[iR][0]) iR = i; }
+    var a = [], b = [];
+    for (i = iL; ; i = (i + 1) % n) { a.push(poly[i]); if (i === iR) break; }
+    for (i = iL; ; i = (i - 1 + n) % n) { b.push(poly[i]); if (i === iR) break; }
+    var ma = 0, mb = 0;
+    for (i = 0; i < a.length; i++) ma += a[i][1];
+    for (i = 0; i < b.length; i++) mb += b[i][1];
+    return ma >= mb ? a : b;
+  }
+  function chainD(ch) { var s = ''; for (var i = 0; i < ch.length; i++) s += 'L' + f(ch[i][0]) + ',' + f(ch[i][1]); return s; }
+  // 齿廓（mm）：gear 渐开线近似梯形齿；rat 棘齿；esc 叉瓦限动齿（棍形齿）
+  function pol(r, a) { return [r * Math.cos(a), r * Math.sin(a)]; }
+  function gearOutline(N, m, kind, rev) {
+    var rp = N * m / 2, tau = 6.283185307 / N, out = [], i, t, s = rev ? -1 : 1;
+    if (kind === 'esc') {
+      var ra = rp, rr = rp * 0.72;
+      for (i = 0; i < N; i++) {
+        t = i * tau * s;
+        out.push(pol(rr, t), pol(ra * 0.78, t + 0.10 * tau * s), pol(ra * 0.985, t + 0.30 * tau * s), pol(ra, t + 0.47 * tau * s),
+          pol(ra * 0.80, t + 0.56 * tau * s), pol(rr * 1.04, t + 0.43 * tau * s), pol(rr, t + 0.72 * tau * s));
+      }
+    } else if (kind === 'rat') {
+      var ra2 = rp + m * 1.05, rr2 = rp - m * 1.15;
+      for (i = 0; i < N; i++) {
+        t = i * tau * s;
+        out.push(pol(rr2, t), pol(ra2, t + 0.26 * tau * s), pol(ra2, t + 0.36 * tau * s), pol(rr2, t + 0.50 * tau * s), pol(rr2, t + 0.75 * tau * s));
+      }
+    } else {
+      var ra3 = rp + m * 0.92, rr3 = rp - m * 1.2;
+      for (i = 0; i < N; i++) {
+        t = i * tau * s;
+        out.push(pol(rr3, t - 0.30 * tau * s), pol(rp, t - 0.235 * tau * s), pol(ra3, t - 0.12 * tau * s),
+          pol(ra3, t + 0.12 * tau * s), pol(rp, t + 0.235 * tau * s), pol(rr3, t + 0.30 * tau * s), pol(rr3, t + 0.5 * tau * s));
+      }
+    }
+    return out;
+  }
+  function spokeHoles(o) {                     // 轮辐镂空：n 个带弧线的开口
+    var n = o.spokes, out = [], k, i, steps = 7, rr = o.N * o.m / 2 - o.m * 1.2, ri = rr - o.rim, rh = o.hub + 0.12;
+    for (k = 0; k < n; k++) {
+      var phi = k * 6.283185307 / n + (o.phase || 0), A = [], Bv = [];
+      for (i = 0; i <= steps; i++) {
+        var r = rh + (ri - rh) * i / steps, w = 3.14159265 / n - (o.spoke / 2) / r, sway = (o.curve || 0) * Math.sin(3.14159265 * i / steps) / r;
+        A.push(pol(r, phi - w + sway)); Bv.push(pol(r, phi + w + sway));
+      }
+      out.push(A.concat(Bv.reverse()));
+    }
+    return out;
+  }
+  function spiralD(r0, r1, turns, a0) {        // 平面螺线（mm，转为平面像素）
+    var s = '', n = Math.round(turns * 40), i;
+    for (i = 0; i <= n; i++) {
+      var th = i / 40 * 6.283185307, r = (r0 + (r1 - r0) * i / n) * U;
+      s += (i ? 'L' : 'M') + f(r * Math.cos(th + (a0 || 0))) + ',' + f(r * Math.sin(th + (a0 || 0)));
+    }
+    return s;
+  }
+
+  /* ================= 平面绘图上下文（在 matrix(1 0 0 KY cx cy) 内以平面像素作画） ================= */
+  function PC(g) { this.e = g; }
+  PC.prototype = {
+    p: function (d, a) { a = a || {}; a.d = d; a['vector-effect'] = 'non-scaling-stroke'; return el('path', a, this.e); },
+    c: function (cx, cy, r, a) { a = a || {}; a.cx = f(cx); a.cy = f(cy); a.r = f(r); a['vector-effect'] = 'non-scaling-stroke'; return el('circle', a, this.e); },
+    l: function (x1, y1, x2, y2, a) { a = a || {}; a.x1 = f(x1); a.y1 = f(y1); a.x2 = f(x2); a.y2 = f(y2); a['vector-effect'] = 'non-scaling-stroke'; return el('line', a, this.e); },
+    r: function (x, y, w, h, a) { a = a || {}; a.x = f(x); a.y = f(y); a.width = f(w); a.height = f(h); return el('rect', a, this.e); },
+    g: function (a) { return new PC(el('g', a || {}, this.e)); },
+    clip: function (id, inner) { inner(new PC(el('g', { 'clip-path': 'url(#' + id + ')' }, this.e))); }
+  };
+
+  /* ================= 零件框架：先量轮廓 → 沿轴下落 → 再绘制 ================= */
+  var parts = [], byId = {}, marks = [];
+  function prof(pts, m, isMin) {               // 每个整数 x 列上的上/下边界
+    for (var i = 0; i < pts.length; i++) {
+      var a = pts[i], b = pts[(i + 1) % pts.length];
+      put(a[0], a[1]); put(b[0], b[1]);
+      if (a[0] === b[0]) continue;
+      var x0 = Math.ceil(Math.min(a[0], b[0])), x1 = Math.floor(Math.max(a[0], b[0])), dx = b[0] - a[0];
+      for (var x = x0; x <= x1; x++) put(x, a[1] + (b[1] - a[1]) * (x - a[0]) / dx);
+    }
+    function put(px, y) { var k = Math.round(px); if (!(k in m) || (isMin ? y < m[k] : y > m[k])) m[k] = y; }
+  }
+  function mergeInto(dst, src) { for (var k in src) if (!(k in dst) || src[k] > dst[k]) dst[k] = src[k]; }
+  function need(top, env, gap) {               // 让 top 落到 env 之下所需的最小级高
+    var n = -1e9;
+    for (var k in top) if (k in env) { var d = env[k] - top[k] + gap; if (d > n) n = d; }
+    return n > -1e8 ? n : null;
+  }
+  function Part(id, name) {
+    this.id = id; this.name = name; this.L = 0; this.measure = false; this.top = {}; this.bot = {}; this.anchor = null; this.side = 'L';
+  }
+  Part.prototype = {
+    _reg: function (topPts, botPts) { if (!this.measure) return; prof(topPts, this.top, true); prof(botPts, this.bot, false); },
+    xy: function (x, y) { return [CX + U * x, this.L + KY * U * y]; },
+    plan: function (x, y, fn, o) {
+      if (this.measure) return;
+      o = o || {};
+      var c = this.xy(x, y);
+      fn(new PC(el('g', { transform: 'matrix(1 0 0 ' + KY + ' ' + f(c[0]) + ' ' + f(c[1] + (o.dy || 0)) + ')' }, this.g)));
+    },
+    tag: function (side, frac, dx, dy) {       // 侧缘锚点：轮廓最左/最右处
+      var xs = Object.keys(this.top), m = side === 'L' ? Infinity : -Infinity, i;
+      for (i = 0; i < xs.length; i++) { var v = +xs[i]; if (side === 'L' ? v < m : v > m) m = v; }
+      var t = this.top[m], b = (m in this.bot) ? this.bot[m] : t;
+      this.anchor = [m + (dx || 0), t + (b - t) * (frac === undefined ? 0.5 : frac) + (dy || 0)];
+      this.side = side; return this;
+    },
+    at: function (side, x, y, dx, dy) { var c = this.xy(x, y); this.anchor = [c[0] + (dx || 0), c[1] + (dy || 0)]; this.side = side; return this; },
+    cyl: function (x, y, r, h, mat, o) {
+      o = o || {};
+      var c = this.xy(x, y), cx = c[0], cy = c[1], R = U * r, hp = U * h, M = MAT[mat];
+      this._reg(ellPts(cx, cy, R), ellPts(cx, cy + hp, R));
+      if (this.measure) return;
+      if (hp > 0.4) P(sideD(cx, cy, R, hp), { fill: M.side, stroke: EDGE, 'stroke-width': 0.5 }, this.g);
+      el('ellipse', { cx: f(cx), cy: f(cy), rx: f(R), ry: f(KY * R), fill: M.top, stroke: EDGE, 'stroke-width': 0.6 }, this.g);
+      if (o.rim) el('ellipse', { cx: f(cx), cy: f(cy), rx: f(R - 0.9), ry: f(KY * (R - 0.9)), fill: 'none', stroke: 'rgba(255,255,255,0.6)', 'stroke-width': 0.6 }, this.g);
+    },
+    ring: function (x, y, r1, r0, h, mat, o) {
+      o = o || {};
+      var c = this.xy(x, y), cx = c[0], cy = c[1], R1 = U * r1, R0 = U * r0, hp = U * h, M = MAT[mat];
+      this._reg(ellPts(cx, cy, R1), ellPts(cx, cy + hp, R1));
+      if (this.measure) return;
+      P(innerD(cx, cy, R0, hp), { fill: M.inner, stroke: EDGE, 'stroke-width': 0.5 }, this.g);
+      P(sideD(cx, cy, R1, hp), { fill: M.side, stroke: EDGE, 'stroke-width': 0.6 }, this.g);
+      P(ellD(cx, cy, R1) + ellD(cx, cy, R0), { fill: M.top, 'fill-rule': 'evenodd', stroke: EDGE, 'stroke-width': 0.6 }, this.g);
+      el('ellipse', { cx: f(cx), cy: f(cy), rx: f(R0 + 0.7), ry: f(KY * (R0 + 0.7)), fill: 'none', stroke: 'rgba(255,255,255,0.85)', 'stroke-width': 0.7 }, this.g);
+      if (o.chamfer) el('ellipse', { cx: f(cx), cy: f(cy), rx: f(R1 - 3.2), ry: f(KY * (R1 - 3.2)), fill: 'none', stroke: 'rgba(255,255,255,0.8)', 'stroke-width': 1.1 }, this.g);
+      if (o.brush) el('ellipse', { cx: f(cx), cy: f(cy), rx: f((R1 + R0) / 2), ry: f(KY * (R1 + R0) / 2), fill: 'none', stroke: 'rgba(90,94,102,0.22)', 'stroke-width': 0.5 }, this.g);
+    },
+    slab: function (x, y, mmPts, h, mat, o) {   // 平面轮廓拉伸成有厚度的板件
+      o = o || {};
+      var pts = o.raw ? mmPts : smoothPts(mmPts, o.seg || 5), c = this.xy(x, y), cx = c[0], cy = c[1], hp = U * h, M = MAT[mat];
+      var top = planPts(pts, cx, cy), bot = planPts(pts, cx, cy + hp);
+      this._reg(top, bot);
+      if (this.measure) return;
+      var lc = lowerChain(top), lcB = lowerChain(bot);
+      if (hp > 0.4) P(pd(lc, false) + chainD(lcB.reverse()) + 'Z', { fill: M.side, stroke: EDGE, 'stroke-width': 0.5 }, this.g);
+      var self = this;
+      this.plan(x, y, function (g) {
+        var tpx = pts.map(function (q) { return [q[0] * U, q[1] * U]; });
+        g.p(pd(tpx), { fill: o.flat || M.top, stroke: o.nostroke ? 'none' : EDGE, 'stroke-width': 0.6 });
+        g.clip(clipOf(tpx), function (gg) {
+          if (o.stripes) stripes(gg, o.stripes);
+          if (!o.flat && !o.noBevel) { gg.p(pd(tpx), { fill: 'none', stroke: 'rgba(255,255,255,0.9)', 'stroke-width': 2.4 }); gg.p(pd(tpx), { fill: 'none', stroke: 'rgba(80,82,90,0.45)', 'stroke-width': 0.5 }); }
+          if (o.face) o.face(gg);
+        });
+        if (o.over) o.over(g);
+      });
+      return pts;
+    },
+    pinion: function (x, y, o) {                // 小齿轮/轴榫：带直棱的小圆柱
+      var c = this.xy(x, y), cx = c[0], cy = c[1], R = U * o.r, Bm = KY * R, hp = U * o.h, top = cy - hp;
+      this._reg(ellPts(cx, top, R), ellPts(cx, cy, R));
+      if (this.measure) return;
+      var M = MAT[o.mat || 'steel'];
+      P(sideD(cx, top, R, hp), { fill: M.side, stroke: EDGE, 'stroke-width': 0.45 }, this.g);
+      for (var i = -3; i <= 3; i++) {
+        var k = i / 3.6, xx = cx + R * k, yy = top + Bm * Math.sqrt(Math.max(0, 1 - k * k));
+        el('line', { x1: f(xx), y1: f(yy), x2: f(xx), y2: f(yy + hp), stroke: i % 2 ? 'rgba(30,32,38,0.42)' : 'rgba(255,255,255,0.6)', 'stroke-width': 0.5 }, this.g);
+      }
+      el('ellipse', { cx: f(cx), cy: f(top), rx: f(R), ry: f(Bm), fill: M.top, stroke: EDGE, 'stroke-width': 0.5 }, this.g);
+      if (o.hole) el('ellipse', { cx: f(cx), cy: f(top), rx: f(R * o.hole), ry: f(Bm * o.hole), fill: tHole }, this.g);
+    },
+    screw: function (x, y, r, h, slot) {        // 烧蓝螺丝（头部朝上）
+      this.cyl(x, y, r, h, 'blue', { rim: true });
+      if (this.measure) return;
+      this.plan(x, y, function (g) {
+        var R = U * r, s = g.g({ transform: 'rotate(' + slot + ')' });
+        s.r(-R * 0.9, -R * 0.14, R * 1.8, R * 0.28, { rx: R * 0.14, fill: '#0a1646' });
+        s.r(-R * 0.82, -R * 0.14, R * 1.64, R * 0.07, { fill: 'rgba(150,178,250,0.65)' });
+      });
+    }
+  };
+  // 面饰：日内瓦波纹（与 x 轴平行的一条条宽带）
+  function stripes(g, o) {
+    o = o || {};
+    var w = (o.w || 1.75) * U, E = 19.5 * U, y;
+    var gg = o.deg ? g.g({ transform: 'rotate(' + o.deg + ')' }) : g;
+    for (y = -E; y < E; y += w) gg.r(-E, y, 2 * E, w + 0.02, { fill: tStripe });
+  }
+  // 宝石轴承：金眼圈 + 红宝石 + 油孔
+  function jewel(g, x, y, r, noGold) {
+    r = r * U;
+    if (!noGold) g.c(x, y, r * 1.28, { fill: tGold, stroke: 'rgba(70,55,20,0.6)', 'stroke-width': 0.4 });
+    g.c(x, y, r, { fill: tRuby, stroke: 'rgba(80,6,28,0.55)', 'stroke-width': 0.35 });
+    g.c(x - r * 0.28, y - r * 0.3, r * 0.22, { fill: 'rgba(255,255,255,0.55)' });
+    g.c(x, y, r * 0.2, { fill: '#2a0a14' });
+  }
+  function hole(g, x, y, r) {
+    g.c(x, y, r * U, { fill: tHole, stroke: 'rgba(255,255,255,0.75)', 'stroke-width': 0.6 });
+  }
+  function perlage(g, R, r, step) {            // 珍珠纹：交错叠压的圆磨纹
+    var dy = step * 0.87, j, i, k = 0;
+    for (j = -R / dy - 1; j * dy <= R; j++) {
+      for (i = -R / step - 1; i * step <= R + step; i++) {
+        var x = (i + (j & 1) * 0.5) * step, y = j * dy;
+        if (x * x + y * y < (R - r * 0.55) * (R - r * 0.55)) g.c(x * U, y * U, r * U, { fill: tPerl });
+      }
+    }
+  }
+  function sunburst(g, r, n) {                 // 放射磨纹
+    n = n || 72;
+    for (var i = 0; i < n; i++) {
+      var a = i / n * 6.283185307;
+      g.l(Math.cos(a) * 0.9 * U, Math.sin(a) * 0.9 * U, Math.cos(a) * r * U, Math.sin(a) * r * U, { stroke: i % 2 ? 'rgba(120,84,18,0.13)' : 'rgba(255,255,255,0.3)', 'stroke-width': 0.5 });
+    }
+  }
+  function clipOfD(d) {                       // 带镂空的裁剪（evenodd）
+    var id = 'cp' + (++clipN);
+    el('path', { d: d, 'clip-rule': 'evenodd' }, el('clipPath', { id: id, 'clip-rule': 'evenodd' }, defs));
+    return id;
+  }
+  Part.prototype.wheel = function (x, y, o) {   // 齿轮：准确齿廓 + 轮辐镂空 + 轴齿
+    var teeth = gearOutline(o.N, o.m, o.kind, o.rev), c = this.xy(x, y), cx = c[0], cy = c[1], hp = U * (o.t || 0.14);
+    this._reg(planPts(teeth, cx, cy), planPts(teeth, cx, cy + hp));
+    if (o.pin) { var pr = U * o.pin.r, ph = U * o.pin.h; this._reg(ellPts(cx, cy - ph, pr), ellPts(cx, cy, pr)); }
+    if (this.measure) return;
+    var M = MAT[o.mat || 'gilt'], rp = o.N * o.m / 2;
+    if (hp > 0.35) {
+      var lc = lowerChain(planPts(teeth, cx, cy)), lcB = lowerChain(planPts(teeth, cx, cy + hp));
+      P(pd(lc, false) + chainD(lcB.reverse()) + 'Z', { fill: M.side, stroke: EDGE, 'stroke-width': 0.45 }, this.g);
+    }
+    this.plan(x, y, function (g) {
+      var tpx = teeth.map(function (q) { return [q[0] * U, q[1] * U]; }), holes = [], i, a;
+      var d = pd(tpx), hd = '';
+      if (o.spokes) spokeHoles(o).forEach(function (h) { hd += pd(h.map(function (q) { return [q[0] * U, q[1] * U]; })); });
+      if (o.round) for (i = 0; i < o.round.n; i++) { a = i / o.round.n * 6.283185307 + (o.round.phase || 0); hd += circD(Math.cos(a) * o.round.at * U, Math.sin(a) * o.round.at * U, o.round.r * U); }
+      if (o.bore) hd += circD(0, 0, o.bore * U);
+      if (o.square) { var s = o.square * U; hd += 'M' + f(-s) + ',' + f(-s) + 'L' + f(s) + ',' + f(-s) + 'L' + f(s) + ',' + f(s) + 'L' + f(-s) + ',' + f(s) + 'Z'; }
+      g.p(d + hd, { fill: M.top, 'fill-rule': 'evenodd', stroke: EDGE, 'stroke-width': 0.55 });
+      g.clip(clipOfD(d + hd), function (gg) { sunburst(gg, rp + o.m, o.kind === 'esc' ? 40 : 96); });
+      if (o.hub) g.c(0, 0, o.hub * U, { fill: M.top, stroke: EDGE, 'stroke-width': 0.45 });
+    });
+    if (o.pin) this.pinion(x, y, o.pin);
+  };
+  Part.prototype.pipe = function (x, y, r, h, mat, bore) {   // 轮管（空心）
+    var c = this.xy(x, y), cx = c[0], cy = c[1], R = U * r, Bm = KY * R, hp = U * h, top = cy - hp, M = MAT[mat];
+    this._reg(ellPts(cx, top, R), ellPts(cx, cy, R));
+    if (this.measure) return;
+    P(sideD(cx, top, R, hp), { fill: M.side, stroke: EDGE, 'stroke-width': 0.45 }, this.g);
+    el('ellipse', { cx: f(cx), cy: f(top), rx: f(R), ry: f(Bm), fill: M.top, stroke: EDGE, 'stroke-width': 0.5 }, this.g);
+    el('ellipse', { cx: f(cx), cy: f(top), rx: f(R * bore), ry: f(Bm * bore), fill: tHole, stroke: 'rgba(255,255,255,0.7)', 'stroke-width': 0.5 }, this.g);
+  };
+  Part.prototype.rodX = function (x0, x1, r, fill) {         // 沿 x 轴的水平圆柱（侧视）
+    var h = 1.1547 * U * r, xa = CX + U * x0, xb = CX + U * x1;
+    this._reg([[xa, this.L - h], [xb, this.L - h]], [[xa, this.L + h], [xb, this.L + h]]);
+    if (this.measure) return;
+    el('rect', { x: f(xa), y: f(this.L - h), width: f(xb - xa), height: f(2 * h), fill: fill, stroke: EDGE, 'stroke-width': 0.45 }, this.g);
+    el('line', { x1: f(xa + 0.6), y1: f(this.L - h + 1.1), x2: f(xb - 0.6), y2: f(this.L - h + 1.1), stroke: 'rgba(255,255,255,0.6)', 'stroke-width': 0.6 }, this.g);
+  };
+
+  /* ================= 装配布局（mm，表盘俯视） ================= */
+  var RP = 18.3;
+  var BAR = [5.6, -7.5], MW = [-3.7, -3.65], SW = [-6.57, -5.66];
+  var W3P = [-5.449, 3.495], W4P = [-10.4, 0.2], EP = [-9.02, 5.9], BAL = [0, 10.3], FP = [-5.03, 7.85], CRW = [13.9, -2.9];
+  var FU = [(BAL[0] - EP[0]) / 10.04, (BAL[1] - EP[1]) / 10.04], FV = [-FU[1], FU[0]];   // 擒纵叉局部坐标
+  var B = {};
+  function planPts0(px, cx, cy) { return px.map(function (q) { return [cx + q[0], cy + KY * q[1]]; }); }
+  function measureLevel(id, blockers, gap) {
+    var p = new Part(id, ''); p.measure = true; B[id](p);
+    var env = {};
+    blockers.forEach(function (b) {
+      if (b === '*') parts.forEach(function (q) { mergeInto(env, q.bot); });
+      else if (byId[b]) mergeInto(env, byId[b].bot);
+    });
+    return need(p.top, env, gap === undefined ? GAP : gap);
+  }
+  function shadow(p) {                        // 柔和投影：只出现在零件轮廓之外，落在下方零件或背景上
+    if (p.id === 'crystal') return;           // 透明表镜不投影
+    var lo = Infinity, hi = -Infinity, ta = Infinity, tb = -Infinity, k, x, pts = [];
+    for (k in p.bot) { if (+k < lo) lo = +k; if (+k > hi) hi = +k; }
+    for (k in p.top) { if (p.top[k] < ta) ta = p.top[k]; }
+    for (k in p.bot) { if (p.bot[k] > tb) tb = p.bot[k]; }
+    var w = hi - lo; if (w < 30) return;
+    for (x = lo; x <= hi; x++) if (x in p.top) pts.push([x, p.top[x]]);
+    for (x = hi; x >= lo; x--) if (x in p.bot) pts.push([x, p.bot[x]]);
+    var id = 'cp' + (++clipN);
+    el('path', { d: 'M0,0H1920V1080H0Z' + pd(pts), 'clip-rule': 'evenodd' }, el('clipPath', { id: id, 'clip-rule': 'evenodd' }, defs));
+    var cx = (lo + hi) / 2, by = pts.length ? 0 : 0, a = Infinity, b = -Infinity;
+    for (k in p.bot) { if (p.bot[k] < a) a = p.bot[k]; if (p.bot[k] > b) b = p.bot[k]; }
+    el('ellipse', { cx: f(cx), cy: f((a + b) / 2 + 7), rx: f(w / 2 + 3), ry: f(KY * w / 2 * 0.92 + 5), fill: tShadow, 'clip-path': 'url(#' + id + ')' }, p.g);
+  }
+  function part(id, name, o) {
+    o = o || {};
+    var p = new Part(id, name), env = {}, n, k;
+    p.measure = true; B[id](p);                                   // 量：级高为 0 时的上/下轮廓
+    (o.b || []).forEach(function (b) {
+      if (b === '*') parts.forEach(function (q) { mergeInto(env, q.bot); });
+      else if (byId[b]) mergeInto(env, byId[b].bot);
+    });
+    n = need(p.top, env, o.gap === undefined ? GAP : o.gap);
+    p.L = o.fix ? o.fix(n) : (n === null ? (o.min || 0) : Math.max(n, o.min === undefined ? -1e9 : o.min));
+    for (k in p.top) p.top[k] += p.L;                             // 轮廓换成绝对坐标
+    for (k in p.bot) p.bot[k] += p.L;
+    p.measure = false; p.g = el('g', {}, gParts); shadow(p); B[id](p);   // 画
+    p.rank = p.rank === undefined ? p.L : p.rank;                 // 装配序：离表镜越近越小
+    parts.push(p); byId[id] = p;
+    return p;
+  }
+  function mark(name, side, x, y, lv) { marks.push({ name: name, side: side, x: x, y: y, rank: lv }); }   // lv：装配序（宿主层高）
+
+  /* ---------- 表镜：盒形蓝宝石玻璃 ---------- */
+  B.crystal = function (p) {
+    var R = U * 18.25, Rb = KY * R, hp = U * 1.15, cx = CX, cy = p.L;
+    p._reg(ellPts(cx, cy, R), ellPts(cx, cy + hp, R));
+    if (p.measure) return;
+    P(sideD(cx, cy, R, hp), { fill: sGlass, stroke: 'rgba(255,255,255,0.9)', 'stroke-width': 0.8 }, p.g);
+    el('ellipse', { cx: f(cx), cy: f(cy), rx: f(R), ry: f(Rb), fill: tGlass, stroke: 'rgba(255,255,255,0.95)', 'stroke-width': 1.2 }, p.g);
+    el('ellipse', { cx: f(cx), cy: f(cy), rx: f(R - 2.6), ry: f(Rb - 1.5), fill: 'none', stroke: 'rgba(70,100,140,0.25)', 'stroke-width': 0.6 }, p.g);
+    el('path', { d: arcD(cx, cy, R - 6, KY * (R - 6), 3.5, 4.3), fill: 'none', stroke: 'rgba(255,255,255,0.9)', 'stroke-width': 2.6, 'stroke-linecap': 'round' }, p.g);
+    el('path', { d: arcD(cx, cy, R - 12, KY * (R - 12), 3.62, 4.02), fill: 'none', stroke: 'rgba(255,255,255,0.75)', 'stroke-width': 1.3, 'stroke-linecap': 'round' }, p.g);
+    el('path', { d: arcD(cx, cy, R - 5, KY * (R - 5), 0.3, 0.8), fill: 'none', stroke: 'rgba(255,255,255,0.6)', 'stroke-width': 1.5, 'stroke-linecap': 'round' }, p.g);
+  };
+
+  /* ---------- 指针：烧蓝钢宝玑针 ---------- */
+  function hand(p, x, y, deg, len, kind) {
+    var a = deg * Math.PI / 180, hw = (kind === 'sec' ? 0.15 : kind === 'min' ? 0.33 : 0.43) * U, tail = (kind === 'sec' ? 1.5 : 2.2) * U, L = len * U;
+    var box = [[-tail, -hw - 1.4], [L, -hw - 1.4], [L, hw + 1.4], [-tail, hw + 1.4]].map(function (q) { return [x * U + q[0] * Math.cos(a) - q[1] * Math.sin(a), y * U + q[0] * Math.sin(a) + q[1] * Math.cos(a)]; });
+    var c = p.xy(0, 0);
+    p._reg(planPts0(box, c[0], c[1]), planPts0(box, c[0], c[1] + 0.9));
+    if (p.measure) return;
+    p.plan(x, y, function (g) {
+      var r = g.g({ transform: 'rotate(' + deg + ')' });
+      function shp(q, e) {
+        if (kind === 'sec') {
+          q.p('M' + f(-tail) + ',' + f(-hw) + 'L' + f(L) + ',' + f(-hw * 0.3) + 'L' + f(L) + ',' + f(hw * 0.3) + 'L' + f(-tail) + ',' + f(hw) + 'Z', e);
+          q.c(-tail + 0.5 * U, 0, 0.36 * U, e);
+        } else {
+          q.p('M' + f(-0.9 * U) + ',' + f(-hw * 0.9) + 'L' + f(0.66 * L) + ',' + f(-hw * 0.6) + 'L' + f(0.66 * L) + ',' + f(hw * 0.6) + 'L' + f(-0.9 * U) + ',' + f(hw * 0.9) + 'Z', e);
+          q.p('M' + f(-tail) + ',0L' + f(-0.75 * U) + ',' + f(-hw * 1.05) + 'L' + f(-0.75 * U) + ',' + f(hw * 1.05) + 'Z', e);
+          q.p('M' + f(0.69 * L) + ',' + f(-hw * 0.75) + 'L' + f(L) + ',0L' + f(0.69 * L) + ',' + f(hw * 0.75) + 'Z', e);
+          var ro = kind === 'min' ? 0.085 * L : 0.1 * L, rx = 0.615 * L, ho = kind === 'min' ? 0.78 * U : 0.95 * U;
+          q.p(circD(rx, 0, ro) + circD(rx, 0, ro * 0.52), Object.assign({ 'fill-rule': 'evenodd' }, e));
+          q.p(circD(0, 0, ho) + circD(0, 0, ho * 0.42), Object.assign({ 'fill-rule': 'evenodd' }, e));
+        }
+      }
+      shp(r.g({ transform: 'translate(0,0.9)' }), { fill: '#0c1a5c' });
+      shp(r, { fill: tHand, stroke: 'rgba(12,24,90,0.7)', 'stroke-width': 0.35 });
+    });
+  }
+  B.handHour = function (p) { hand(p, 0, 0, -120, 8.9, 'hour'); };
+  B.handSec = function (p) { hand(p, W4P[0], W4P[1], -62, 4.4, 'sec'); };
+  B.handMin = function (p) { hand(p, 0, 0, -60, 11.8, 'min'); };
+
+  /* ---------- 表盘：银白盘面、印刷轨道、镶时标、小秒盘 ---------- */
+  B.dial = function (p) {
+    p.cyl(0, 0, 16.5, 0.4, 'dial');
+    if (p.measure) return;
+    p.plan(0, 0, function (g) {
+      g.clip(clipOf(circPts(U * 16.42, 140)), function (g) {
+        var i, k, a;
+        g.c(0, 0, 15.35 * U, { fill: 'none', stroke: INK2, 'stroke-width': 0.45 });
+        for (i = 0; i < 60; i++) {
+          a = i / 60 * 6.283185307;
+          var r1 = U * (i % 5 ? 15.0 : 14.6), r2 = U * 15.72;
+          g.l(r1 * Math.cos(a), r1 * Math.sin(a), r2 * Math.cos(a), r2 * Math.sin(a), { stroke: INK2, 'stroke-width': i % 5 ? 0.4 : 0.9 });
+        }
+        // 小秒盘（9 点位）
+        g.c(W4P[0] * U, W4P[1] * U, 4.05 * U, { fill: tSub, stroke: 'rgba(60,58,54,0.4)', 'stroke-width': 0.5 });
+        g.c(W4P[0] * U, W4P[1] * U, 3.4 * U, { fill: 'none', stroke: INK2, 'stroke-width': 0.45 });
+        for (i = 0; i < 12; i++) {
+          a = i / 12 * 6.283185307;
+          var q1 = 2.72 * U, q2 = i % 3 ? 3.02 * U : 3.3 * U;
+          g.l(W4P[0] * U + q1 * Math.cos(a), W4P[1] * U + q1 * Math.sin(a), W4P[0] * U + q2 * Math.cos(a), W4P[1] * U + q2 * Math.sin(a), { stroke: INK2, 'stroke-width': i % 3 ? 0.4 : 0.8 });
+        }
+        // 镶贴时标
+        for (i = 0; i < 12; i++) {
+          if (i === 9) continue;
+          var ig = g.g({ transform: 'rotate(' + (i * 30 - 90) + ')' }), offs = i === 0 ? [-0.46, 0.46] : [0];
+          for (k = 0; k < offs.length; k++) {
+            var ox = offs[k] * U;
+            ig.r(11.5 * U, ox - 0.36 * U + 0.32 * U, 2.1 * U, 0.72 * U, { fill: '#767a83' });
+            ig.r(11.5 * U, ox - 0.36 * U, 2.1 * U, 0.72 * U, { fill: tIdx, stroke: EDGE, 'stroke-width': 0.35 });
+          }
+        }
+      });
+      g.c(0, 0, 0.4 * U, { fill: tHole });
+    });
+    mark('时标', 'R', CX + 12.55 * U * Math.cos(Math.PI / 6) + 1.1, p.L + KY * U * 12.55 * Math.sin(Math.PI / 6) + 0.5, p.L + 0.05);
+  };
+
+  /* ---------- 轮系传动（表盘侧） ---------- */
+  B.hourWheel = function (p) {
+    p.wheel(0, 0, { N: 36, m: 0.238, t: 0.2, round: { n: 4, r: 0.78, at: 2.35, phase: 0.7854 } });
+    p.pipe(0, 0, 1.3, 2.2, 'gilt', 0.56);
+  };
+  B.cannon = function (p) { p.pinion(0, 0, { r: 0.7, h: 2.2, mat: 'steel', hole: 0.3 }); };
+  B.minuteWheel = function (p) { p.wheel(MW[0], MW[1], { N: 30, m: 0.127, t: 0.16, hub: 0.42, pin: { r: 0.9, h: 1.3, mat: 'steel' } }); };
+  B.settingWheel = function (p) { p.wheel(SW[0], SW[1], { N: 26, m: 0.123, t: 0.16, bore: 0.32 }); };
+
+  /* ---------- 拨针/上条机构（表盘侧，3 点位柄轴槽四周） ---------- */
+  B.setLever = function (p) {                 // 拉档
+    p.slab(0, 0, [[6.8, 5.4], [6.1, 4.4], [7.4, 3.2], [9.8, 2.3], [12.2, 1.5], [14.5, 1.1], [15.0, 1.9], [13.0, 2.9], [12.1, 3.6], [11.6, 4.5], [10.1, 5.1], [8.2, 5.7]], 0.22, 'steel', {
+      face: function (g) { hole(g, 10.0 * U, 3.2 * U, 0.4); g.c(14.1 * U, 1.55 * U, 0.34 * U, { fill: tSteel, stroke: EDGE, 'stroke-width': 0.4 }); }
+    });
+  };
+  B.yoke = function (p) {                     // 离合杆（摆动杆），叉口卡住离合轮
+    p.slab(0, 0, [[9.4, -4.2], [10.6, -4.6], [12.4, -3.9], [14.3, -2.4], [15.4, -1.2], [15.9, -0.2], [15.2, 0.6], [14.4, -0.5], [13.6, -1.1], [12.6, -1.0], [11.7, -1.7], [10.6, -2.3], [9.5, -2.8], [8.8, -3.5]], 0.22, 'steel', {
+      face: function (g) { hole(g, 10.9 * U, -3.6 * U, 0.4); }
+    });
+  };
+  B.setSpring = function (p) {                 // 拉档簧：薄扁蓝钢簧片
+    p.slab(0, 0, [[8.6, 6.05], [9.5, 6.7], [10.7, 6.5], [11.5, 5.4], [11.2, 5.1], [10.6, 6.1], [9.65, 6.45], [8.75, 5.8]], 0.12, 'blue', {
+      raw: true, noBevel: true, over: function (g) { g.c(8.7 * U, 5.95 * U, 0.3 * U, { fill: tSteel, stroke: EDGE, 'stroke-width': 0.35 }); }
+    });
+  };
+  B.setBridge = function (p) {                 // 拉档压板（盖住拉档轴）+ 压板螺丝
+    p.slab(0, 0, [[9.5, 3.2], [10.0, 2.1], [11.3, 1.7], [12.6, 2.2], [12.9, 3.6], [12.0, 4.5], [10.6, 4.6]], 0.3, 'rh', {
+      face: function (g) { hole(g, 11.5 * U, 3.15 * U, 0.36); }
+    });
+    p.screw(11.5, 3.15, 0.6, 0.7, 15);
+    if (!p.measure) { var c = p.xy(11.5, 3.15); mark('压板螺丝', 'R', c[0] - 0.3, c[1] + 4.9, p.L + 0.05); }
+  };
+  B.windPinion = function (p) { p.pinion(14.6, 0, { r: 1.12, h: 1.5, mat: 'steel', hole: 0.36 }); };
+  B.clutchWheel = function (p) {
+    p.pinion(17.1, 0, { r: 0.98, h: 1.7, mat: 'steel' });
+    if (p.measure) return;
+    var c = p.xy(17.1, 0), R = U * 0.98;
+    P('M' + f(c[0] - R) + ',' + f(c[1] - U * 0.85) + 'A' + f(R) + ',' + f(KY * R) + ' 0 0 0 ' + f(c[0] + R) + ',' + f(c[1] - U * 0.85), { fill: 'none', stroke: 'rgba(20,22,28,0.6)', 'stroke-width': 0.8 }, p.g);
+  };
+  B.stem = function (p) {                      // 柄轴：方榫 → 细轴 → 槽 → 轴肩 → 螺纹
+    p.rodX(24.4, 27.0, 0.52, sSteel); p.rodX(27.0, 31.2, 0.5, sRod); p.rodX(31.2, 31.8, 0.34, sRod);
+    p.rodX(31.8, 33.2, 0.92, sRod); p.rodX(33.2, 35.4, 0.42, sRod);
+    if (p.measure) return;
+    var x, h = 1.1547 * U * 0.42, y0 = p.L - h;
+    for (x = 33.4; x < 35.3; x += 0.3) el('line', { x1: f(CX + U * x), y1: f(y0 + 0.6), x2: f(CX + U * x), y2: f(y0 + 2 * h - 0.6), stroke: 'rgba(30,32,38,0.5)', 'stroke-width': 0.6 }, p.g);
+  };
+  B.crown = function (p) {                     // 表冠：带竖纹的旋入式表冠（沿柄轴方向）
+    var prof = [[37.2, 2.5], [37.9, 2.95], [40.9, 2.95], [41.7, 2.68], [42.2, 1.65]], top = [], bot = [], i;
+    for (i = 0; i < prof.length; i++) { var h = 1.1547 * U * prof[i][1]; top.push([CX + U * prof[i][0], p.L - h]); bot.push([CX + U * prof[i][0], p.L + h]); }
+    p._reg(top, bot);
+    if (p.measure) return;
+    var sil = pd(top.concat(bot.reverse())), cid = clipOf(top.concat(bot.reverse()));
+    P(sil, { fill: sRod, stroke: EDGE, 'stroke-width': 0.55 }, p.g);
+    var gg = el('g', { 'clip-path': 'url(#' + cid + ')' }, p.g), hm = 1.1547 * U * 2.95, k;
+    for (k = -3; k <= 3; k++) {
+      var yy = p.L + k / 3.6 * hm;
+      el('line', { x1: f(CX + 37.9 * U), y1: f(yy), x2: f(CX + 41.6 * U), y2: f(yy), stroke: 'rgba(36,38,44,0.55)', 'stroke-width': 0.7 }, gg);
+      el('line', { x1: f(CX + 37.9 * U), y1: f(yy - 0.75), x2: f(CX + 41.6 * U), y2: f(yy - 0.75), stroke: 'rgba(255,255,255,0.6)', 'stroke-width': 0.6 }, gg);
+    }
+    el('rect', { x: f(CX + 41.72 * U), y: f(p.L - hm), width: f(0.6 * U), height: f(2 * hm), fill: 'rgba(40,42,48,0.28)' }, gg);
+    el('rect', { x: f(CX + 37.2 * U), y: f(p.L - hm), width: f(0.7 * U), height: f(2 * hm), fill: 'rgba(40,42,48,0.22)' }, gg);
+  };
+
+  /* ---------- 主夹板（表盘侧）：珍珠纹、轴孔、宝石、柄轴槽 ---------- */
+  B.plate = function (p) {
+    p.cyl(0, 0, RP, 1.4, 'rh');
+    if (p.measure) return;
+    p.plan(0, 0, function (g) {
+      g.clip(clipOf(circPts(U * (RP - 0.12), 140)), function (g) {
+        perlage(g, RP, 1.22, 1.7);
+        g.c(BAR[0] * U, BAR[1] * U, 8.95 * U, { fill: 'rgba(110,114,124,0.13)', stroke: 'rgba(60,62,70,0.42)', 'stroke-width': 0.55 });
+        g.p('M' + f(18.7 * U) + ',' + f(-0.62 * U) + 'L' + f(13.2 * U) + ',' + f(-0.62 * U) + 'A' + f(0.62 * U) + ',' + f(0.62 * U) + ' 0 0 0 ' + f(13.2 * U) + ',' + f(0.62 * U) + 'L' + f(18.7 * U) + ',' + f(0.62 * U) + 'Z', { fill: tHole });
+        hole(g, 0, 0, 0.42); hole(g, MW[0] * U, MW[1] * U, 0.3); hole(g, SW[0] * U, SW[1] * U, 0.3);
+        hole(g, 10.0 * U, 3.2 * U, 0.36); hole(g, 10.9 * U, -3.6 * U, 0.36);
+        hole(g, -2.8 * U, 16.0 * U, 0.3); hole(g, -5.6 * U, -15.3 * U, 0.3);
+        jewel(g, W3P[0] * U, W3P[1] * U, 0.5); jewel(g, W4P[0] * U, W4P[1] * U, 0.5); jewel(g, EP[0] * U, EP[1] * U, 0.5); jewel(g, FP[0] * U, FP[1] * U, 0.5);
+        g.c(BAL[0] * U, BAL[1] * U, 1.25 * U, { fill: tGold, stroke: 'rgba(70,55,20,0.6)', 'stroke-width': 0.4 });
+        jewel(g, BAL[0] * U, BAL[1] * U, 0.64, true);
+      });
+      g.c(0, 0, 17.3 * U, { fill: 'none', stroke: 'rgba(255,255,255,0.75)', 'stroke-width': 0.6 });
+    });
+  };
+  MAT.rubber = { top: rad([['0', '#5a5a5e'], ['0.6', '#3a3a3e'], ['1', '#232326']]), side: lin([['0', '#1c1c1f'], ['0.3', '#5c5c61'], ['0.7', '#2e2e32'], ['1', '#18181b']], 0, 0, 1, 0), inner: '#2a2a2e' };
+
+  /* ---------- 发条盒：开口朝上，内见发条与条轴 ---------- */
+  B.barrel = function (p) {
+    var teeth = gearOutline(80, 0.211, 'gear'), c = p.xy(BAR[0], BAR[1]), cx = c[0], cy = c[1], hp = U * 2.6;
+    p._reg(planPts(teeth, cx, cy), planPts(teeth, cx, cy + hp));
+    p._reg(ellPts(cx, cy - U * 1.5, U * 0.48), ellPts(cx, cy - U * 0.5, U * 0.48));
+    if (p.measure) return;
+    var lc = lowerChain(planPts(teeth, cx, cy)), lcB = lowerChain(planPts(teeth, cx, cy + hp));
+    P(pd(lc, false) + chainD(lcB.reverse()) + 'Z', { fill: sGilt, stroke: EDGE, 'stroke-width': 0.5 }, p.g);
+    var Rin = U * 7.95, Br = KY * Rin, yf = cy + U * 2.0;
+    var gg = el('g', { 'clip-path': 'url(#' + clipOf(ellPts(cx, cy, Rin)) + ')' }, p.g);
+    el('ellipse', { cx: f(cx), cy: f(yf), rx: f(Rin), ry: f(Br), fill: tGiltIn }, gg);
+    var sg = el('g', { transform: 'matrix(1 0 0 ' + KY + ' ' + f(cx) + ' ' + f(yf) + ')' }, gg), sd = spiralD(1.78, 7.55, 6.5, 0.4);
+    el('path', { d: sd, fill: 'none', stroke: '#1d222b', 'stroke-width': f(U * 0.52), transform: 'translate(0,1.1)' }, sg);
+    el('path', { d: sd, fill: 'none', stroke: '#4b5566', 'stroke-width': f(U * 0.42) }, sg);
+    el('path', { d: sd, fill: 'none', stroke: 'rgba(196,210,230,0.6)', 'stroke-width': f(U * 0.1), transform: 'translate(0,-0.45)' }, sg);
+    P(innerD(cx, cy, Rin, U * 2.0), { fill: MAT.gilt.inner, stroke: EDGE, 'stroke-width': 0.5 }, gg);
+    p.plan(BAR[0], BAR[1], function (g) {
+      g.p(pd(teeth.map(function (q) { return [q[0] * U, q[1] * U]; })) + circD(0, 0, 7.95 * U), { fill: tGilt, 'fill-rule': 'evenodd', stroke: EDGE, 'stroke-width': 0.55 });
+      g.c(0, 0, 7.95 * U, { fill: 'none', stroke: 'rgba(255,255,255,0.75)', 'stroke-width': 0.6 });
+    });
+    // 条轴：轮毂 + 上轴榫
+    P(sideD(cx, cy - U * 0.5, U * 1.5, U * 2.5), { fill: sSteel, stroke: EDGE, 'stroke-width': 0.5 }, p.g);
+    el('ellipse', { cx: f(cx), cy: f(cy - U * 0.5), rx: f(U * 1.5), ry: f(KY * U * 1.5), fill: tSteel, stroke: EDGE, 'stroke-width': 0.5 }, p.g);
+    P(sideD(cx, cy - U * 1.5, U * 0.48, U * 1.0), { fill: sSteel, stroke: EDGE, 'stroke-width': 0.4 }, p.g);
+    el('ellipse', { cx: f(cx), cy: f(cy - U * 1.5), rx: f(U * 0.48), ry: f(KY * U * 0.48), fill: tSteel, stroke: EDGE, 'stroke-width': 0.4 }, p.g);
+    mark('发条', 'R', cx + 7.3 * U, yf + 0.8, p.L + 0.2);
+    mark('条轴', 'R', cx + U * 1.5 + 0.5, cy - U * 0.5 - 0.6, p.L + 0.1);
+  };
+  B.lid = function (p) {
+    p.cyl(BAR[0], BAR[1], 8.1, 0.8, 'gilt');
+    if (p.measure) return;
+    p.plan(BAR[0], BAR[1], function (g) {
+      g.c(0, 0, 6.6 * U, { fill: 'none', stroke: 'rgba(120,92,30,0.35)', 'stroke-width': 0.45 });
+      g.c(0, 0, 4.4 * U, { fill: 'none', stroke: 'rgba(120,92,30,0.3)', 'stroke-width': 0.45 });
+      hole(g, 0, 0, 0.55);
+    });
+  };
+
+  /* ---------- 轮系：中心轮、三轮、四轮、擒纵轮 ---------- */
+  B.cwheel = function (p) { p.wheel(0, 0, { N: 64, m: 0.175, t: 0.16, spokes: 5, rim: 0.42, hub: 0.95, spoke: 0.4, curve: 0.5, phase: 0.3, pin: { r: 0.875, h: 2.4, mat: 'steel' } }); };
+  B.wheel3 = function (p) { p.wheel(W3P[0], W3P[1], { N: 60, m: 0.175, t: 0.16, spokes: 5, rim: 0.42, hub: 0.92, spoke: 0.4, curve: -0.5, phase: 0.9, pin: { r: 0.875, h: 1.3, mat: 'steel' } }); };
+  B.wheel4 = function (p) { p.wheel(W4P[0], W4P[1], { N: 60, m: 0.175, t: 0.16, spokes: 5, rim: 0.42, hub: 0.9, spoke: 0.4, curve: 0.5, phase: 0.1, pin: { r: 0.7, h: 2.7, mat: 'steel' } }); };
+  B.escape = function (p) { p.wheel(EP[0], EP[1], { N: 15, m: 0.3333, kind: 'esc', t: 0.14, spokes: 4, rim: 0.3, hub: 0.6, spoke: 0.32, phase: 0.2, pin: { r: 0.7, h: 1.2, mat: 'steel' } }); };
+
+  /* ---------- 夹板：日内瓦波纹 + 倒角 + 宝石 + 螺孔 ---------- */
+  var BB_PTS = [[-8.8, -6.6], [-8.0, -10.0], [-5.6, -12.6], [-2.0, -13.4], [2.4, -13.0], [6.0, -12.0], [9.6, -10.4], [11.6, -8.6], [13.4, -10.3], [15.2, -9.6], [16.6, -7.0], [16.4, -3.6], [15.8, -0.6], [13.6, 1.0], [10.4, 1.8], [6.0, 2.0], [1.8, 1.8], [-3.2, 0.6], [-6.2, -2.0], [-7.9, -3.7]];
+  var TB_PTS = [[-15.2, -6.2], [-12.4, -6.0], [-8.6, -4.0], [-4.0, 1.0], [-3.7, 3.6], [-5.2, 5.4], [-7.4, 6.4], [-9.6, 8.0], [-14.2, 7.4], [-13.4, 5.6], [-12.4, 3.2], [-13.4, 2.6], [-15.8, 1.6], [-16.4, -2.0]];
+  var PB_PTS = [[-6.4, 6.4], [-4.6, 6.0], [-3.0, 6.8], [-2.2, 8.8], [-2.8, 10.8], [-4.6, 11.6], [-6.4, 10.6], [-7.0, 8.6]];
+  var CK_PTS = [[0, 4.1], [4.4, 4.7], [6.2, 8.0], [6.6, 9.4], [12.8, 8.4], [14.0, 9.9], [13.4, 12.1], [10.8, 12.7], [6.4, 12.6], [4.4, 15.9], [0, 16.5], [-4.4, 15.9], [-6.2, 10.3], [-4.4, 4.7]];
+  B.bridgeBarrel = function (p) {
+    p.slab(0, 0, BB_PTS, 1.15, 'rh', { stripes: { w: 1.7 }, face: function (g) {
+      jewel(g, 0, 0, 0.62); hole(g, BAR[0] * U, BAR[1] * U, 0.8);
+      hole(g, -6.6 * U, -10.0 * U, 0.62); hole(g, -3.4 * U, -11.2 * U, 0.62); hole(g, 11.4 * U, 0, 0.62);
+      hole(g, 15.0 * U, -8.5 * U, 0.36); hole(g, 15.75 * U, -6.4 * U, 0.3);   // 棘爪轴孔、棘爪簧柱孔
+    } });
+  };
+  B.bridgeTrain = function (p) {
+    p.slab(0, 0, TB_PTS, 1.0, 'rh', { stripes: { w: 1.7 }, face: function (g) {
+      jewel(g, W4P[0] * U, W4P[1] * U, 0.56); jewel(g, W3P[0] * U, W3P[1] * U, 0.56); jewel(g, EP[0] * U, EP[1] * U, 0.56);
+      hole(g, -13.6 * U, -4.9 * U, 0.62); hole(g, -12.8 * U, 6.9 * U, 0.62);
+    } });
+  };
+  B.bridgePallet = function (p) {
+    p.slab(0, 0, PB_PTS, 0.9, 'rh', { stripes: { w: 1.7 }, face: function (g) {
+      jewel(g, FP[0] * U, FP[1] * U, 0.5); hole(g, -4.4 * U, 10.5 * U, 0.5);
+    } });
+    if (!p.measure) { var c = p.xy(FP[0], FP[1]); mark('宝石轴承', 'L', c[0] - 0.68 * U, c[1] + 0.1, p.L + 0.05); }
+  };
+  function screwAt(x, y, r, h, slot) { return function (p) { p.screw(x, y, r, h, slot); }; }
+
+  /* ---------- 上条轮系：大钢轮、小钢轮、棘爪、棘爪簧 ---------- */
+  B.ratchet = function (p) { p.wheel(BAR[0], BAR[1], { N: 30, m: 0.3667, kind: 'rat', t: 0.45, round: { n: 4, r: 1.2, at: 2.95, phase: 0.7854 }, square: 0.56, sqA: 20 }); };
+  B.screwRatchet = function (p) { p.screw(BAR[0], BAR[1], 0.95, 0.9, 25); };
+  B.crownWheel = function (p) { p.wheel(CRW[0], CRW[1], { N: 24, m: 0.3333, kind: 'rat', rev: true, t: 0.4, bore: 0.95 }); };
+  B.screwCrown = function (p) { p.screw(CRW[0], CRW[1], 0.85, 0.85, -40); };
+  B.screwCock = screwAt(11.2, 10.3, 0.8, 0.85, -15);
+  B.click = function (p) {                     // 棘爪：钩住大钢轮右上缘的齿
+    var px = 15.0, py = -8.5, ux = -0.9935, uy = 0.1065, vx = -uy, vy = ux;
+    var fk = [[-0.6, -0.3], [-0.5, 0.5], [0.4, 0.7], [1.5, 0.35], [2.3, 0.5], [3.15, -0.15], [3.1, -0.65], [2.2, -0.55], [1.3, -0.45], [0.3, -0.6]];
+    p.slab(0, 0, fk.map(function (q) { return [px + q[0] * ux + q[1] * vx, py + q[0] * uy + q[1] * vy]; }), 0.45, 'steel', {
+      face: function (g) { hole(g, px * U, py * U, 0.36); }
+    });
+  };
+  B.clickSpring = function (p) {                // 棘爪簧：顶住棘爪尾部的蓝钢簧片
+    p.slab(0, 0, [[15.9, -6.3], [16.3, -7.0], [16.2, -7.9], [15.75, -8.3], [15.6, -8.0], [16.0, -7.7], [16.05, -7.0], [15.65, -6.5]], 0.12, 'blue', {
+      raw: true, noBevel: true, over: function (g) { g.c(15.75 * U, -6.4 * U, 0.3 * U, { fill: tSteel, stroke: EDGE, 'stroke-width': 0.35 }); }
+    });
+  };
+
+  /* ---------- 擒纵机构：擒纵叉（带叉瓦） ---------- */
+  B.fork = function (p) {
+    var fk = [[0.55, -0.24], [3.35, -0.34], [3.95, -0.66], [3.95, -0.25], [3.5, -0.2], [3.5, 0.2], [3.95, 0.25], [3.95, 0.66], [3.35, 0.34], [0.55, 0.24], [-0.3, 0.55], [-1.7, 1.2], [-2.05, 0.78], [-0.85, 0.12], [-0.85, -0.12], [-2.05, -0.78], [-1.7, -1.2], [-0.3, -0.55]];
+    var loc = function (s, t) { return [FP[0] + s * FU[0] + t * FV[0], FP[1] + s * FU[1] + t * FV[1]]; };
+    var ang = Math.atan2(FU[1], FU[0]) * 180 / Math.PI, stones = [[-1.78, 0.98, 38], [-1.78, -0.98, -38]];
+    p.slab(0, 0, fk.map(function (q) { return loc(q[0], q[1]); }), 0.3, 'steel', { raw: true, face: function (g) {
+      hole(g, FP[0] * U, FP[1] * U, 0.3);
+      stones.forEach(function (s) {
+        var q = loc(s[0], s[1]);
+        g.g({ transform: 'translate(' + f(q[0] * U) + ',' + f(q[1] * U) + ') rotate(' + f(ang + s[2]) + ')' }).r(-0.34 * U, -0.17 * U, 0.68 * U, 0.34 * U, { fill: tRuby, stroke: 'rgba(80,6,28,0.6)', 'stroke-width': 0.3 });
+      });
+    } });
+    if (!p.measure) { var c = p.xy(FP[0], FP[1]), q = loc(stones[0][0], stones[0][1]); mark('叉瓦', 'L', c[0] + U * (q[0] - FP[0]) - 0.5, c[1] + KY * U * (q[1] - FP[1]), p.L + 0.05); }
+  };
+
+  /* ---------- 摆轮：摆环 + 双臂 + 调速螺丝，摆轴 ---------- */
+  B.balance = function (p) {
+    var c = p.xy(BAL[0], BAL[1]), cx = c[0], cy = c[1], R = U * 5.0, hp = U * 0.95, Ri = U * 4.4;
+    p._reg(ellPts(cx, cy, R), ellPts(cx, cy + hp, R));
+    p._reg(ellPts(cx, cy - U * 1.15, U * 0.4), ellPts(cx, cy, U * 0.4));
+    if (p.measure) return;
+    P(sideD(cx, cy, R, hp), { fill: sGilt, stroke: EDGE, 'stroke-width': 0.5 }, p.g);
+    P(innerD(cx, cy, Ri, hp), { fill: MAT.gilt.inner, stroke: EDGE, 'stroke-width': 0.45 }, p.g);
+    p.plan(BAL[0], BAL[1], function (g) {
+      g.p(circD(0, 0, 5.0 * U) + circD(0, 0, 4.4 * U), { fill: tGilt, 'fill-rule': 'evenodd', stroke: EDGE, 'stroke-width': 0.5 });
+      var ar = g.g({ transform: 'rotate(28)' }), i;
+      ar.p('M' + f(-4.5 * U) + ',' + f(-0.5 * U) + 'L' + f(4.5 * U) + ',' + f(-0.5 * U) + 'L' + f(4.5 * U) + ',' + f(0.5 * U) + 'L' + f(-4.5 * U) + ',' + f(0.5 * U) + 'Z', { fill: tGilt, stroke: EDGE, 'stroke-width': 0.45 });
+      ar.c(0, 0, 0.92 * U, { fill: tGilt, stroke: EDGE, 'stroke-width': 0.45 });
+      for (i = 0; i < 8; i++) { var a = i * Math.PI / 4 + Math.PI / 8; g.c(4.92 * U * Math.cos(a), 4.92 * U * Math.sin(a), 0.3 * U, { fill: tGold, stroke: 'rgba(70,55,20,0.7)', 'stroke-width': 0.35 }); }
+    });
+    P(sideD(cx, cy - U * 1.15, U * 0.4, U * 1.15), { fill: sSteel, stroke: EDGE, 'stroke-width': 0.4 }, p.g);
+    el('ellipse', { cx: f(cx), cy: f(cy - U * 1.15), rx: f(U * 0.4), ry: f(KY * U * 0.4), fill: tSteel, stroke: EDGE, 'stroke-width': 0.4 }, p.g);
+    mark('摆轴', 'L', cx - U * 0.4 - 0.45, cy - U * 1.05, p.L + 0.05);
+  };
+  B.hairspring = function (p) {
+    var c = p.xy(BAL[0], BAL[1]), cx = c[0], cy = c[1];
+    p._reg(ellPts(cx, cy - U * 0.75, U * 0.5), ellPts(cx, cy + U * 0.2, U * 4.0));
+    if (p.measure) return;
+    p.plan(BAL[0], BAL[1], function (g) { g.p(spiralD(0.66, 3.95, 7.5, 1.2), { fill: 'none', stroke: '#1f42b8', 'stroke-width': 0.5, 'stroke-linecap': 'round' }); });
+    P(sideD(cx, cy - U * 0.75, U * 0.5, U * 0.75), { fill: sSteel, stroke: EDGE, 'stroke-width': 0.4 }, p.g);
+    el('ellipse', { cx: f(cx), cy: f(cy - U * 0.75), rx: f(U * 0.5), ry: f(KY * U * 0.5), fill: tSteel, stroke: EDGE, 'stroke-width': 0.4 }, p.g);
+  };
+  B.cock = function (p) {                     // 摆轮夹板：防震器、防震簧、外桩、快慢针
+    var ra = -0.2443, ru = [Math.cos(ra), Math.sin(ra)], rv = [-ru[1], ru[0]];
+    function rp(s, t) { return [(BAL[0] + s * ru[0] + t * rv[0]) * U, (BAL[1] + s * ru[1] + t * rv[1]) * U]; }
+    var reg = [rp(0.58, -0.17), rp(3.9, -0.19), rp(4.42, -0.28), rp(4.42, 0.28), rp(3.9, 0.19), rp(0.58, 0.17), rp(-0.58, 0.16), rp(-7.6, 0.1), rp(-7.6, -0.1), rp(-0.58, -0.16)];
+    var pin = rp(4.05, 0);
+    p.slab(0, 0, CK_PTS, 1.15, 'rh', {
+      stripes: { w: 1.7 },
+      face: function (g) {
+        var bx = BAL[0] * U, by = BAL[1] * U, i, a;
+        g.c(bx, by, 1.42 * U, { fill: tGold, stroke: 'rgba(70,55,20,0.65)', 'stroke-width': 0.45 });
+        g.c(bx, by, 1.05 * U, { fill: tRuby, stroke: 'rgba(80,6,28,0.6)', 'stroke-width': 0.4 });
+        g.c(bx, by, 0.24 * U, { fill: '#2a0a14' });
+        g.c(bx, by, 0.98 * U, { fill: 'none', stroke: '#1c3fae', 'stroke-width': 1.0 });
+        for (i = 0; i < 3; i++) { a = i * 2.0944 + 0.5; g.l(bx + 0.86 * U * Math.cos(a), by + 0.86 * U * Math.sin(a), bx + 1.38 * U * Math.cos(a), by + 1.38 * U * Math.sin(a), { stroke: '#1c3fae', 'stroke-width': 0.9 }); }
+        g.r(bx + 3.4 * U, by - 1.35 * U, 0.9 * U, 0.9 * U, { fill: tSteel, stroke: EDGE, 'stroke-width': 0.4 });
+        hole(g, 11.2 * U, 10.3 * U, 0.6);
+      },
+      over: function (g) {
+        g.g({ transform: 'translate(0,0.7)' }).p(pd(reg), { fill: '#0c1a5c' });
+        g.p(pd(reg), { fill: tHand, stroke: 'rgba(12,24,90,0.7)', 'stroke-width': 0.35 });
+        g.p(circD(BAL[0] * U, BAL[1] * U, 0.6 * U) + circD(BAL[0] * U, BAL[1] * U, 0.34 * U), { fill: tHand, 'fill-rule': 'evenodd', stroke: 'rgba(12,24,90,0.7)', 'stroke-width': 0.35 });
+        g.c(pin[0], pin[1], 0.2 * U, { fill: tSteel, stroke: EDGE, 'stroke-width': 0.3 });
+      }
+    });
+    if (!p.measure) {
+      var c = p.xy(BAL[0], BAL[1]);
+      mark('快慢针', 'L', c[0] + U * (-7.6 * ru[0]) - 0.5, c[1] + KY * U * (-7.6 * ru[1]), p.L + 0.2);
+      mark('防震簧', 'L', c[0] - 1.5 * U - 0.4, c[1] - 0.2, p.L + 0.1);
+    }
+  };
+
+  /* ---------- 表壳（带表耳、柄轴管）与底盖 ---------- */
+  var LUG = [[-12.8, 18.6], [-13.7, 23.0], [-12.6, 25.7], [-10.5, 26.0], [-9.2, 24.5], [-8.6, 19.6]];
+  function mirY(pts) { return pts.map(function (q) { return [q[0], -q[1]]; }); }
+  function mirX(pts) { return pts.map(function (q) { return [-q[0], q[1]]; }); }
+  B.case = function (p) {
+    var yt = p.L + U * 1.7 - 1.1547 * U * 1.45, xa = CX + 21.6 * U, xb = CX + 25.7 * U, hh = 1.1547 * U * 1.45;
+    p._reg(ellPts(CX, p.L, U * 22), ellPts(CX, p.L + U * 3.4, U * 22));
+    p._reg([[xa, yt], [xb, yt]], [[xa, yt + 2 * hh], [xb, yt + 2 * hh]]);
+    if (p.measure) return;
+    [mirY(LUG), mirX(mirY(LUG))].forEach(function (s) { p.slab(0, 0, s, 3.4, 'case'); });
+    p.ring(0, 0, 22, 18.6, 3.4, 'case', { brush: true });
+    [LUG, mirX(LUG)].forEach(function (s) { p.slab(0, 0, s, 3.4, 'case'); });
+    el('rect', { x: f(xa), y: f(yt), width: f(xb - xa), height: f(2 * hh), fill: sRod, stroke: EDGE, 'stroke-width': 0.5 }, p.g);
+    el('rect', { x: f(xb - 1.4), y: f(yt), width: 1.4, height: f(2 * hh), fill: 'rgba(40,42,48,0.3)' }, p.g);
+  };
+  B.caseback = function (p) {                 // 底盖（内侧朝上）：法兰盘 + 螺纹圈 + 防水圈
+    var hp = U * 1.0, hc = U * 2.3, cx = CX, cy = p.L, R = U * 21, Rc = U * 18.35, i;
+    p._reg(ellPts(cx, cy - hc, U * 19.0), ellPts(cx, cy + hp, R));
+    if (p.measure) return;
+    P(sideD(cx, cy, R, hp), { fill: sCase, stroke: EDGE, 'stroke-width': 0.6 }, p.g);
+    el('ellipse', { cx: f(cx), cy: f(cy), rx: f(R), ry: f(KY * R), fill: tCase, stroke: EDGE, 'stroke-width': 0.6 }, p.g);
+    for (i = 0; i < 3; i++) el('ellipse', { cx: f(cx), cy: f(cy), rx: f(U * (20.3 - i * 0.45)), ry: f(KY * U * (20.3 - i * 0.45)), fill: 'none', stroke: 'rgba(90,94,102,0.22)', 'stroke-width': 0.5 }, p.g);
+    // 螺纹圈
+    P(sideD(cx, cy - hc, Rc, hc + 0.4), { fill: sCase, stroke: EDGE, 'stroke-width': 0.55 }, p.g);
+    for (i = 1; i < 6; i++) P('M' + f(cx - Rc) + ',' + f(cy - hc + i * hc / 6) + 'A' + f(Rc) + ',' + f(KY * Rc) + ' 0 0 0 ' + f(cx + Rc) + ',' + f(cy - hc + i * hc / 6), { fill: 'none', stroke: 'rgba(50,52,58,0.4)', 'stroke-width': 0.45 }, p.g);
+    el('ellipse', { cx: f(cx), cy: f(cy - hc), rx: f(Rc), ry: f(KY * Rc), fill: tCase, stroke: EDGE, 'stroke-width': 0.6 }, p.g);
+    el('ellipse', { cx: f(cx), cy: f(cy - hc), rx: f(U * 17.2), ry: f(KY * U * 17.2), fill: 'none', stroke: 'rgba(90,94,102,0.25)', 'stroke-width': 0.5 }, p.g);
+    // 防水圈
+    var g0 = U * 0.55, yt = cy - hc - g0, R1 = U * 19.0, R0 = U * 18.2, Mr = MAT.rubber;
+    P(innerD(cx, yt, R0, g0 + U * 0.1), { fill: Mr.inner, stroke: EDGE, 'stroke-width': 0.45 }, p.g);
+    P(sideD(cx, yt, R1, g0), { fill: Mr.side, stroke: EDGE, 'stroke-width': 0.5 }, p.g);
+    P(ellD(cx, yt, R1) + ellD(cx, yt, R0), { fill: Mr.top, 'fill-rule': 'evenodd', stroke: EDGE, 'stroke-width': 0.5 }, p.g);
+    mark('底盖防水圈', 'L', cx - R1 - 0.5, yt + 0.4, p.L + 0.1);
+  };
+  B.bezel = function (p) { p.ring(0, 0, 22, 18.3, 1.5, 'case', { chamfer: true }); };
+  /* ================= 装配：自表镜至底盖，沿中轴逐层下落 ================= */
+  function L(id) { return byId[id].L; }
+  function mx(n, v) { return Math.max(n === null ? -1e9 : n, v); }
+  function markKey(name, key) { marks.forEach(function (m) { if (m.name === name) m.key = key; }); }
+  part('bezel', '表圈', { min: 0 }).tag('R', 0.5, 0, -4);
+  part('crystal', '表镜', { fix: function () { return L('bezel') - 0.72 * KY * U * 22; } }).tag('L', 0.5, 0, 0);
+  var HM = measureLevel('handMin', ['bezel'], 4); if (HM === null) HM = 0;   // 以最长的分针定指针层
+  part('handHour', '时针', { fix: function () { return HM + 2.4; } }).tag('L', 0.5, 0, -6);
+  part('handSec', '小秒针', { fix: function () { return HM + 1.6; } }).tag('L', 0.5, 0, 0);
+  part('handMin', '分针', { fix: function () { return HM; } }).tag('R', 0.5, 0, -8);
+  part('dial', '表盘', { b: ['handHour', 'handSec', 'handMin'], gap: 4 }).tag('L', 0.5, 0, 3);
+  // 时轮与分轮：分轮完全落在表盘下缘之下（不探入表盘轮廓）
+  var HN = measureLevel('hourWheel', ['dial'], 4), CN = measureLevel('cannon', ['dial'], 3);
+  part('hourWheel', '时轮', { fix: function () { return Math.max(HN, CN + U * 2.2 + 2); } }).tag('L', 0.5, 0, 1);
+  part('cannon', '分轮', { fix: function () { return L('hourWheel') - U * 2.2 - 2; } }).tag('L', 0.5, 0, -1.5);
+  part('minuteWheel', '跨轮', { b: ['dial', 'hourWheel', 'cannon'] }).tag('L', 0.5, 0, 0);
+  part('settingWheel', '拨针轮', { b: ['dial'], gap: 3, fix: function (n) { return mx(n, L('cannon') + 12); } }).tag('L', 0.5, 0, 0);
+  // 拨针/上条机构（3 点位）。各层显式定高：压板/立轮/离合轮最靠近表盘，向下依次 离合杆 ← 拉档簧 ← 拉档；柄轴带表冠抽出到表盘右侧空白处
+  var P0 = measureLevel('windPinion', ['dial'], 3);
+  part('setLever', '拉档', { fix: function () { return P0 + 29; } }).tag('R', 0.5, 0, 0);
+  part('yoke', '离合杆', { fix: function () { return P0 + 17; } }).tag('R', 1, 0, 0);
+  part('setSpring', '拉档簧', { fix: function () { return P0 + 17; } }).tag('R', 0, 0, 0);
+  part('setBridge', '拉档压板', { fix: function () { return P0 - 8; } }).at('R', 11.3, 4.75, 0, 1.3);
+  part('windPinion', '立轮', { fix: function () { return P0; } }).tag('R', 1, 0, 0);
+  part('clutchWheel', '离合轮', { fix: function () { return P0 - 8; } }).tag('R', 0, 0, 0);
+  part('stem', '柄轴', { fix: function () { return P0 - 46; } }).at('R', 30.0, 0, 0, -2.45);
+  byId.stem.elbow = true;
+  part('crown', '表冠', { fix: function () { return L('stem'); } }).tag('R', 0, 0, 0);
+  byId.stem.key = byId.crown.anchor[1] - PITCH;
+  var K0 = byId.clutchWheel.anchor[1];
+  byId.windPinion.key = K0 + PITCH - 0.1; markKey('压板螺丝', K0 + 2 * PITCH - 0.1); byId.setBridge.key = K0 + 3 * PITCH - 0.1;
+  byId.yoke.key = K0 + 4 * PITCH - 0.1; byId.setSpring.key = K0 + 5 * PITCH - 0.1; byId.setLever.key = K0 + 6 * PITCH - 0.1;
+  part('plate', '主夹板', { b: ['*'], gap: 3 }).tag('L', 0.5, 0, 4);
+  // 机芯背面（自上而下即自主夹板向底盖）
+  part('barrel', '发条盒', { b: ['plate'], gap: 3 }).tag('L', 0.35, 0, 0);
+  part('lid', '条盒盖', { b: ['barrel', 'plate'] }).tag('R', 0.5, 0, -2);
+  part('cwheel', '中心轮', { b: ['lid', 'barrel', 'plate'] }).tag('R', 0.5, 0, 0);
+  part('wheel4', '四轮', { b: ['cwheel', 'lid', 'barrel', 'plate'] }).tag('L', 0.5, 0, 0);
+  part('wheel3', '三轮', { b: ['cwheel', 'wheel4'] }).tag('L', 0.5, 0, 0);
+  part('escape', '擒纵轮', { b: ['wheel3', 'wheel4', 'cwheel'] }).tag('L', 0.55, 0, 0.5);
+  part('bridgeBarrel', '条盒夹板', { b: ['cwheel', 'wheel3', 'wheel4', 'escape', 'lid'] }).tag('L', 1, 0, 0);
+  byId.bridgeBarrel.key = byId.bridgeBarrel.anchor[1] + 5;   // 夹板行在螺丝行之下（螺丝引线从夹板锚点上方走过）
+  B.bbScrew1 = screwAt(-6.6, -10.0, 0.72, 0.8, 20); B.bbScrew2 = screwAt(-3.4, -11.2, 0.72, 0.8, -35); B.bbScrew3 = screwAt(11.4, 0, 0.72, 0.8, 70);
+  // 夹板背面的小件（螺丝、棘爪）悬停在各自螺孔上方、画在夹板面之上，而不是落到夹板下缘之外
+  part('bbScrew1', '条盒夹板螺丝', { fix: function () { return L('bridgeBarrel') + 5; } }).tag('L', 0.5, 0, 0);
+  part('bbScrew2', '', { fix: function () { return L('bridgeBarrel') + 5; } }).tag('L', 0.5, 0, 0);
+  byId.bbScrew1.key = byId.bridgeBarrel.anchor[1] - 17;
+  part('bbScrew3', '夹板螺丝', { b: ['bridgeBarrel'] }).tag('R', 0.5, 0, 0);
+  part('bridgeTrain', '过轮夹板', { b: ['wheel3', 'wheel4', 'escape', 'bridgeBarrel'] }).tag('L', 0.5, 0, -3);
+  B.tbScrew1 = screwAt(-13.6, -4.9, 0.72, 0.8, -50); B.tbScrew2 = screwAt(-12.8, 6.9, 0.72, 0.8, 10);
+  part('tbScrew1', '过轮夹板螺丝', { b: ['bridgeTrain'] }).tag('L', 0.5, 0, 0);
+  part('tbScrew2', '', { b: ['bridgeTrain'] }).tag('L', 0.5, 0, 0);
+  part('ratchet', '大钢轮', { b: ['bridgeBarrel', 'bbScrew3'] }).tag('R', 0, 0, -0.5);
+  part('screwRatchet', '大钢轮螺丝', { b: ['ratchet'] }).tag('R', 1, 0, 0);
+  part('crownWheel', '小钢轮', { b: ['bridgeBarrel', 'bbScrew3', 'ratchet', 'screwRatchet'], fix: function (n) { return mx(n, L('screwRatchet') + 20); } }).tag('R', 1, 0, 0);
+  part('screwCrown', '小钢轮螺丝', { b: ['crownWheel'] }).tag('R', 0.5, 0, 0);
+  part('click', '棘爪', { fix: function () { return L('bridgeBarrel') + 5; } }).tag('R', 0.5, 0, 0);
+  part('clickSpring', '棘爪簧', { fix: function () { return L('bridgeBarrel') + 5; } }).tag('R', 0.5, 0, 0);
+  var FN = measureLevel('fork', ['bridgeTrain', 'tbScrew1', 'tbScrew2'], GAP); if (FN === null) FN = 0;
+  part('fork', '擒纵叉', { fix: function () { return FN + 20; } }).tag('R', 1, 0, 0);
+  byId.fork.key = byId.screwRatchet.anchor[1] + 2;            // 擒纵叉的引线从大钢轮螺丝下方、小钢轮上方穿过
+  part('bridgePallet', '擒纵叉夹板', { b: ['fork', 'bridgeTrain'] }).tag('L', 0.5, 0, 0);
+  B.pbScrew1 = screwAt(-4.4, 10.5, 0.6, 0.7, 60);
+  part('pbScrew1', '擒纵叉夹板螺丝', { b: ['bridgePallet'] }).tag('L', 0.5, 0, 0);
+  part('balance', '摆轮', { b: ['bridgePallet', 'bridgeTrain', 'bridgeBarrel', 'fork', 'click', 'clickSpring', 'pbScrew1'] }).tag('L', 0.5, 0, 0);
+  part('hairspring', '游丝', { b: ['balance'] }).tag('L', 0.5, 0, 0);
+  part('cock', '摆轮夹板', { b: ['hairspring', 'screwRatchet', 'screwCrown', 'crownWheel', 'ratchet', 'bridgeBarrel', 'pbScrew1'] }).tag('L', 0.5, 0, -1);
+  part('screwCock', '摆轮夹板螺丝', { b: ['cock'] }).tag('R', 0.5, 0, 0);
+  byId.bbScrew1.extra = [byId.bbScrew2.anchor]; byId.tbScrew1.extra = [byId.tbScrew2.anchor];
+  part('case', '表壳', { b: ['*'], gap: 4 }).tag('R', 0.5, 0, -2);
+  part('caseback', '底盖', { b: ['case'], gap: 3 }).tag('R', 0.5, 0, -4);
+
+  // 编号 = 真实装配顺序（自表镜向底盖；先宿主、后装入其上的小件）。零件写 id，标注点写名称。
+  var ORDER = ['crystal', 'bezel', 'handMin', 'handHour', 'handSec', 'dial', '时标', 'cannon', 'hourWheel', 'minuteWheel', 'settingWheel',
+    'stem', 'crown', 'clutchWheel', 'windPinion', 'setBridge', '压板螺丝', 'setSpring', 'yoke', 'setLever', 'plate',
+    'barrel', '条轴', '发条', 'lid', 'cwheel', 'wheel4', 'wheel3', 'escape', 'bridgeBarrel', 'bbScrew1', 'bbScrew3', 'click', 'clickSpring',
+    'bridgeTrain', 'tbScrew1', 'ratchet', 'screwRatchet', 'crownWheel', 'screwCrown', 'fork', '叉瓦', 'bridgePallet', '宝石轴承', 'pbScrew1',
+    'balance', '摆轴', 'hairspring', 'cock', '防震簧', '快慢针', 'screwCock', 'case', 'caseback', '底盖防水圈'];
+  ORDER.forEach(function (k, i) {
+    if (byId[k]) byId[k].rank = i; else marks.forEach(function (m) { if (m.name === k) m.rank = i; });
+  });
+
+  /* ================= 竖直范围与装配点划线 ================= */
+  var y0 = Infinity, y1 = -Infinity, k;
+  parts.forEach(function (p) { for (k in p.top) if (p.top[k] < y0) y0 = p.top[k]; for (k in p.bot) if (p.bot[k] > y1) y1 = p.bot[k]; });
+  var DY = 540 - (y0 + y1) / 2;
+  gParts.setAttribute('transform', 'translate(0,' + f(DY) + ')');
+  function axis(x, ya, yb, w, op) { el('line', { x1: f(x), y1: f(ya + DY), x2: f(x), y2: f(yb + DY), stroke: '#57524b', 'stroke-width': w, 'stroke-dasharray': '10 3.5 2 3.5', opacity: op }, gAxis); }
+  function span(id) { var p = byId[id], a = Infinity, b = -Infinity, k; for (k in p.top) if (p.top[k] < a) a = p.top[k]; for (k in p.bot) if (p.bot[k] > b) b = p.bot[k]; return [a, b]; }
+  axis(CX, y0 - 14, y1 + 14, 0.9, 0.85);                              // 主装配轴线（贯穿全部同轴零件）
+  axis(CX + U * BAR[0], span('barrel')[0] - 3, span('screwRatchet')[1] + 3, 0.6, 0.5);
+  axis(CX + U * CRW[0], span('crownWheel')[0] - 3, span('screwCrown')[1] + 3, 0.6, 0.5);
+  axis(CX + U * W4P[0], span('wheel4')[0] - 4, span('bridgeTrain')[1] + 3, 0.55, 0.45);
+  axis(CX + U * W3P[0], span('wheel3')[0] - 4, span('bridgeTrain')[1] + 3, 0.55, 0.45);
+  axis(CX + U * EP[0], span('escape')[0] - 4, span('bridgeTrain')[1] + 3, 0.55, 0.45);
+  axis(CX + U * FP[0], span('fork')[0] - 4, span('pbScrew1')[1] + 3, 0.55, 0.45);
+  el('line', { x1: f(CX + 8 * U), y1: f(L('stem') + DY), x2: f(CX + 43.2 * U), y2: f(L('stem') + DY), stroke: '#57524b', 'stroke-width': 0.6, 'stroke-dasharray': '10 3.5 2 3.5', opacity: 0.5 }, gAxis);
+
+  /* ================= 引线与两侧标注栏 ================= */
+  var XL = 392, XR = 1528, TOP = 40, BOT = 1040;
+  el('line', { x1: 398, y1: 34, x2: 398, y2: 1046, stroke: '#cdc6ba', 'stroke-width': 1 }, gAxis);
+  el('line', { x1: 1522, y1: 34, x2: 1522, y2: 1046, stroke: '#cdc6ba', 'stroke-width': 1 }, gAxis);
+  var labels = [];
+  parts.forEach(function (p) {
+    if (!p.name || !p.anchor) return;
+    labels.push({ name: p.name, side: p.side, key: p.key, elbow: p.elbow, rank: p.rank, a: [{ x: p.anchor[0], y: p.anchor[1] }].concat((p.extra || []).map(function (e) { return { x: e[0], y: e[1] }; })) });
+  });
+  marks.forEach(function (m) { labels.push({ name: m.name, side: m.side, key: m.key, rank: m.rank, a: [{ x: m.x, y: m.y }] }); });
+  labels.forEach(function (l) { l.k = l.key === undefined ? l.a[0].y : l.key; });   // 目标行（默认取锚点高度）
+  labels.sort(function (a, b) { return a.rank - b.rank || a.a[0].y - b.a[0].y || a.a[0].x - b.a[0].x; });   // 编号 = 装配顺序（自表镜向底盖）
+  labels.forEach(function (l, i) { l.num = ('0' + (i + 1)).slice(-2); });
+  function isotonic(v) {                      // 保序回归：标注行单调、行距不小于 PITCH
+    var val = [], w = [], out = [], i, j;
+    for (i = 0; i < v.length; i++) {
+      val.push(v[i]); w.push(1);
+      while (val.length > 1 && val[val.length - 2] > val[val.length - 1]) {
+        var ww = w[w.length - 2] + w[w.length - 1];
+        val[val.length - 2] = (val[val.length - 2] * w[w.length - 2] + val[val.length - 1] * w[w.length - 1]) / ww;
+        w[w.length - 2] = ww; val.pop(); w.pop();
+      }
+    }
+    for (i = 0; i < val.length; i++) for (j = 0; j < w[i]; j++) out.push(val[i]);
+    return out;
+  }
+  ['L', 'R'].forEach(function (side) {
+    var ls = labels.filter(function (l) { return l.side === side; }).sort(function (a, b) { return a.k - b.k; }), n = ls.length, i, rows = [];
+    for (i = 0; i < n; i++) rows.push(ls[i].k - i * PITCH);
+    rows = isotonic(rows);
+    for (i = 0; i < n; i++) rows[i] += i * PITCH + DY;
+    if (rows[0] < TOP) { var d = TOP - rows[0]; rows = rows.map(function (y) { return y + d; }); }
+    if (rows[n - 1] > BOT) { d = rows[n - 1] - BOT; if (rows[0] - d < TOP) d = (rows[0] - TOP - (BOT - rows[n - 1])) / 2; rows = rows.map(function (y) { return y - d; }); }
+    ls.forEach(function (l, k) { l.row = rows[k]; });
+  });
+  var segs = [], LS = { fill: 'none', stroke: '#6a645c', 'stroke-width': 0.7 };
+  labels.forEach(function (l) {
+    var xe = l.side === 'L' ? XL : XR;
+    l.a.forEach(function (a) {
+      var y = a.y + DY;
+      if (l.elbow) {                        // 折线引线：先竖直引出，再水平接到标注栏
+        P('M' + f(a.x) + ',' + f(y) + 'V' + f(l.row) + 'H' + f(xe), LS, gLead);
+        segs.push([a.x, y, a.x, l.row, l], [a.x, l.row, xe, l.row, l]);
+      } else {
+        P('M' + f(a.x) + ',' + f(y) + 'L' + f(xe) + ',' + f(l.row), LS, gLead);
+        segs.push([a.x, y, xe, l.row, l]);
+      }
+      el('circle', { cx: f(a.x), cy: f(y), r: 1.9, fill: '#4a453f' }, gLead);
+    });
+    var t = el('text', { x: l.side === 'L' ? 384 : 1536, y: f(l.row + 0.5), 'text-anchor': l.side === 'L' ? 'end' : 'start', 'dominant-baseline': 'central' }, gText);
+    el('tspan', { 'class': 'n' }, t).textContent = l.num;
+    el('tspan', { 'class': 't', dx: 9 }, t).textContent = l.name;
+  });
+  // 引线交叉自检（同一标注的多条引线共端点，不计）
+  function cross(s, t) {
+    if (s[4] === t[4]) return false;
+    var ax = s[0], ay = s[1], bx = s[2], by = s[3], cx = t[0], cy = t[1], dx = t[2], dy = t[3];
+    function o(p, q, r) { var v = (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]); return v > 0 ? 1 : v < 0 ? -1 : 0; }
+    var o1 = o([ax, ay], [bx, by], [cx, cy]), o2 = o([ax, ay], [bx, by], [dx, dy]), o3 = o([cx, cy], [dx, dy], [ax, ay]), o4 = o([cx, cy], [dx, dy], [bx, by]);
+    return o1 !== o2 && o3 !== o4 && o1 && o2 && o3 && o4;
+  }
+  var crossed = [];
+  for (var i = 0; i < segs.length; i++) for (var j = i + 1; j < segs.length; j++) if (cross(segs[i], segs[j])) crossed.push([segs[i][4].name, segs[j][4].name]);
+  // 引线压过其它零件图的自检（按列轮廓逐像素判断）
+  var over = [];
+  segs.forEach(function (s) {
+    var x0 = Math.min(s[0], s[2]), x1 = Math.max(s[0], s[2]);
+    parts.forEach(function (q) {
+      if (q.name === s[4].name) return;
+      var n = 0;
+      for (var x = Math.ceil(x0); x <= x1; x++) {
+        if (!(x in q.top) || !(x in q.bot)) continue;
+        if (s[2] === s[0]) continue;
+        var y = s[1] + (s[3] - s[1]) * (x - s[0]) / (s[2] - s[0]);
+        if (y > q.top[x] + DY + 0.6 && y < q.bot[x] + DY - 0.6) n++;
+      }
+      if (n >= 2) over.push(s[4].name + '>' + q.name + ':' + n);
+    });
+  });
+
+  /* ================= 等比缩放并居中适配窗口 ================= */
+  var stage = document.getElementById('stage');
+  function fit() {
+    var s = Math.min(window.innerWidth / W, window.innerHeight / H);
+    stage.style.width = (W * s) + 'px'; stage.style.height = (H * s) + 'px';
+  }
+  fit(); window.addEventListener('resize', fit);
+  window.__mv = { parts: parts.length, labels: labels.length, crossings: crossed, over: over, height: Math.round(y1 - y0), top: Math.round(y0 + DY), bottom: Math.round(y1 + DY), scale: U };
+})();
+</script>
+</body>
+</html>

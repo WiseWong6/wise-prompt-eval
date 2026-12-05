@@ -1,0 +1,5100 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#f4f2e8" />
+    <link rel="icon" href="data:," />
+    <title>亚马逊果冻</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        margin: 0;
+        width: 100%;
+        height: 100%;
+        color: #263e34;
+        background: #f5f3ea;
+        font-family:
+          "Helvetica Neue", "PingFang SC", "Microsoft YaHei", sans-serif;
+      }
+      button,
+      input {
+        font: inherit;
+      }
+      button {
+        color: inherit;
+        cursor: pointer;
+        touch-action: manipulation;
+      }
+      button:focus-visible,
+      input:focus-visible {
+        outline: 2px solid #a45b33;
+        outline-offset: 3px;
+      }
+      button {
+        border: 0;
+      }
+      svg {
+        display: block;
+      }
+      body {
+        overflow: hidden;
+      }
+      #app {
+        position: relative;
+        width: 100%;
+        height: 100%;
+        height: 100dvh;
+        display: flex;
+        flex-direction: column;
+        isolation: isolate;
+        background: radial-gradient(
+          ellipse at 39% 38%,
+          #fffdf3 0%,
+          #f4f2e8 64%,
+          #eae8dc 100%
+        );
+      }
+      #app:after {
+        pointer-events: none;
+        content: "";
+        position: absolute;
+        inset: 0;
+        z-index: 9;
+        opacity: 0.057;
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='192' height='192'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.84' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Cpath fill='%236d6957' filter='url(%23n)' opacity='.8' d='M0 0h192v192H0z'/%3E%3C/svg%3E");
+      }
+      header {
+        height: 66px;
+        flex: none;
+        margin: 0 34px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        border-bottom: 1px solid #27453432;
+        z-index: 4;
+      }
+      .brand,
+      .edition,
+      .live,
+      .eyebrow,
+      .headrow,
+      .grouphead,
+      .dock,
+      .quick,
+      .panelhead,
+      .transport,
+      .footleft,
+      .footright,
+      .leg,
+      .param label,
+      .stats,
+      .palettes {
+        display: flex;
+        align-items: center;
+      }
+      .brand {
+        gap: 12px;
+        font-weight: 720;
+        letter-spacing: 0.08em;
+        font-size: 17px;
+      }
+      .mark {
+        width: 34px;
+        height: 34px;
+        display: grid;
+        place-items: center;
+        background: #294b3d;
+        border-radius: 9px;
+        color: #fff8e1;
+      }
+      .brand small,
+      .mono,
+      .edition,
+      .eyebrow,
+      .eng,
+      .num,
+      .code,
+      .counter,
+      .footright {
+        font-family: ui-monospace, "SFMono-Regular", Menlo, monospace;
+      }
+      .brand small {
+        font-size: 10px;
+        letter-spacing: 0.14em;
+        border-left: 1px solid #9ba497;
+        padding-left: 14px;
+        font-weight: 600;
+      }
+      .edition {
+        gap: 17px;
+        font-size: 10px;
+        letter-spacing: 0.1em;
+        color: #657063;
+      }
+      .live {
+        gap: 7px;
+      }
+      .light {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: #779654;
+        box-shadow: 0 0 0 3px #8daa6e22;
+      }
+      .edition .bar {
+        width: 1px;
+        height: 13px;
+        background: #b4b7a9;
+      }
+      main {
+        position: relative;
+        flex: 1;
+        min-height: 0;
+      }
+      #view {
+        width: 100%;
+        height: 100%;
+        display: block;
+        touch-action: none;
+        cursor: grab;
+      }
+      #view:active {
+        cursor: grabbing;
+      }
+      .title {
+        position: absolute;
+        left: 4.1%;
+        top: 5.1%;
+        pointer-events: none;
+      }
+      .eyebrow {
+        gap: 9px;
+        font-size: 10px;
+        letter-spacing: 0.17em;
+        font-weight: 660;
+        color: #67765d;
+      }
+      .eyebrow .dash {
+        width: 25px;
+        height: 2px;
+        background: #8a9c64;
+      }
+      .title h1 {
+        font-family: "Songti SC", "STSong", "Hiragino Mincho ProN", serif;
+        font-size: clamp(43px, 4.4vw, 79px);
+        letter-spacing: -0.055em;
+        color: #1e4032;
+        line-height: 1.06;
+        margin: 13px 0 4px;
+        font-weight: 850;
+      }
+      .latin {
+        color: #738266;
+        font:
+          italic clamp(23px, 2.35vw, 43px)/1.18 Georgia,
+          "Times New Roman",
+          serif;
+        letter-spacing: -0.048em;
+      }
+      .panel {
+        position: absolute;
+        right: 2.65%;
+        top: 50%;
+        transform: translateY(-50%);
+        width: 276px;
+        border: 1px solid #b9bfad;
+        border-radius: 15px;
+        background: #fafaf1f2;
+        box-shadow:
+          0 8px 22px #3746270b,
+          0 2px 6px #37462707;
+        overflow: hidden;
+        max-height: 96%;
+        overflow-y: auto;
+        scrollbar-width: thin;
+      }
+      .panelhead {
+        width: 100%;
+        background: #e8ecde;
+        justify-content: space-between;
+        padding: 14px 17px;
+        border-bottom: 1px solid #c5cdbb;
+        font-size: 16px;
+        font-weight: 700;
+        letter-spacing: 0.06em;
+      }
+      .panelhead span {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+      }
+      .panelhead .fold {
+        transition: transform 0.2s;
+      }
+      .panel.closed .fold {
+        transform: rotate(180deg);
+      }
+      .panel.closed .panelbody {
+        display: none;
+      }
+      .panel.closed .panelhead {
+        border-bottom: 0;
+      }
+      .panelbody {
+        padding: 0 17px;
+      }
+      .sect {
+        padding: 14px 0;
+        border-bottom: 1px solid #d5d9cb;
+      }
+      .grouphead {
+        justify-content: space-between;
+        margin-bottom: 10px;
+      }
+      .grouphead b {
+        font-size: 12px;
+        letter-spacing: 0.045em;
+      }
+      .eng {
+        font-size: 9px;
+        letter-spacing: 0.13em;
+        color: #788572;
+      }
+      .events {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 7px;
+      }
+      .event {
+        position: relative;
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        flex-direction: column;
+        text-align: left;
+        border: 1px solid var(--edge);
+        background: var(--tint);
+        border-radius: 7px;
+        padding: 8px 10px 7px;
+        min-height: 61px;
+        transition:
+          filter 0.12s,
+          transform 0.12s;
+      }
+      .event:hover {
+        filter: saturate(1.4) brightness(0.97);
+        transform: translateY(-1px);
+      }
+      .event.active {
+        box-shadow: inset 0 0 0 1.5px currentColor;
+      }
+      .event span {
+        font-size: 12px;
+        font-weight: 640;
+        color: #344538;
+      }
+      .event .num {
+        position: absolute;
+        top: 7px;
+        right: 9px;
+        font-size: 9px;
+        opacity: 0.58;
+      }
+      .event svg {
+        width: 32px;
+        height: 22px;
+      }
+      .event:nth-child(1) {
+        --tint: #f2e6d4;
+        --edge: #ddcbb2;
+        color: #916334;
+      }
+      .event:nth-child(2) {
+        --tint: #e4eddf;
+        --edge: #c8d5bc;
+        color: #5e7650;
+      }
+      .event:nth-child(3) {
+        --tint: #e1ece6;
+        --edge: #c1d4c9;
+        color: #4e786a;
+      }
+      .event:nth-child(4) {
+        --tint: #e6e9ed;
+        --edge: #cdd0d4;
+        color: #657184;
+      }
+      .param {
+        display: grid;
+        grid-template-columns: 64px 1fr 29px;
+        gap: 6px;
+        align-items: center;
+        margin-top: 9px;
+        font-size: 12px;
+      }
+      .param label {
+        gap: 5px;
+      }
+      .param input {
+        width: 100%;
+        height: 14px;
+        appearance: none;
+        background: transparent;
+        cursor: pointer;
+        margin: 0;
+      }
+      .param input::-webkit-slider-runnable-track {
+        height: 3px;
+        border-radius: 4px;
+        background: linear-gradient(
+          to right,
+          #688164 var(--fill),
+          #d7ddcc var(--fill)
+        );
+      }
+      .param input::-webkit-slider-thumb {
+        appearance: none;
+        width: 10px;
+        height: 10px;
+        border: 1px solid #466248;
+        border-radius: 100%;
+        background: #668260;
+        margin-top: -3.5px;
+      }
+      .num,
+      .counter {
+        font-variant-numeric: tabular-nums;
+      }
+      .param output {
+        text-align: right;
+        color: #657363;
+        font-size: 10px;
+      }
+      .palettes {
+        gap: 6px;
+      }
+      .palette {
+        border: 1px solid #d2d6c7;
+        background: transparent;
+        flex: 1;
+        padding: 6px 2px;
+        border-radius: 5px;
+        font-size: 11px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+      }
+      .palette i {
+        width: 13px;
+        height: 13px;
+        border-radius: 50%;
+        background: linear-gradient(135deg, var(--a) 48%, var(--b) 51%);
+      }
+      .palette.sel {
+        border-color: #738669;
+        background: #eaf0de;
+      }
+      .transport {
+        padding: 11px 0;
+        gap: 6px;
+      }
+      .transport button,
+      .quick button {
+        background: transparent;
+        display: flex;
+        gap: 6px;
+        align-items: center;
+        justify-content: center;
+        font-size: 11px;
+      }
+      .transport button {
+        flex: 1;
+        padding: 5px 0;
+        border-radius: 4px;
+      }
+      .transport button:hover,
+      .quick button:hover {
+        background: #dce3d2;
+      }
+      .transport button + button {
+        border-left: 1px solid #d4dacb;
+      }
+      .dock {
+        position: absolute;
+        left: 4.1%;
+        bottom: 4.2%;
+        gap: 12px;
+      }
+      .quick {
+        gap: 3px;
+        border: 1px solid #c0c6b6;
+        background: #fafaf0dd;
+        border-radius: 30px;
+        padding: 4px;
+      }
+      .quick button {
+        width: 31px;
+        height: 29px;
+        border-radius: 50%;
+      }
+      .quick button.sel {
+        background: #d9e5ce;
+      }
+      .quick em {
+        height: 13px;
+        width: 1px;
+        background: #ccd1c1;
+      }
+      .status {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        color: #52664e;
+        font-size: 11px;
+      }
+      .status:before {
+        content: "";
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: #77965c;
+      }
+      .stats {
+        gap: 12px;
+        font-size: 10px;
+        color: #67715f;
+      }
+      .counter {
+        font-size: 12px;
+        color: #304f3e;
+      }
+      .info {
+        position: absolute;
+        left: 4.1%;
+        bottom: calc(4.2% + 52px);
+        background: #f9faf0f2;
+        border: 1px solid #bdc6b0;
+        border-radius: 9px;
+        padding: 10px 15px;
+        font-size: 12px;
+        max-width: 310px;
+        box-shadow: 0 2px 8px #20321e0e;
+      }
+      .info:empty {
+        display: none;
+      }
+      footer {
+        height: 43px;
+        flex: none;
+        margin: 0 34px;
+        border-top: 1px solid #27453432;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        color: #687363;
+        font-size: 10px;
+        letter-spacing: 0.045em;
+      }
+      .footleft {
+        gap: 18px;
+      }
+      .leg {
+        gap: 5px;
+      }
+      .footright {
+        font-size: 9px;
+        gap: 9px;
+        letter-spacing: 0.12em;
+      }
+      .footright i {
+        width: 4px;
+        height: 4px;
+        background: #93a184;
+        border-radius: 50%;
+      }
+      .fallback {
+        position: absolute;
+        left: 38%;
+        top: 52%;
+        transform: translate(-50%, -50%);
+        width: min(330px, 80vw);
+        background: #fbfaf1;
+        padding: 23px;
+        border: 1px solid #bcc6b3;
+        border-radius: 12px;
+      }
+      .fallback strong {
+        display: block;
+        font-size: 18px;
+        margin-bottom: 8px;
+      }
+      .fallback span {
+        font-size: 13px;
+        line-height: 1.7;
+      }
+      .flash {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        background: #fff9da;
+        opacity: 0;
+      }
+      .statsrow {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 9px 0 0;
+        font-size: 10px;
+      }
+      .statsrow .status {
+        font-size: 10px;
+      }
+      .statsrow .counter {
+        padding-left: 3px;
+      }
+      .statusline {
+        height: 2px;
+        background: #dbe1cf;
+        overflow: hidden;
+        margin-top: 8px;
+        border-radius: 4px;
+      }
+      .statusline i {
+        display: block;
+        height: 100%;
+        width: 0;
+        background: #78915f;
+      }
+      @media (min-height: 820px) and (min-width: 851px) {
+        .panel {
+          width: 290px;
+        }
+        .sect {
+          padding: 19px 0;
+        }
+        .event {
+          min-height: 70px;
+        }
+        .param {
+          margin-top: 13px;
+        }
+        .transport {
+          padding: 14px 0;
+        }
+      }
+      @media (max-height: 660px) and (min-width: 701px) {
+        header {
+          height: 47px;
+        }
+        footer {
+          height: 30px;
+        }
+        .panel {
+          width: 245px;
+        }
+        .sect {
+          padding: 9px 0;
+        }
+        .grouphead {
+          margin-bottom: 6px;
+        }
+        .panelhead {
+          padding: 10px 16px;
+        }
+        .event {
+          min-height: 49px;
+          padding: 4px 8px;
+        }
+        .transport {
+          padding: 7px 0;
+        }
+        .param {
+          margin-top: 5px;
+        }
+      }
+      @media (max-width: 850px) and (min-width: 701px) {
+        .panel {
+          width: 224px;
+          right: 2%;
+        }
+        .panelbody {
+          padding: 0 12px;
+        }
+        .title {
+          left: 3%;
+        }
+        .title h1 {
+          font-size: 44px;
+        }
+      }
+      @media (max-width: 700px) {
+        header {
+          height: 49px;
+          margin: 0 16px;
+        }
+        .brand {
+          font-size: 14px;
+          gap: 8px;
+        }
+        .mark {
+          width: 27px;
+          height: 27px;
+          border-radius: 7px;
+        }
+        .mark svg {
+          width: 20px;
+        }
+        .brand small {
+          font-size: 8px;
+          padding-left: 8px;
+          letter-spacing: 0.09em;
+        }
+        .edition {
+          font-size: 8px;
+          gap: 6px;
+        }
+        .edition .cat,
+        .edition .bar {
+          display: none;
+        }
+        .title {
+          left: 20px;
+          top: 23px;
+        }
+        .title h1 {
+          font-size: 43px;
+          margin: 9px 0 2px;
+        }
+        .latin {
+          font-size: 24px;
+        }
+        .eyebrow {
+          font-size: 8px;
+        }
+        .panel {
+          right: 12px;
+          left: 12px;
+          top: auto;
+          bottom: 9px;
+          width: auto;
+          transform: none;
+          max-height: 60%;
+          z-index: 5;
+          background: #fafaf4fa;
+        }
+        .panelhead {
+          padding: 11px 16px;
+          font-size: 14px;
+        }
+        .panelbody {
+          padding: 0 13px;
+        }
+        .sect {
+          padding: 9px 0;
+        }
+        .events {
+          grid-template-columns: repeat(4, 1fr);
+          gap: 5px;
+        }
+        .event {
+          min-height: 53px;
+          padding: 5px;
+        }
+        .event span {
+          font-size: 10px;
+        }
+        .param {
+          margin-top: 6px;
+        }
+        .transport {
+          padding: 7px 0;
+        }
+        .dock {
+          left: 16px;
+          bottom: 65px;
+          gap: 9px;
+        }
+        .info {
+          left: 16px;
+          bottom: 109px;
+          font-size: 11px;
+        }
+        .dock .status {
+          font-size: 10px;
+        }
+        .quick {
+          padding: 2px;
+        }
+        .quick button {
+          width: 26px;
+          height: 26px;
+        }
+        footer {
+          height: 26px;
+          margin: 0 16px;
+        }
+        .footleft {
+          gap: 8px;
+          font-size: 8px;
+        }
+        .leg:nth-child(3) {
+          display: none;
+        }
+        .footright {
+          font-size: 8px;
+        }
+        .panel:not(.closed) ~ .dock,
+        .panel:not(.closed) ~ .info {
+          visibility: hidden;
+        }
+        .fallback {
+          left: 50%;
+          top: 47%;
+        }
+      }
+      @media (min-width: 701px) {
+        .panel.closed {
+          top: 4.6%;
+          transform: none;
+          width: 180px;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        *,
+        *:before,
+        *:after {
+          transition: none !important;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="app">
+      <header>
+        <div class="brand">
+          <span class="mark" data-icon="mark"></span>材质研究<small
+            >MATERIAL STUDIES</small
+          >
+        </div>
+        <div class="edition">
+          <span class="cat">INTERACTIVE COLLECTION</span><i class="bar"></i
+          ><span class="live"
+            ><i class="light"></i><span id="engine">初始化</span></span
+          >
+        </div>
+      </header>
+      <main id="stage">
+        <canvas id="view" aria-label="可旋转的亚马逊河湾果冻生态标本"></canvas>
+        <div class="flash" id="flash"></div>
+        <div class="title">
+          <div class="eyebrow">
+            <i class="dash"></i>FIELD SPECIMEN &nbsp; / &nbsp; 07
+          </div>
+          <h1>亚马逊果冻</h1>
+          <div class="latin" lang="en">Amazon Jelly</div>
+        </div>
+        <aside class="panel" id="panel">
+          <button class="panelhead" id="fold" aria-expanded="true">
+            <span><i data-icon="panel"></i>观察面板</span
+            ><i class="fold" data-icon="fold"></i>
+          </button>
+          <div class="panelbody">
+            <section class="sect">
+              <div class="grouphead">
+                <b>生态事件</b><span class="eng">EVENTS</span>
+              </div>
+              <div class="events">
+                <button class="event" data-ev="feed">
+                  <i data-icon="fish"></i><small class="num">01</small
+                  ><span>喂食食人鱼</span></button
+                ><button class="event" data-ev="flood">
+                  <i data-icon="flood"></i><small class="num">02</small
+                  ><span>洪水季节</span></button
+                ><button class="event" data-ev="boat">
+                  <i data-icon="boat"></i><small class="num">03</small
+                  ><span>河船巡游</span></button
+                ><button class="event" data-ev="storm">
+                  <i data-icon="storm"></i><small class="num">04</small
+                  ><span>热带暴雨</span>
+                </button>
+              </div>
+              <div class="statsrow">
+                <span class="status" id="state">河湾平静</span>
+                <div class="stats">
+                  <span>咬食 <b class="counter" id="bites">000</b></span>
+                </div>
+              </div>
+              <div class="statusline"><i id="prog"></i></div>
+            </section>
+            <section class="sect">
+              <div class="grouphead">
+                <b>材质参数</b><span class="eng">MATERIAL</span>
+              </div>
+              <div id="params"></div>
+            </section>
+            <section class="sect">
+              <div class="grouphead">
+                <b>标本配色</b><span class="eng">PALETTE</span>
+              </div>
+              <div class="palettes">
+                <button class="palette sel" style="--a: #52775a; --b: #d39655">
+                  <i></i>原生</button
+                ><button class="palette" style="--a: #c58071; --b: #edbc86">
+                  <i></i>暖霞</button
+                ><button class="palette" style="--a: #647e94; --b: #9d94b4">
+                  <i></i>暮色
+                </button>
+              </div>
+            </section>
+            <div class="transport">
+              <button id="pause">
+                <i data-icon="pause"></i><span>暂停</span></button
+              ><button id="mute">
+                <i data-icon="sound"></i><span>静音</span></button
+              ><button id="reset">
+                <i data-icon="reset"></i><span>重置</span>
+              </button>
+            </div>
+          </div>
+        </aside>
+        <div class="dock">
+          <div class="quick">
+            <button
+              id="orbit"
+              title="切换自由旋转"
+              aria-label="切换自由旋转"
+              aria-pressed="false"
+              data-icon="orbit"
+            ></button
+            ><em></em
+            ><button
+              id="out"
+              title="缩小"
+              aria-label="缩小"
+              data-icon="minus"
+            ></button
+            ><button
+              id="in"
+              title="放大"
+              aria-label="放大"
+              data-icon="plus"
+            ></button
+            ><em></em
+            ><button
+              id="home"
+              title="重置视图"
+              aria-label="重置视图"
+              data-icon="home"
+            ></button>
+          </div>
+          <span class="status" id="modeText">自由观察</span>
+        </div>
+        <div class="info" role="status" id="info"></div>
+        <div class="fallback" id="fallback" hidden>
+          <strong>此标本需要 WebGPU</strong
+          ><span
+            >请在支持 WebGPU 的浏览器中启用图形加速，然后重新打开此文件。</span
+          >
+        </div>
+      </main>
+      <footer>
+        <div class="footleft">
+          <span class="leg"><i data-icon="drag"></i>拖动水面或地面</span
+          ><span class="leg"><i data-icon="orbit"></i>拖动留白旋转</span
+          ><span class="leg"><i data-icon="leaf"></i>点树落果</span>
+        </div>
+        <div class="footright">WEBGPU<i></i>WGSL</div>
+      </footer>
+    </div>
+    <script>
+      "use strict";
+      const $ = (s) => document.querySelector(s),
+        $$ = (s) => [...document.querySelectorAll(s)],
+        C = document.getElementById("view"),
+        TAU = Math.PI * 2,
+        pi = Math.PI,
+        sin = Math.sin,
+        cos = Math.cos,
+        abs = Math.abs,
+        min = Math.min,
+        max = Math.max,
+        clamp = (x, a = 0, b = 1) => min(b, max(a, x)),
+        mix = (a, b, t) => a + (b - a) * t,
+        sm = (a, b, v) => {
+          let t = clamp((v - a) / (b - a));
+          return t * t * (3 - 2 * t);
+        },
+        hyp = Math.hypot;
+      const icons = {
+        mark: '<path d="m3 8 9-5 9 5-9 5z M3 12l9 5 9-5 M3 16l9 5 9-5"/>',
+        panel:
+          '<path d="M4 6h16M4 12h16M4 18h16"/><path fill="currentColor" d="M8 4h3v4H8zm6 6h3v4h-3zM7 16h3v4H7z"/>',
+        fold: '<path d="m6 14 6-6 6 6"/>',
+        fish: '<path d="M3 12c5-8 12-7 16-1l4-4v10l-4-4C13 20 7 18 3 12Z M8 8q4 4 0 8m0-8 4-4 3 3M8 15l3-2 1.5 1.3 2-1.8"/><circle cx="6.5" cy="11.8" r=".9" fill="currentColor"/>',
+        flood:
+          '<path d="M2 15q3-3 6 0t6 0 7 0M2 20q3-3 6 0t6 0 7 0M5 12V7H3l5-5 5 5h-2v5m5-1V6m-2 2 2-2 2 2"/>',
+        boat: '<path d="M1 16h22l-4 4H5zM5 15V9h14v6M4 9h16M8 8V4h8v4M7 4h10M8 11v2m4-2v2m4-2v2M2 22q3-2 6 0t6 0 7 0"/>',
+        storm:
+          '<path d="M4 12a3.5 3.5 0 0 1 1-7 5 5 0 0 1 9-1 4.5 4.5 0 1 1 4 8h-4M8 11l-3 5h4l-3 6 9-9h-5l2-3M16 16l-2 3m6-4-2 3"/>',
+        pause: '<path d="M8 5v14m8-14v14" stroke-width="3"/>',
+        play: '<path d="m7 4 13 8-13 8z"/>',
+        sound: '<path d="M3 9h4l5-5v16l-5-5H3zm13-1q4 4 0 8m3-11q6 7 0 14"/>',
+        silent: '<path d="M3 9h4l5-5v16l-5-5H3zm13 0 6 6m0-6-6 6"/>',
+        reset: '<path d="M4 10a8 8 0 1 1 1 7M4 4v6h6"/>',
+        orbit:
+          '<ellipse cx="12" cy="12" rx="10" ry="5" transform="rotate(-24 12 12)"/><circle cx="12" cy="12" r="2.5"/>',
+        plus: '<path d="M5 12h14m-7-7v14"/>',
+        minus: '<path d="M5 12h14"/>',
+        home: '<path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/><circle cx="12" cy="12" r="2.5"/>',
+        drag: '<path d="M8 12V5a2 2 0 0 1 4 0v6-2q1-3 3 0 2-2 3 1 3-1 3 2v4l-4 5h-6l-7-8q-1-3 2-2z"/>',
+        leaf: '<path d="M4 20Q1 9 9 6l11-3q0 11-6 15-4 2-8 0m-2 3L16 8"/>',
+      };
+      function icon(n, size = 16) {
+        return (
+          '<svg width="' +
+          size +
+          '" height="' +
+          size +
+          '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+          icons[n] +
+          "</svg>"
+        );
+      }
+      $$("[data-icon]").forEach(
+        (el) =>
+          (el.innerHTML = icon(
+            el.dataset.icon,
+            el.dataset.icon === "mark" ? 25 : el.closest("footer") ? 12 : 16,
+          )),
+      );
+      const settings = { hard: 58, damp: 46, wind: 32 };
+      for (const [k, label] of [
+        ["hard", "果冻硬度"],
+        ["damp", "波浪阻尼"],
+        ["wind", "林间微风"],
+      ]) {
+        $("#params").insertAdjacentHTML(
+          "beforeend",
+          '<div class="param"><label for="' +
+            k +
+            '">' +
+            label +
+            '</label><input type="range" min="0" max="100" id="' +
+            k +
+            '" value="' +
+            settings[k] +
+            '" style="--fill:' +
+            settings[k] +
+            '%"><output class="num" for="' +
+            k +
+            '">' +
+            settings[k] +
+            "%</output></div>",
+        );
+        $("#" + k).oninput = (e) => {
+          settings[k] = +e.target.value;
+          e.target.style.setProperty("--fill", e.target.value + "%");
+          e.target.nextElementSibling.textContent = e.target.value + "%";
+        };
+      }
+      let seed = 327761;
+      const rand = () => {
+          seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+          return seed / 4294967296;
+        },
+        rr = (a, b) => mix(a, b, rand()),
+        pick = (a) => a[Math.floor(rand() * a.length)],
+        vadd = (a, b) => a.map((x, i) => x + b[i]),
+        sub = (a, b) => a.map((x, i) => x - b[i]),
+        mul = (a, s) => a.map((x) => x * s),
+        dot = (a, b) => a.reduce((s, x, i) => s + x * b[i], 0),
+        cross = (a, b) => [
+          a[1] * b[2] - a[2] * b[1],
+          a[2] * b[0] - a[0] * b[2],
+          a[0] * b[1] - a[1] * b[0],
+        ],
+        unit = (a) => mul(a, 1 / (hyp(...a) || 1)),
+        vmix = (a, b, t) => a.map((x, i) => mix(x, b[i], t));
+      const cc = new Map();
+      function rgb(c) {
+        if (Array.isArray(c)) return c;
+        if (!cc.has(c)) {
+          let n = parseInt(c.slice(1), 16);
+          cc.set(c, [(n >> 16) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255]);
+        }
+        return cc.get(c);
+      }
+      function tone(c, s) {
+        return mul(rgb(c), s);
+      }
+      const X = 5.5,
+        Z = 4.05,
+        R = 0.58,
+        WL = 0.76;
+      const river = (x) =>
+          0.29 + 0.25 * x + 0.055 * x * x + 0.4 * sin(0.83 * x - 0.35),
+        width = (x) => 1.19 + 0.2 * cos(x * 0.63 - 0.38) + 0.27 * sm(1, 5, x);
+      function lakeD(x, z) {
+        const u = (x + 2.95) / 1.63,
+          v = (z - 2.64 + 0.23 * sin((x + 3) * 1.6)) / 0.64;
+        return max(
+          (hyp(u, v) - 1) * 0.71,
+          (0.98 - hyp((x + 2.9) / 0.94, (z - 1.95) / 0.73)) * 0.48,
+        );
+      }
+      const riverD = (x, z) => abs(z - river(x)) - width(x);
+      function terrain(x, z) {
+        let d = min(riverD(x, z), lakeD(x, z));
+        let n =
+          0.043 * sin(x * 3.8 + z * 2.5) +
+          0.033 * sin(x * 7.4 - z * 4) +
+          0.054 * sin(x * 1.4 - z * 2.1);
+        let forest = sm(-0.3, -2.7, z) * (0.34 + 0.17 * sin(x * 1.45));
+        let high =
+          0.62 * Math.exp(-((x + 0.22) ** 2 / 0.92 + (z - 3.65) ** 2 / 0.33)) +
+          0.55 * Math.exp(-((x - 1.49) ** 2 / 0.62 + (z - 3.69) ** 2 / 0.31));
+        let bar =
+          0.68 *
+          Math.exp(
+            -((x - 2.90) ** 2 / 0.57 + (z - river(x) + 0.71) ** 2 / 0.042),
+          );
+        return (
+          0.2 +
+          high +
+          bar +
+          0.47 * sm(-0.76, 0.01, d + n) +
+          0.41 * sm(0.0, 0.69, d + n) +
+          forest +
+          0.055 * sin(x * 1.42 + z) * sm(0.05, 0.7, d)
+        );
+      }
+      const foot = (x, z) =>
+        hyp(max(abs(x) - (X - R), 0), max(abs(z) - (Z - R), 0)) <= R &&
+        abs(x) <= X &&
+        abs(z) <= Z;
+      function rounded(x, z) {
+        let a = abs(x) - (X - R),
+          b = abs(z) - (Z - R);
+        if (a > 0 && b > 0) {
+          let f = max(a, b) / hyp(a, b);
+          return [
+            Math.sign(x) * (X - R + a * f),
+            Math.sign(z) * (Z - R + b * f),
+          ];
+        }
+        return [x, z];
+      }
+      let verts = new Float32Array(11 * 1200000),
+        vc = 0,
+        G = 0,
+        gcount = 1,
+        mat = 0,
+        waterStart = 0,
+        weatherStart = 0;
+      const grp = () => gcount++;
+      function vert(p, n, c, m) {
+        if ((vc + 1) * 11 > verts.length) {
+          let next = new Float32Array(verts.length * 2);
+          next.set(verts);
+          verts = next;
+        }
+        let i = vc++ * 11;
+        verts[i] = p[0];
+        verts[i + 1] = p[1];
+        verts[i + 2] = p[2];
+        verts[i + 3] = n[0];
+        verts[i + 4] = n[1];
+        verts[i + 5] = n[2];
+        verts[i + 6] = c[0];
+        verts[i + 7] = c[1];
+        verts[i + 8] = c[2];
+        verts[i + 9] = m;
+        verts[i + 10] = G;
+      }
+      function tri(a, b, c, col, m = mat, norm = null) {
+        let n = norm || unit(cross(sub(b, a), sub(c, a))),
+          h = rgb(col);
+        vert(a, n, h, m);
+        vert(b, n, h, m);
+        vert(c, n, h, m);
+      }
+      function quad(a, b, c, d, col, m = mat, norm = null) {
+        tri(a, b, c, col, m, norm);
+        tri(a, c, d, col, m, norm);
+      }
+      function box(x, y, z, w, h, d, col, ang = 0) {
+        let p = [];
+        for (let j = 0; j < 2; j++)
+          for (let [a, b] of [
+            [-1, -1],
+            [1, -1],
+            [1, 1],
+            [-1, 1],
+          ]) {
+            let u = (a * w) / 2,
+              v = (b * d) / 2;
+            p.push([
+              x + u * cos(ang) + v * sin(ang),
+              y + (j - 0.5) * h,
+              z - u * sin(ang) + v * cos(ang),
+            ]);
+          }
+        for (let f of [
+          [0, 1, 2, 3],
+          [7, 6, 5, 4],
+          [0, 4, 5, 1],
+          [1, 5, 6, 2],
+          [2, 6, 7, 3],
+          [3, 7, 4, 0],
+        ])
+          quad(...f.map((i) => p[i]), col);
+      }
+      function limb(a, b, r1, r2, col, N = 7) {
+        let ax = unit(sub(b, a)),
+          u = unit(cross(ax, abs(ax[1]) > 0.92 ? [1, 0, 0] : [0, 1, 0])),
+          v = cross(ax, u),
+          c = rgb(col),
+          pa = [],
+          pb = [],
+          ns = [];
+        for (let i = 0; i < N; i++) {
+          let q = (TAU * i) / N,
+            n = vadd(mul(u, cos(q)), mul(v, sin(q)));
+          pa.push(vadd(a, mul(n, r1)));
+          pb.push(vadd(b, mul(n, r2)));
+          ns.push(unit(vadd(n, mul(ax, (r1 - r2) / (hyp(...sub(b, a)) || 1)))));
+        }
+        for (let i = 0; i < N; i++) {
+          let j = (i + 1) % N;
+          for (let [p, k] of [
+            [pa[i], i],
+            [pa[j], j],
+            [pb[j], j],
+            [pa[i], i],
+            [pb[j], j],
+            [pb[i], i],
+          ])
+            vert(p, ns[k], c, mat);
+          if (r2 > 0.012) tri(b, pb[i], pb[j], c, mat, ax);
+        }
+      }
+      const ellCache = new Map();
+      function ell(x, y, z, a, b, d, col, N = 9, L = 5, ang = 0, rough = 0.28) {
+        let key = N + "-" + L;
+        if (!ellCache.has(key)) {
+          let fs = [],
+            vv = (i, j) => {
+              let phi = (pi * j) / L,
+                t = (TAU * (i + (j % 2) * 0.4)) / N;
+              return [sin(phi) * cos(t), cos(phi), sin(phi) * sin(t)];
+            };
+          for (let j = 0; j < L; j++)
+            for (let i = 0; i < N; i++) {
+              let p = vv(i, j),
+                q = vv(i + 1, j),
+                r = vv(i + 1, j + 1),
+                s = vv(i, j + 1);
+              if (j) fs.push([p, q, s]);
+              if (j < L - 1) fs.push([q, r, s]);
+            }
+          ellCache.set(key, fs);
+        }
+        let ca = cos(ang),
+          sa = sin(ang),
+          color = rgb(col);
+        for (const f of ellCache.get(key)) {
+          let ns = f.map((n) => {
+              let u = n[0] / a,
+                v = n[2] / d;
+              return unit([ca * u + sa * v, n[1] / b, -sa * u + ca * v]);
+            }),
+            avg = unit(vadd(vadd(ns[0], ns[1]), ns[2]));
+          let fc = 1 + rough * 0.09 * sin(dot(f[1], [17.3, 43.2, 18.7]));
+          for (let i = 0; i < 3; i++) {
+            let [u, v, w] = f[i];
+            vert(
+              [
+                x + a * u * ca + d * w * sa,
+                y + b * v,
+                z - a * u * sa + d * w * ca,
+              ],
+              vmix(ns[i], avg, rough),
+              mul(color, fc),
+              mat,
+            );
+          }
+        }
+      }
+      function line(points, r, c, N = 5) {
+        for (let i = 1; i < points.length; i++)
+          limb(points[i - 1], points[i], r, r * 0.96, c, N);
+      }
+      function ring(x, y, z, rad, tube, col, N = 20) {
+        let prev;
+        for (let i = 0; i <= N; i++) {
+          let t = (TAU * i) / N,
+            p = [x + rad * cos(t), y, z + rad * sin(t)];
+          if (prev) limb(prev, p, tube, tube, col, 4);
+          prev = p;
+        }
+      }
+      const woods = ["#746043", "#7b674c", "#69563e"],
+        greens = [
+          "#467657",
+          "#608455",
+          "#739855",
+          "#547f59",
+          "#799956",
+          "#487455",
+          "#609075",
+        ],
+        treeHits = [],
+        trees = [],
+        pools = {},
+        targets = {},
+        paths = [];
+      function base() {
+        let outline = [];
+        for (let [cx, cz, start] of [
+          [X - R, Z - R, 0],
+          [-X + R, Z - R, pi / 2],
+          [-X + R, -Z + R, pi],
+          [X - R, -Z + R, pi * 1.5],
+        ]) {
+          for (let k = 0; k <= 12; k++) {
+            let a = start + ((pi / 2) * k) / 12;
+            outline.push([cx + R * cos(a), cz + R * sin(a)]);
+          }
+        }
+        let edge = [];
+        for (let i = 0; i < outline.length; i++) {
+          let a = outline[i],
+            b = outline[(i + 1) % outline.length],
+            n = Math.ceil(hyp(b[0] - a[0], b[1] - a[1]) / 0.115);
+          for (let k = 0; k < n; k++)
+            edge.push([mix(a[0], b[0], k / n), mix(a[1], b[1], k / n)]);
+        }
+        const wv = (x, z) =>
+          0.065 * sin(0.83 * x + 0.75 * z) +
+          0.027 * sin(1.74 * x - 1.27 * z) +
+          0.017 * cos(2.3 * z + 0.4 * x);
+        const levels = [
+          [-1.56, 0.963, "#347e78", 0.2],
+          [-1.535, 0.981, "#59a399", 0.2],
+          [-1.47, 0.995, "#51a794", 0.3],
+          [-1.42, 1, "#88c2a9", 0.33],
+          [-1.08, 1, "#a5d2ac", 0.7],
+          [-1.03, 1, "#bdd8ad", 0.7],
+          [-0.97, 1, "#f6c492", 0.72],
+          [-0.72, 1, "#efad87", 0.84],
+          [-0.68, 1, "#ffd29d", 0.9],
+          [-0.62, 1, "#ef9390", 1],
+          [-0.35, 1, "#d96975", 1],
+          [-0.3, 1, "#ee9380", 1],
+          [-0.255, 1, "#ac6547", 1],
+          [-0.085, 1, "#bb7451", 1],
+          [-0.04, 1, "#d58e5b", 1],
+          [0.018, 1, "#ad6045", 1],
+          [0.095, 1, "#b66b49", 1],
+          [0.145, 1, "#ddac73", 0.58],
+          [0.18, 1, "#edc58b", 0.3],
+        ];
+        let pt = (p, l) => [p[0] * l[1], l[0] + wv(...p) * l[3], p[1] * l[1]];
+        for (let i = 0; i < edge.length; i++) {
+          let a = edge[i],
+            b = edge[(i + 1) % edge.length],
+            n = unit([b[1] - a[1], 0, a[0] - b[0]]);
+          for (let j = 0; j < levels.length - 1; j++) {
+            let l = levels[j],
+              h = levels[j + 1],
+              m = j < 12 ? 2 : 4;
+            let p = pt(a, l),
+              q = pt(b, l),
+              r = pt(b, h),
+              s = pt(a, h);
+            let h1 = rgb(l[2]),
+              h2 = rgb(h[2]);
+            let nn = j < 3 ? unit([n[0], -0.6 / (j + 0.7), n[2]]) : n;
+            for (let [p0, c] of [
+              [p, h1],
+              [q, h1],
+              [r, h2],
+              [p, h1],
+              [r, h2],
+              [s, h2],
+            ])
+              vert(p0, nn, c, m);
+          }
+          let y1 = terrain(...a),
+            y2 = terrain(...b);
+          let aa = [a[0], y1, a[1]],
+            bb = [b[0], y2, b[1]];
+          quad(
+            pt(a, levels.at(-1)),
+            pt(b, levels.at(-1)),
+            bb,
+            aa,
+            "#d7af76",
+            4,
+            n,
+          );
+          for (let band = 0; band < 5; band++) {
+            let fract = [0, 0.15, 0.25, 0.51, 0.58, 1],
+              colors = ["#dbb780", "#cda36f", "#c99260", "#ba865b", "#d6b785"];
+            let pos = (p, y, k) => [
+              p[0] * 1.0003,
+              0.187 +
+                (y - 0.187) * fract[k] +
+                0.017 * sin(p[0] * 1.46 + p[1]) * (k > 0 && k < 5 ? 1 : 0),
+              p[1] * 1.0003,
+            ];
+            quad(
+              pos(a, y1, band),
+              pos(b, y2, band),
+              pos(b, y2, band + 1),
+              pos(a, y1, band + 1),
+              colors[band],
+              4,
+              n,
+            );
+          }
+          let cap = (p, y) => [p[0], y - 0.055, p[1]];
+          quad(
+            cap(a, y1),
+            cap(b, y2),
+            bb,
+            aa,
+            y1 > 0.9 ? "#8e9456" : "#e7c792",
+            4,
+            n,
+          );
+        }
+        // Tiny trapped air pockets, mineral grains, and long glints in the polished cut.
+        for (let k = 0; k < 390; k++) {
+          let side = rand() < 0.55,
+            x = side ? rr(-X + R, X - R) : X + 0.004,
+            z = side ? Z + 0.004 : rr(-Z + R, Z - R),
+            y = rr(-1.46, 0.07),
+            s = rr(0.006, 0.022) * (rand() < 0.08 ? 1.65 : 1);
+          mat = y < -0.27 ? 2 : 4;
+          ell(
+            x,
+            y,
+            z,
+            s,
+            rr(0.45, 1.2) * s,
+            s * 0.68,
+            pick(
+              y < -0.8
+                ? ["#b8d8b7", "#84baa4"]
+                : ["#efad87", "#e7b786", "#b77c63"],
+            ),
+            5,
+            3,
+          );
+        }
+        mat = 0;
+        const NX = 112,
+          NZ = 82;
+        let pts = [],
+          cols = [],
+          ns = [];
+        for (let j = 0; j <= NZ; j++) {
+          for (let i = 0; i <= NX; i++) {
+            let [x, z] = rounded(mix(-X, X, i / NX), mix(-Z, Z, j / NZ)),
+              h = terrain(x, z),
+              d = min(riverD(x, z), lakeD(x, z)),
+              n = unit([
+                terrain(x - 0.03, z) - terrain(x + 0.03, z),
+                0.06,
+                terrain(x, z - 0.03) - terrain(x, z + 0.03),
+              ]);
+            let grass = vmix(
+              rgb("#a5ad67"),
+              rgb("#7e995c"),
+              0.5 + 0.35 * sin(x * 1.3 + z * 1.1),
+            );
+            let c = vmix(rgb("#ac8357"), rgb("#e6cb8e"), sm(-0.8, 0.16, d));
+            c = vmix(c, grass, sm(0.16, 0.62, d));
+            if (x > 2.8 && z > river(x)) c = vmix(c, rgb("#e9ce91"), 0.65);
+            if (x > 1.85 && x < 3.90 && z < river(x) && d < -0.13) c = vmix(c, rgb("#f3d89a"), sm(0.39, 0.79, h));
+            pts.push([x, h, z]);
+            cols.push(mul(c, rr(0.985, 1.015)));
+            ns.push(n);
+          }
+        }
+        for (let j = 0; j < NZ; j++)
+          for (let i = 0; i < NX; i++) {
+            let k = j * (NX + 1) + i;
+            for (const id of [
+              k,
+              k + NX + 1,
+              k + 1,
+              k + 1,
+              k + NX + 1,
+              k + NX + 2,
+            ])
+              vert(pts[id], ns[id], cols[id], 4);
+          }
+      }
+      function leaf(a, m, b, w, col, wide = [1, 0, 0], fold = 0.12) {
+        let l = vadd(m, mul(wide, w)),
+          r = sub(m, mul(wide, w)),
+          ridge = vadd(m, [0, w * fold, 0]);
+        tri(a, l, ridge, col);
+        tri(a, ridge, r, tone(col, 0.87));
+        tri(l, b, ridge, tone(col, 1.05));
+        tri(ridge, b, r, tone(col, 0.91));
+      }
+      function herb(x, y, z, s, c, blades = 7) {
+        for (let i = 0; i < blades; i++) {
+          let a = i * 2.4 + rr(-0.3, 0.3),
+            len = s * rr(0.68, 1.16),
+            r = len * rr(0.45, 0.88),
+            tip = [x + r * cos(a), y + len * rr(0.5, 0.92), z + r * sin(a)];
+          leaf(
+            [x, y, z],
+            [x + r * 0.43 * cos(a), y + len * 0.65, z + r * 0.43 * sin(a)],
+            tip,
+            len * rr(0.105, 0.19),
+            c,
+            [-sin(a), 0, cos(a)],
+          );
+        }
+      }
+      function forestTree(x, z, s, hero = false) {
+        let y = terrain(x, z),
+          col = pick(woods),
+          id = grp();
+        G = id;
+        let tx = s * 0.1,
+          tz = s * 0.04;
+        let path = [
+          [0, 0, 0],
+          [-s * 0.04, s * 0.27, s * 0.025],
+          [s * 0.04, s * 0.54, -s * 0.03],
+          [tx, s * 0.84, tz],
+        ];
+        for (let i = 1; i < 4; i++)
+          limb(
+            path[i - 1],
+            path[i],
+            s * [0.111, 0.08, 0.065][i - 1],
+            s * [0.08, 0.065, 0.043][i - 1],
+            col,
+            9,
+          );
+        for (let i = 0; i < (hero ? 9 : 5); i++) {
+          let a = (TAU * i) / (hero ? 9 : 5) + rr(-0.2, 0.2),
+            r = s * rr(0.17, 0.32);
+          let root = [r * cos(a), 0.002, r * sin(a)],
+            top = [-0.02 * s, s * rr(0.17, 0.31), 0],
+            l = [s * 0.052 * -sin(a), 0, s * 0.052 * cos(a)],
+            rgt = mul(l, -1);
+          tri(root, top, l, tone(col, 1.13));
+          tri(root, rgt, top, tone(col, 0.84));
+          limb(
+            root,
+            [r * 1.15 * cos(a), 0.01, r * 1.15 * sin(a)],
+            s * 0.026,
+            0.009,
+            col,
+            6,
+          );
+        }
+        let ct = hero ? 13 : 7;
+        for (let i = 0; i < ct; i++) {
+          let a = i * 2.4 + rr(-0.25, 0.25),
+            arm = s * (i === 0 ? 0.06 : rr(0.2, hero ? 0.5 : 0.38)),
+            ey = s * (1.02 - (0.36 * arm) / s + rr(-0.055, 0.09)),
+            p = [tx + arm * cos(a), ey, tz + arm * sin(a)],
+            q = [p[0] * 0.52, ey - s * 0.14, p[2] * 0.55];
+          limb(path[i % 3 === 0 ? 2 : 3], q, s * 0.046, s * 0.031, col);
+          limb(q, p, s * 0.036, s * 0.015, col);
+          let green = hero
+            ? pick(["#437c58", "#54885c", "#63935c", "#477b62", "#73965d"])
+            : pick(greens);
+          mat = 1;
+          let w = s * rr(0.19, 0.29);
+          ell(
+            ...p,
+            w,
+            s * rr(0.105, 0.158),
+            w * rr(0.82, 1.13),
+            green,
+            10,
+            5,
+            rr(0, 3),
+            0.47,
+          );
+          for (let j = 0; j < (hero ? 5 : 3); j++) {
+            let k = rr(0, TAU),
+              rad = w * rr(0.43, 0.9);
+            ell(
+              p[0] + rad * cos(k),
+              p[1] + s * rr(-0.02, 0.07),
+              p[2] + rad * sin(k),
+              w * rr(0.36, 0.56),
+              s * rr(0.047, 0.081),
+              w * 0.47,
+              tone(green, rr(0.94, 1.16)),
+              8,
+              4,
+              k,
+              0.42,
+            );
+          }
+          if (hero) {
+            for (let j = 0; j < 8; j++) {
+              let a = rr(0, TAU),
+                r = w * rr(0.37, 1);
+              let u = p[0] + cos(a) * r,
+                v = p[2] + sin(a) * r;
+              leaf(
+                [u, p[1] + 0.06, v],
+                [u + 0.055, p[1] + 0.13, v + 0.02],
+                [u + 0.12, p[1] + 0.095, v + 0.055],
+                0.038,
+                tone(green, 1.19),
+                [-0.4, 0, 0.9],
+              );
+            }
+          }
+          mat = 0;
+          if (hero && i % 2 === 0) {
+            let start = vadd(p, [0, -0.07, 0]),
+              end = vadd(p, [
+                rr(-0.2, 0.18),
+                -s * rr(0.23, 0.44),
+                rr(-0.16, 0.16),
+              ]);
+            let pts = [];
+            for (let n = 0; n < 7; n++) {
+              let f = n / 6;
+              pts.push(
+                vadd(vmix(start, end, f), [
+                  0.11 * sin(f * TAU),
+                  0,
+                  0.055 * sin(f * pi),
+                ]),
+              );
+            }
+            line(pts, 0.018, "#4e7241");
+            for (let n = 2; n < 6; n++)
+              ell(...pts[n], 0.037, 0.056, 0.023, "#729349", 6, 3);
+          }
+        }
+        mat = 0;
+        trees.push({ x, y, z, s, id, phase: rr(0, TAU), hit: 0, hero });
+        treeHits.push({ x, y: y + s * 0.83, z, r: s * 0.53, id });
+        G = 0;
+      }
+      function palm(x, z, s, a = 0) {
+        let y = terrain(x, z),
+          id = grp();
+        G = id;
+        let pts = [];
+        for (let i = 0; i <= 7; i++) {
+          let f = i / 7;
+          pts.push([
+            s * 0.18 * f * f * cos(a),
+            s * f,
+            s * 0.18 * f * f * sin(a),
+          ]);
+          if (i) {
+            limb(
+              pts[i - 1],
+              pts[i],
+              s * (0.043 - 0.013 * f),
+              s * (0.039 - 0.013 * f),
+              i % 2 ? "#918360" : "#a79872",
+              7,
+            );
+            limb(
+              pts[i],
+              vadd(pts[i], [0, 0.023, 0]),
+              s * 0.033,
+              s * 0.032,
+              "#796f52",
+              7,
+            );
+          }
+        }
+        let p = pts[7];
+        mat = 1;
+        for (let j = 0; j < 11; j++) {
+          let t = a + j * 2.4,
+            factor = rr(0.79, 1.15),
+            l = s * 0.57 * factor,
+            dy = s * rr(0.17, 0.29),
+            green = pick(["#487e55", "#6d965a", "#548551", "#789e5d"]);
+          let point = (f) => [
+            p[0] + l * f * cos(t),
+            p[1] + dy * sin(f * pi) - s * 0.17 * f * f,
+            p[2] + l * f * sin(t),
+          ];
+          let prev = p;
+          for (let u = 0; u < 7; u++) {
+            let f = u / 7,
+              b = (u + 1) / 7,
+              m = point(f),
+              n = point(b),
+              dw = [-sin(t), 0, cos(t)],
+              ww = s * 0.063 * (0.13 + 0.87 * sin(f * pi)),
+              nw = s * 0.063 * (0.13 + 0.87 * sin(b * pi));
+            for (let side of [-1, 1])
+              quad(
+                m,
+                n,
+                vadd(n, mul(dw, nw * side)),
+                vadd(m, mul(dw, ww * side)),
+                tone(green, side > 0 ? 1.08 : 0.91),
+                1,
+                [0, 1, 0],
+              );
+          }
+          for (let k = 1; k <= 9; k++) {
+            let f = k / 9,
+              mid = point(f);
+            limb(prev, mid, 0.013, 0.008, "#8d9b61", 4);
+            prev = mid;
+            for (let side of [-1, 1]) {
+              let w = s * 0.205 * (0.27 + 0.73 * sin(pi * f)) * (1 - 0.22 * f);
+              let end = [
+                mid[0] + w * (-sin(t) * side + 0.42 * cos(t)),
+                mid[1] - 0.66 * w,
+                mid[2] + w * (cos(t) * side + 0.42 * sin(t)),
+              ];
+              let center = vmix(mid, end, 0.45);
+              center[1] += 0.035;
+              leaf(mid, center, end, s * 0.043 * (1 - 0.4 * f), green, [
+                cos(t),
+                0,
+                sin(t),
+              ]);
+            }
+          }
+        }
+        mat = 0;
+        for (let i = 0; i < 4; i++)
+          ell(
+            p[0] + rr(-0.1, 0.1),
+            p[1] - 0.065,
+            p[2] + rr(-0.1, 0.1),
+            0.066,
+            0.078,
+            0.061,
+            "#937342",
+            7,
+            4,
+          );
+        trees.push({ x, y, z, s, id, phase: rr(0, TAU), hit: 0 });
+        treeHits.push({ x, y: y + s, z, r: s * 0.47, id });
+        G = 0;
+      }
+      function greatTree() {
+        let x = 2.45,
+          z = -2.56,
+          y = terrain(x, z),
+          id = grp();
+        G = id;
+        const bark = "#806749";
+        let trunk = [
+          [0, 0, 0],
+          [-0.11, 0.59, 0.08],
+          [0.008, 1.12, 0.02],
+          [0.17, 1.57, -0.045],
+          [0.16, 1.95, -0.08],
+          [0.25, 2.31, -0.12],
+        ];
+        let radii = [0.37, 0.253, 0.214, 0.174, 0.135, 0.1];
+        for (let i = 1; i < trunk.length; i++)
+          limb(trunk[i - 1], trunk[i], radii[i - 1], radii[i], bark, 12);
+        for (let i = 0; i < 10; i++) {
+          let a = i * 2.4,
+            root = [rr(0.72, 1.0) * cos(a), 0.02, rr(0.65, 0.89) * sin(a)],
+            k = [0.28 * cos(a), 0.24, 0.28 * sin(a)],
+            c = [0.18 * cos(a), rr(0.6, 0.99), 0.18 * sin(a)],
+            v = [-0.065 * sin(a), 0, 0.065 * cos(a)];
+          quad(root, vadd(k, v), vadd(c, v), k, tone(bark, 1.12));
+          quad(root, k, sub(c, v), sub(k, v), tone(bark, 0.79));
+          limb(
+            root,
+            [root[0] * 1.12, 0, root[2] * 1.12],
+            0.045,
+            0.009,
+            bark,
+            6,
+          );
+        }
+        for (let j = 0; j < 12; j++) {
+          let a = (j * TAU) / 12;
+          line(
+            trunk
+              .slice(0, 5)
+              .map((v, i) =>
+                vadd(v, [
+                  (radii[i] + 0.002) * cos(a + i * 0.085),
+                  0,
+                  (radii[i] + 0.002) * sin(a + i * 0.085),
+                ]),
+              ),
+            rr(0.008, 0.019),
+            pick(["#947a54", "#6d5d43", "#8c7453"]),
+            5,
+          );
+        }
+        let crowns = [
+          [-1.31, 2.46, 0.33, 0.76],
+          [-1.03, 2.95, -0.49, 0.8],
+          [-0.52, 2.67, 0.71, 0.71],
+          [0.29, 2.94, 0.91, 0.78],
+          [1.25, 2.66, 0.39, 0.82],
+          [1.45, 2.98, -0.46, 0.72],
+          [0.59, 3.23, -0.88, 0.89],
+          [-0.41, 3.38, -0.55, 0.82],
+          [0.16, 3.63, 0.02, 0.91],
+        ];
+        for (let j = 0; j < crowns.length; j++) {
+          let [u, h, v, r] = crowns[j],
+            p = [u, h, v],
+            b = trunk[j < 5 ? 3 : 4],
+            q = [mix(b[0], u, 0.55), h - 0.48, mix(b[2], v, 0.52)],
+            q2 = [mix(q[0], u, 0.74), h - 0.25, mix(q[2], v, 0.7)];
+          limb(b, q, 0.13, 0.082, bark, 9);
+          limb(q, q2, 0.084, 0.055, bark, 9);
+          limb(q2, p, 0.056, 0.026, bark, 7);
+          let k = [u + 0.29 * cos(j), h - 0.11, v + 0.26 * sin(j)];
+          limb(q2, k, 0.04, 0.015, bark);
+          let col = pick([
+            "#417858",
+            "#4c8259",
+            "#598b60",
+            "#588861",
+            "#648953",
+            "#4c7e61",
+          ]);
+          mat = 1;
+          ell(...p, r, r * 0.31, r * 0.8, col, 12, 6, j, 0.37);
+          for (let n = 0; n < 10; n++) {
+            let a = n * 2.4,
+              rad = r * rr(0.48, 0.95),
+              wid = r * rr(0.22, 0.4);
+            ell(
+              u + rad * cos(a),
+              h + rr(-0.055, 0.11),
+              v + rad * 0.76 * sin(a),
+              wid,
+              wid * 0.55,
+              wid * 0.83,
+              tone(col, rr(0.93, 1.12)),
+              8,
+              4,
+              a,
+              0.48,
+            );
+          }
+          for (let n = 0; n < 54; n++) {
+            let a = rr(0, TAU),
+              w = Math.sqrt(rand()) * 0.99,
+              xx = u + r * w * cos(a),
+              zz = v + r * 0.8 * w * sin(a),
+              yy = h + r * 0.31 * Math.sqrt(1 - w * w) + 0.012;
+            let k = rr(0, TAU),
+              le = rr(0.046, 0.105),
+              ve = [cos(k), 0, sin(k)];
+            leaf(
+              [xx, yy, zz],
+              [xx + le * 0.5 * ve[0], yy + 0.032, zz + le * 0.5 * ve[2]],
+              [xx + le * ve[0], yy + 0.013, zz + le * ve[2]],
+              le * 0.27,
+              tone(col, rr(1.06, 1.3)),
+              [-sin(k), 0, cos(k)],
+            );
+          }
+          mat = 0;
+          if (j < 6) {
+            let e = [u * 0.4 + 0.12, h - 0.69, v * 0.45 + 0.04],
+              start = [u, h - 0.1, v];
+            let rope = [];
+            for (let n = 0; n <= 12; n++) {
+              let k = n / 12;
+              rope.push(
+                vadd(vmix(start, e, k), [
+                  0.05 * sin(k * TAU),
+                  -0.68 * sin(pi * k),
+                  0.04 * sin(pi * k),
+                ]),
+              );
+            }
+            line(rope, 0.013, "#4d6e46");
+            for (let n = 1; n < 11; n += 2)
+              ell(...rope[n], 0.043, 0.067, 0.03, "#729251", 6, 3);
+          }
+        }
+        trees.push({ x, y, z, s: 3.35, id, phase: 0.52, hit: 0, hero: true });
+        treeHits.push({ x, y: y + 2.95, z, r: 1.9, id });
+        G = 0;
+      }
+      function rainforest() {
+        greatTree();
+        forestTree(2.95, -0.54, 1.1);
+        let by = terrain(2.95, -0.54);
+        for (let i = 0; i < 9; i++) {
+          let x = 2.95 + rr(-0.32, 0.35),
+            z = -0.54 + rr(-0.16, 0.32);
+          ell(x, by + rr(0.78, 1.01), z, 0.043, 0.053, 0.045, "#d39042", 7, 4);
+        }
+        for (let [x, z, s] of [
+          [-4.95, -3.33, 1.67],
+          [-4.05, -3.5, 1.55],
+          [-2.93, -3.56, 1.57],
+          [-1.66, -3.68, 1.42],
+          [-0.55, -3.54, 1.66],
+          [0.35, -3.24, 1.77],
+          [1.14, -3.61, 1.95],
+          [3.56, -3.36, 2.02],
+          [4.71, -3.2, 1.92],
+          [4.84, -2.24, 1.65],
+          [4.88, -1.23, 1.45],
+          [3.92, -1.77, 1.31],
+        ])
+          forestTree(x, z, s);
+        for (let t of [
+          [-4.88, -2.07, 2.04, 0.4],
+          [-3.99, -2.5, 2.24, 2.3],
+          [-2.25, -3.05, 2.15, 4],
+          [-0.38, -2.96, 1.95, 1.3],
+          [1.03, -1.61, 1.87, -0.2],
+          [4.4, -0.72, 2.03, 0.6],
+          [-4.69, 2.94, 1.55, 2.4],
+          [-4.87, 2, 1.18, 4.1],
+        ])
+          palm(...t);
+        for (let i = 0; i < 670; i++) {
+          let x = rr(-X + 0.12, X - 0.12),
+            z = rr(-Z + 0.12, Z - 0.12);
+          if (!foot(x, z)) continue;
+          let d = min(riverD(x, z), lakeD(x, z));
+          if (d < 0.12 || (x > -4.7 && x < 1.25 && z < -0.49 && z > -2.77))
+            continue;
+          if (z < -0.8 || z > river(x) + width(x) || x > 3.2) {
+            let size = rr(0.06, 0.22) * (z < -1.6 ? 1.6 : 1);
+            herb(
+              x,
+              terrain(x, z) - 0.02,
+              z,
+              size,
+              pick(["#72924f", "#91a557", "#638958", "#80975b", "#a2ac69"]),
+              5,
+            );
+            if (i % 12 === 0) {
+              let col = pick(["#d67040", "#ddac48", "#d97169"]);
+              for (let j = 0; j < 3; j++)
+                ell(
+                  x + rr(-0.075, 0.075),
+                  terrain(x, z) + size * 0.65,
+                  z + rr(-0.07, 0.07),
+                  0.036,
+                  0.044,
+                  0.034,
+                  col,
+                  6,
+                  3,
+                );
+            }
+          }
+        }
+        // Broad-leaved understory around the great tree.
+        for (let i = 0; i < 52; i++) {
+          let x = rr(0.8, 5.23),
+            z = rr(-3.77, -0.42);
+          if (terrain(x, z) > 0.9)
+            herb(x, terrain(x, z), z, rr(0.2, 0.48), pick(greens), 8);
+        }
+      }
+      const wallCols = ["#e7b454", "#6eaaa0", "#db8266", "#86a6aa", "#e5ce91"],
+        roofCols = ["#bd684c", "#759f9b", "#c98461", "#9b6352", "#90a3a0"];
+      function house(x, z, w, d, h, wall, roof, angle = 0) {
+        let id = grp();
+        G = id;
+        let y = terrain(x, z) + 0.22;
+        for (let u of [-0.4, 0.4])
+          for (let v of [-0.4, 0.4])
+            box(w * u, -0.26, d * v, 0.066, 0.59, 0.066, "#76604b");
+        box(0, -0.025, 0.075, w * 1.09, 0.08, d + 0.23, "#a88962");
+        box(0, h / 2, 0, w, h, d, wall);
+        for (let i = 1; i < 12; i++) {
+          let u = w * (i / 12 - 0.5);
+          box(u, h / 2, d * 0.502, 0.009, h, 0.012, tone(wall, 0.87));
+        }
+        for (let side of [-1, 1]) {
+          box(
+            side * w * 0.502,
+            h * 0.62,
+            0.06,
+            0.012,
+            h * 0.39,
+            d * 0.37,
+            "#354f48",
+          );
+          for (let k = 0; k < 3; k++)
+            box(
+              side * w * 0.515,
+              h * 0.49 + k * 0.047,
+              0.06,
+              0.021,
+              0.015,
+              d * 0.38,
+              "#d4cc9a",
+            );
+        }
+        box(
+          -w * 0.21,
+          h * 0.34,
+          d * 0.508,
+          w * 0.19,
+          h * 0.68,
+          0.024,
+          "#5b5546",
+        );
+        box(w * 0.21, h * 0.6, d * 0.51, w * 0.27, h * 0.39, 0.03, "#344e4b");
+        box(w * 0.21, h * 0.6, d * 0.53, 0.018, h * 0.39, 0.018, "#e8d7ac");
+        box(w * 0.21, h * 0.58, d * 0.53, w * 0.28, 0.018, 0.017, "#ddcda6");
+        box(w * 0.21, h * 0.39, d * 0.533, w * 0.34, 0.027, 0.052, "#ede1bd");
+        let e = w * 0.6,
+          l = d * 0.6,
+          up = h + 0.28;
+        for (let side of [-1, 1]) {
+          tri(
+            [-w / 2, h, (side * d) / 2],
+            [w / 2, h, (side * d) / 2],
+            [0, up, (side * d) / 2],
+            wall,
+          );
+          quad(
+            [0, up + 0.04, -l],
+            [side * e, h - 0.01, -l],
+            [side * e, h - 0.01, l],
+            [0, up + 0.04, l],
+            roof,
+          );
+          for (let k = 0; k <= 12; k++) {
+            let zz = mix(-l, l, k / 12);
+            limb(
+              [0, up + 0.054, zz],
+              [side * e, h + 0.006, zz],
+              0.012,
+              0.013,
+              tone(roof, k % 3 ? 0.91 : 1.12),
+              5,
+            );
+          }
+          limb(
+            [side * e, h - 0.016, -l],
+            [side * e, h - 0.016, l],
+            0.036,
+            0.036,
+            "#efdfb8",
+            5,
+          );
+          limb([0, up + 0.04, l], [side * e, h, l], 0.027, 0.027, "#e5d4ad", 5);
+        }
+        for (let side of [-1, 1]) {
+          box(
+            w * 0.485 * side,
+            0.13,
+            d * 0.5 + 0.2,
+            0.035,
+            0.3,
+            0.035,
+            "#f0dcab",
+          );
+          box(
+            w * 0.36 * side,
+            0.23,
+            d * 0.5 + 0.19,
+            w * 0.26,
+            0.035,
+            0.034,
+            "#f0dcab",
+          );
+        }
+        paths.push({ id, x, y, z, a: angle });
+        G = 0;
+      }
+      function church(x, z) {
+        let y = terrain(x, z);
+        box(x, y + 0.35, z, 0.72, 0.7, 0.82, "#f7ecd1");
+        for (let s of [-1, 1]) {
+          quad(
+            [x, y + 1, z - 0.49],
+            [x + s * 0.44, y + 0.68, z - 0.49],
+            [x + s * 0.44, y + 0.68, z + 0.47],
+            [x, y + 1, z + 0.47],
+            "#ac7160",
+          );
+          tri(
+            [x - 0.36, y + 0.69, z + s * 0.41],
+            [x + 0.36, y + 0.69, z + s * 0.41],
+            [x, y + 0.98, z + s * 0.41],
+            "#f6ead2",
+          );
+          box(x + s * 0.26, y + 0.41, z + 0.415, 0.105, 0.23, 0.024, "#577c75");
+        }
+        let zz = z + 0.39;
+        box(x, y + 0.64, zz, 0.265, 1.28, 0.24, "#eee7ce");
+        box(x, y + 1.08, zz + 0.123, 0.13, 0.19, 0.023, "#516856");
+        ell(x, y + 1.16, zz + 0.134, 0.067, 0.065, 0.018, "#516856", 8, 4);
+        box(x, y + 0.19, zz + 0.13, 0.165, 0.38, 0.029, "#726551");
+        limb([x, y + 1.27, zz], [x, y + 1.5, zz], 0.225, 0.006, "#8a9d89", 4);
+        box(x, y + 1.57, zz, 0.038, 0.24, 0.035, "#655e4b");
+        box(x, y + 1.6, zz, 0.153, 0.036, 0.035, "#655e4b");
+        for (let k = 0; k < 3; k++)
+          box(
+            x,
+            y + 0.035 + k * 0.035,
+            zz + 0.3 - k * 0.063,
+            0.38,
+            0.07,
+            0.13,
+            "#d6c8a8",
+          );
+      }
+      const dockX = -1.92,
+        dockZ = river(dockX) + 0.04,
+        deckY = 1.03;
+      function dock() {
+        let z0 = -1.37,
+          z1 = dockZ + 0.18;
+        for (let i = 0; i < Math.ceil((z1 - z0) / 0.105); i++)
+          box(
+            dockX,
+            deckY,
+            mix(z0, z1, i / Math.ceil((z1 - z0) / 0.105)),
+            0.43,
+            0.062,
+            0.097,
+            pick(["#bf966a", "#cba579", "#b79169", "#d4b38b"]),
+          );
+        for (let z = z0; z < z1 + 0.1; z += 0.35)
+          for (let s of [-1, 1])
+            limb(
+              [dockX + s * 0.171, 0.22, z],
+              [dockX + s * 0.171, deckY + 0.14, z],
+              0.039,
+              0.036,
+              "#7e654a",
+            );
+        for (let s of [-1, 1])
+          limb(
+            [dockX + s * 0.199, deckY + 0.13, z0],
+            [dockX + s * 0.199, deckY + 0.13, z1 - 0.25],
+            0.017,
+            0.017,
+            "#a98e63",
+          );
+        let longZ = -0.95;
+        for (let i = 0; i < 46; i++) {
+          let x = -4.75 + i * 0.09,
+            z = longZ + 0.13 * sin(x * 2);
+          box(
+            x,
+            1.29,
+            z,
+            0.085,
+            0.074,
+            0.35,
+            pick(["#b88f65", "#c49d71", "#caa87d"]),
+          );
+          if (i % 5 === 0)
+            for (let s of [-1, 1])
+              limb(
+                [x, 0.34, z + s * 0.125],
+                [x, 1.32, z + s * 0.125],
+                0.034,
+                0.03,
+                "#7c634e",
+              );
+        }
+        targets.dock = [dockX, deckY, dockZ - 0.12];
+      }
+      const field = { x: -0.36, z: -1.92, y: 1.31, w: 1.83, d: 0.91 };
+      function football() {
+        let { x, z, w, d } = field;
+        field.y = terrain(x, z) + 0.12;
+        let y = field.y;
+        box(x, y - 0.043, z, w + 0.16, 0.085, d + 0.13, "#9ba45d");
+        for (let i = 0; i < 8; i++)
+          box(
+            x - w / 2 + ((i + 0.5) * w) / 8,
+            y,
+            z,
+            w / 8 + 0.001,
+            0.012,
+            d,
+            i % 2 ? "#9aae67" : "#92a560",
+          );
+        let c = "#e6dfb3";
+        for (let s of [-1, 1]) {
+          box(x, y + 0.012, z + (s * d) / 2, w, 0.011, 0.016, c);
+          box(x + (s * w) / 2, y + 0.012, z, 0.016, 0.01, d, c);
+          let u = x + s * w * 0.5;
+          for (let j of [-1, 1]) {
+            limb(
+              [u, y, z + j * 0.16],
+              [u, y + 0.205, z + j * 0.16],
+              0.011,
+              0.011,
+              c,
+            );
+            limb(
+              [u + s * 0.12, y + 0.01, z + j * 0.16],
+              [u, y + 0.205, z + j * 0.16],
+              0.009,
+              0.009,
+              c,
+            );
+          }
+          limb(
+            [u, y + 0.21, z - 0.16],
+            [u, y + 0.21, z + 0.16],
+            0.012,
+            0.012,
+            c,
+          );
+          for (let k = -3; k <= 3; k++)
+            limb(
+              [u + s * 0.12, y + 0.014, z + k * 0.046],
+              [u, y + 0.2, z + k * 0.046],
+              0.003,
+              0.003,
+              c,
+              4,
+            );
+          for (let k = 1; k < 4; k++)
+            limb(
+              [u + s * 0.12 * (1 - k / 4), y + (0.2 * k) / 4, z - 0.16],
+              [u + s * 0.12 * (1 - k / 4), y + (0.2 * k) / 4, z + 0.16],
+              0.003,
+              0.003,
+              c,
+              4,
+            );
+          for (let j of [-1, 1])
+            box(u - s * 0.09, y + 0.012, z + j * 0.225, 0.18, 0.011, 0.014, c);
+          box(u - s * 0.18, y + 0.012, z, 0.015, 0.012, 0.46, c);
+        }
+        box(x, y + 0.017, z, 0.014, 0.012, d, c);
+        ring(x, y + 0.019, z, 0.15, 0.008, c, 18);
+      }
+      const foamGroups = [],
+        people = [],
+        birds = [],
+        fishes = [],
+        floats = [],
+        animals = [],
+        fx = [];
+      function person(role, shirt, scale, hat = false) {
+        let id = grp(),
+          legs = [],
+          arms = [];
+        G = id;
+        let skin = pick(["#a77351", "#b8835a", "#956544", "#c59366"]);
+        ell(0, 0.204, 0, 0.066, 0.091, 0.047, shirt, 7, 4);
+        ell(0, 0.333, 0, 0.051, 0.058, 0.051, skin, 8, 5);
+        ell(0, 0.367, -0.005, 0.053, 0.032, 0.055, "#493b2d", 7, 4);
+        if (hat) {
+          limb([0, 0.368, 0], [0, 0.384, 0], 0.077, 0.078, "#dcc18b", 10);
+          limb([0, 0.382, 0], [0, 0.423, 0], 0.049, 0.043, "#c6ab70", 8);
+        }
+        for (let s of [-1, 1]) {
+          G = grp();
+          legs.push(G);
+          limb([0, 0, 0], [0, -0.13, 0.013], 0.029, 0.023, "#465f5b", 6);
+          ell(0, -0.133, 0.024, 0.025, 0.018, 0.038, "#5f503d", 6, 3);
+          G = grp();
+          arms.push(G);
+          limb([0, 0, 0], [s * 0.011, -0.055, 0.004], 0.023, 0.021, shirt, 6);
+          limb(
+            [s * 0.011, -0.055, 0.004],
+            [s * 0.008, -0.119, 0.026],
+            0.021,
+            0.015,
+            skin,
+            6,
+          );
+        }
+        G = 0;
+        let p = { id, legs, arms, role, scale, phase: rr(0, TAU) };
+        people.push(p);
+        return p;
+      }
+      function hull(l, w, h, col) {
+        let prof = [
+          [-0.5, 0.035, 0.11],
+          [-0.43, 0.73, 0.018],
+          [-0.3, 1, 0],
+          [0.26, 1, 0],
+          [0.42, 0.74, 0.035],
+          [0.5, 0.038, 0.13],
+        ];
+        for (let i = 1; i < prof.length; i++) {
+          let a = prof[i - 1],
+            b = prof[i];
+          let p = (q, s, lev) => [
+            q[0] * l,
+            -h + 0.95 * h * lev + q[2] * h * 2,
+            (s * q[1] * w * (0.5 + 0.5 * lev)) / 2,
+          ];
+          for (let s of [-1, 1])
+            for (let j = 0; j < 3; j++) {
+              let lo = j / 3,
+                hi = (j + 1) / 3;
+              quad(
+                p(a, s, lo),
+                p(b, s, lo),
+                p(b, s, hi),
+                p(a, s, hi),
+                j === 0 ? "#6b5746" : j === 1 ? col : tone(col, 1.09),
+              );
+            }
+          quad(p(a, 1, 1), p(b, 1, 1), p(b, -1, 1), p(a, -1, 1), "#bca47d");
+        }
+      }
+      let ferry,
+        raft,
+        shop,
+        canoe,
+        paddle,
+        ball,
+        wakeGroup,
+        fruitTarget,
+        passengers = [];
+      function ferryModel() {
+        ferry = grp();
+        G = ferry;
+        hull(1.8, 0.57, 0.2, "#a95046");
+        box(0, 0.035, 0, 1.45, 0.07, 0.49, "#f3e7c5");
+        box(-0.04, 0.083, 0, 1.32, 0.054, 0.53, "#67998b");
+        box(0.5, 0.22, 0, 0.24, 0.25, 0.43, "#e9d9a7");
+        for (let s of [-1, 1]) {
+          box(0.5, 0.27, s * 0.217, 0.16, 0.105, 0.012, "#426b6d");
+          box(0.625, 0.27, s * 0.1, 0.013, 0.115, 0.16, "#5e8682");
+        }
+        for (let j = 0; j < 2; j++) {
+          let y = 0.11 + j * 0.32,
+            len = j ? 1.18 : 1.43;
+          for (let s of [-1, 1]) {
+            for (let k = 0; k < 6; k++) {
+              let x = mix(-len / 2, len / 2, k / 5);
+              limb(
+                [x, y, s * 0.232],
+                [x, y + 0.3, s * 0.232],
+                0.012,
+                0.012,
+                "#f3e2bd",
+                5,
+              );
+            }
+            limb(
+              [-len / 2, y + 0.12, s * 0.237],
+              [len / 2, y + 0.12, s * 0.237],
+              0.013,
+              0.013,
+              "#f2d9ac",
+              5,
+            );
+            box(
+              0,
+              y + 0.012,
+              s * 0.252,
+              len,
+              0.057,
+              0.027,
+              j ? "#cb7962" : "#518b87",
+            );
+          }
+          box(
+            -0.02,
+            y + 0.295,
+            0,
+            len + 0.11,
+            0.043,
+            0.56,
+            j ? "#518d84" : "#e8d7aa",
+          );
+          if (!j) {
+            for (let i = 0; i < 4; i++) {
+              let x = -0.47 + i * 0.22,
+                col = pick(["#da9959", "#ba7471", "#648b78", "#b8ad71"]);
+              for (let k = 0; k < 5; k++) {
+                let t = k / 5,
+                  u = (k + 1) / 5,
+                  v = (a) => [
+                    x + 0.09 * (a - 0.5),
+                    y + 0.185 - 0.113 * sin(a * pi),
+                    mix(-0.2, 0.2, a),
+                  ];
+                let a = v(t),
+                  b = v(u);
+                quad(
+                  vadd(a, [-0.047, 0, 0]),
+                  vadd(a, [0.047, 0, 0]),
+                  vadd(b, [0.047, 0, 0]),
+                  vadd(b, [-0.047, 0, 0]),
+                  col,
+                );
+              }
+            }
+          }
+        }
+        for (let j = 0; j < 11; j++) {
+          let x = -0.677 + j * 0.122;
+          for (let s of [-1, 1])
+            quad(
+              [x, 0.765, 0],
+              [x + 0.122, 0.765, 0],
+              [x + 0.122, 0.704, s * 0.305],
+              [x, 0.704, s * 0.305],
+              j % 2 ? "#6a9c90" : "#e4d9af",
+            );
+        }
+        for (let s of [-1, 1])
+          for (let x of [-0.41, 0.3]) {
+            let p = [];
+            for (let i = 0; i <= 12; i++) {
+              let a = (TAU * i) / 12;
+              p.push([x + 0.05 * cos(a), 0.226 + 0.05 * sin(a), s * 0.25]);
+            }
+            line(p, 0.014, "#d4835c");
+          }
+        limb([-0.62, 0.71, 0], [-0.62, 0.97, 0], 0.012, 0.01, "#77644d");
+        quad(
+          [-0.62, 0.97, 0],
+          [-0.81, 0.93, 0.014],
+          [-0.79, 0.84, 0.018],
+          [-0.62, 0.88, 0],
+          "#c96c51",
+        );
+        G = 0;
+        raft = grp();
+        G = raft;
+        for (let s of [-1, 1])
+          limb(
+            [s * 0.62, 0.02, -0.16],
+            [s * 0.62, 0.22, -0.16],
+            0.029,
+            0.026,
+            "#8b7551",
+          );
+        for (let i = 0; i < 15; i++)
+          box(
+            (i - 7) * 0.098,
+            0,
+            0,
+            0.094,
+            0.078,
+            0.47,
+            pick(["#b18f68", "#c4a279", "#c5a576"]),
+          );
+        for (let s of [-1, 1])
+          limb(
+            [s * 0.6, -0.1, -0.29],
+            [s * 0.6, -0.1, 0.29],
+            0.093,
+            0.093,
+            "#7c7256",
+          );
+        G = 0;
+        shop = grp();
+        G = shop;
+        box(0, 0, 0, 0.73, 0.085, 0.6, "#ad8d69");
+        box(0, 0.18, -0.077, 0.59, 0.32, 0.31, "#80afa0");
+        for (let s of [-1, 1])
+          limb(
+            [s * 0.31, 0.015, 0.23],
+            [s * 0.31, 0.49, 0.23],
+            0.021,
+            0.021,
+            "#c0a479",
+          );
+        box(0, 0.2, 0.17, 0.59, 0.16, 0.1, "#c79b64");
+        for (let j = 0; j < 6; j++) {
+          let x = -0.39 + j * 0.13;
+          quad(
+            [x, 0.52, -0.28],
+            [x + 0.13, 0.52, -0.28],
+            [x + 0.13, 0.45, 0.3],
+            [x, 0.45, 0.3],
+            j % 2 ? "#f0d49b" : "#c87c63",
+          );
+          for (let k = 0; k < 2; k++)
+            ell(
+              x + 0.055,
+              0.298,
+              0.16 + k * 0.06,
+              0.035,
+              0.036,
+              0.035,
+              pick(["#bd734d", "#c6a04b", "#80a05b"]),
+              6,
+              3,
+            );
+        }
+        G = 0;
+        canoe = grp();
+        G = canoe;
+        hull(0.89, 0.23, 0.104, "#8a633f");
+        for (let s of [-1, 1])
+          box(s * 0.2, 0.006, 0, 0.06, 0.023, 0.185, "#ccaa76");
+        G = 0;
+        paddle = grp();
+        G = paddle;
+        limb([0, 0, 0], [0, -0.32, 0.13], 0.011, 0.012, "#8e6946");
+        ell(0, -0.32, 0.135, 0.04, 0.084, 0.015, "#b28a5a", 6, 4);
+        G = 0;
+        for (let i = 0; i < 3; i++)
+          passengers.push(
+            person(
+              "pass" + i,
+              ["#c87b5c", "#d4b35f", "#709a9b"][i],
+              0.71,
+              i === 1,
+            ),
+          );
+        person("fisher", "#b58b55", 0.78, true);
+        person("feeder", "#d89a65", 1.02, true);
+        for (let i = 0; i < 5; i++)
+          person(
+            "walk" + i,
+            ["#db866d", "#648c9a", "#c9ae64", "#dcd3b2", "#779d84"][i],
+            rr(0.73, 0.88),
+            i % 2 === 0,
+          );
+        for (let i = 0; i < 6; i++)
+          person("kid" + i, i < 3 ? "#d38453" : "#719cb0", 0.53);
+        ball = grp();
+        G = ball;
+        ell(0, 0, 0, 0.045, 0.045, 0.045, "#f2eacb", 8, 4);
+        ell(0.025, 0.021, 0.027, 0.015, 0.014, 0.012, "#746f5a", 6, 3);
+        G = 0;
+      }
+      function waterPlants() {
+        let pads = [];
+        for (let i = 0; i < 73; i++) {
+          let x = rr(-4.53, -1.48),
+            z = rr(2.02, 3.3);
+          if (lakeD(x, z) > -0.055) continue;
+          let r = rr(0.103, 0.234);
+          if (pads.some((p) => hyp(x - p.x, z - p.z) < (p.r + r) * 0.85))
+            continue;
+          pads.push({ x, z, r });
+          let id = grp();
+          G = id;
+          let gr = pick(["#6f9c69", "#a2b669", "#659673", "#86ae72"]);
+          for (let k = 0; k < 18; k++) {
+            let a = (k * TAU) / 19,
+              b = ((k + 1) * TAU) / 19,
+              p = [r * cos(a), 0.017, r * sin(a)],
+              q = [r * cos(b), 0.017, r * sin(b)];
+            tri([0, 0, 0], p, q, gr, 0, [0, 1, 0]);
+            quad(
+              p,
+              q,
+              vadd(q, [0, 0.032, 0]),
+              vadd(p, [0, 0.032, 0]),
+              "#b59468",
+            );
+            if (k % 3 === 0) limb([0, 0.004, 0], p, 0.004, 0.002, "#b8bc76", 4);
+          }
+          if (pads.length % 4 === 2) {
+            for (let k = 0; k < 7; k++) {
+              let a = (k * TAU) / 7;
+              ell(
+                0.035 * cos(a),
+                0.047,
+                0.035 * sin(a),
+                0.039,
+                0.023,
+                0.018,
+                "#f4d9bb",
+                6,
+                3,
+                -a,
+              );
+            }
+            ell(0, 0.052, 0, 0.028, 0.02, 0.026, "#e0b76d", 6, 3);
+          }
+          floats.push({ id, x, z, phase: i, lake: true });
+          G = 0;
+        }
+        for (let i = 0; i < 16; i++) {
+          let x = rr(-4.89, 4.86),
+            z = river(x) + (i % 2 ? 1 : -1) * width(x) * rr(0.51, 0.88),
+            id = grp();
+          G = id;
+          for (let k = 0; k < 9; k++) {
+            let u = rr(-0.17, 0.17),
+              v = rr(-0.11, 0.11);
+            ell(
+              u,
+              0.025,
+              v,
+              0.059,
+              0.02,
+              0.043,
+              pick(["#7b9556", "#89a465", "#9aad68"]),
+              6,
+              3,
+              rr(0, 3),
+            );
+            if (k % 4 === 0) {
+              limb([u, 0.02, v], [u, 0.1, v], 0.008, 0.006, "#81925d", 4);
+              ell(u, 0.103, v, 0.028, 0.039, 0.028, "#ad91b5", 6, 3);
+            }
+          }
+          floats.push({ id, x, z, phase: i, lake: false });
+          G = 0;
+        }
+      }
+      function beast(type, x, z, scale = 1) {
+        let id = grp();
+        G = id;
+        if (type === "capy") {
+          let c = "#a48259";
+          ell(0, 0.155, 0, 0.215, 0.133, 0.12, c, 10, 6);
+          ell(0.15, 0.235, 0, 0.128, 0.108, 0.103, "#af9068", 9, 5);
+          ell(0.239, 0.2, 0, 0.099, 0.069, 0.09, "#a07d57", 8, 5);
+          for (let s of [-1, 1]) {
+            for (let a of [-0.12, 0.12])
+              limb(
+                [a, 0.103, s * 0.069],
+                [a + 0.014, 0.012, s * 0.075],
+                0.03,
+                0.022,
+                "#7f684c",
+              );
+            ell(0.17, 0.32, s * 0.075, 0.037, 0.043, 0.024, "#846b4e", 7, 4);
+            ell(0.212, 0.255, s * 0.085, 0.014, 0.013, 0.009, "#373e30", 6, 3);
+          }
+        }
+        if (type === "caiman") {
+          let c = "#7e8b55";
+          ell(0, 0.108, 0, 0.32, 0.113, 0.128, c, 11, 6);
+          limb([-0.22, 0.094, 0], [-0.51, 0.054, 0.047], 0.094, 0.046, c);
+          limb([-0.51, 0.054, 0.047], [-0.8, 0.031, 0.16], 0.047, 0.005, c);
+          ell(0.27, 0.142, 0, 0.163, 0.091, 0.1, c);
+          ell(0.43, 0.09, 0, 0.164, 0.033, 0.07, "#b4a66d", 8, 4);
+          limb([0.3, 0.17, 0], [0.565, 0.235, 0], 0.085, 0.032, "#88995e", 7);
+          for (let s of [-1, 1]) {
+            ell(0.311, 0.212, s * 0.062, 0.026, 0.021, 0.017, "#d5bc76", 7, 3);
+            ell(0.32, 0.218, s * 0.072, 0.011, 0.012, 0.008, "#354932", 5, 3);
+            for (let j = 0; j < 5; j++) {
+              let x = 0.374 + j * 0.039;
+              limb(
+                [x, 0.164 + j * 0.012, s * 0.044],
+                [x, 0.14 + j * 0.012, s * 0.044],
+                0.01,
+                0.001,
+                "#f2deb2",
+                4,
+              );
+            }
+            for (let a of [-0.16, 0.15])
+              limb(
+                [a, 0.1, s * 0.075],
+                [a + 0.05, 0.016, s * 0.19],
+                0.035,
+                0.024,
+                c,
+                6,
+              );
+          }
+          for (let j = 0; j < 10; j++)
+            for (let s of [-1, 1]) {
+              let k = j / 9;
+              limb(
+                [mix(-0.43, 0.17, k), 0.12 + 0.065 * sin(k * pi), s * 0.052],
+                [
+                  mix(-0.43, 0.17, k) - 0.022,
+                  0.169 + 0.075 * sin(k * pi),
+                  s * 0.052,
+                ],
+                0.032,
+                0.003,
+                "#66774a",
+                4,
+              );
+            }
+        }
+        if (type === "turtle") {
+          ell(0, 0.057, 0, 0.128, 0.077, 0.092, "#70855b", 9, 5);
+          ell(0.128, 0.06, 0, 0.049, 0.032, 0.032, "#9ba36d", 7, 3);
+          for (let s of [-1, 1])
+            for (let i of [-1, 1])
+              ell(
+                0.074 * i,
+                0.029,
+                s * 0.073,
+                0.037,
+                0.016,
+                0.029,
+                "#90a070",
+                6,
+                3,
+              );
+          for (let k = 0; k < 4; k++)
+            ell(
+              -0.066 + k * 0.04,
+              0.119,
+              0,
+              0.025,
+              0.009,
+              0.029,
+              "#9da56a",
+              6,
+              3,
+            );
+        }
+        G = 0;
+        animals.push({ id, type, x, z, scale, phase: rr(0, TAU) });
+      }
+      let logGroup;
+      function banklife() {
+        let perch = [-4.57, 1.66, 1.43];
+        line(
+          [
+            [-4.91, terrain(-4.91, 1.68) - 0.08, 1.68],
+            [-4.83, 1.42, 1.59],
+            perch,
+            [-4.38, 1.72, 1.37],
+          ],
+          0.035,
+          "#8a7655",
+        );
+        limb([-4.72, 1.54, 1.52], [-4.92, 1.76, 1.52], 0.03, 0.01, "#8a7655");
+        // Low riverbank shrubs, exposed fluvial pebbles and fresh ferns.
+        for (let i = 0; i < 110; i++) {
+          let x = rr(-5.12, 5.18),
+            z = river(x) + (i % 2 ? 1 : -1) * (width(x) + rr(0.018, 0.26));
+          if (!foot(x, z)) continue;
+          let y = terrain(x, z);
+          if (y > WL + 0.2 || y < WL - 0.09) continue;
+          let r = rr(0.025, 0.083);
+          ell(
+            x,
+            y + 0.002,
+            z,
+            r,
+            r * rr(0.3, 0.58),
+            r * rr(0.62, 0.86),
+            pick(["#b19c75", "#c3b493", "#9e9878", "#c8ae82"]),
+            6,
+            4,
+            rr(0, pi),
+            0.48,
+          );
+        }
+        for (let i = 0; i < 19; i++) {
+          let x = rr(0.84, 5.11),
+            z = rr(-2.53, -0.21),
+            y = terrain(x, z);
+          if (y < WL + 0.2) continue;
+          let f = rr(0.28, 0.57);
+          for (let n = 0; n < 7; n++) {
+            let a = n * 2.4 + 0.17 * i,
+              p = [x, y, z],
+              end = [x + cos(a) * f, y + f * 0.65, z + sin(a) * f];
+            let col = pick(["#467856", "#609158", "#71975b"]);
+            for (let k = 1; k <= 6; k++) {
+              let q = vmix(p, end, k / 6);
+              q[1] += 0.11 * sin((pi * k) / 6);
+              let v = [-sin(a), 0, cos(a)],
+                w = f * 0.23 * sin((pi * k) / 7);
+              for (let d of [-1, 1]) {
+                let tt = vadd(q, mul(v, d * w));
+                tt[1] += 0.03;
+                leaf(
+                  q,
+                  vmix(q, tt, 0.51),
+                  vadd(tt, [0.027 * cos(a), 0, 0.027 * sin(a)]),
+                  0.025,
+                  col,
+                  [cos(a), 0, sin(a)],
+                );
+              }
+            }
+          }
+        }
+        beast("capy", -1.42, 3.28, 1.08);
+        beast("capy", -1.01, 3.43, 0.66);
+        beast("capy", -1.79, 3.54, 0.86);
+        beast("caiman", 2.12, 3.43, 1.16);
+        let x = -3.44,
+          z = 2.12,
+          y = terrain(x, z) + 0.08;
+        logGroup = grp();
+        G = logGroup;
+        limb(
+          [x - 0.48, y, z - 0.09],
+          [x + 0.54, y + 0.08, z + 0.15],
+          0.094,
+          0.084,
+          "#806d50",
+          8,
+        );
+        limb(
+          [x + 0.25, y + 0.07, z + 0.1],
+          [x + 0.19, y + 0.24, z + 0.035],
+          0.043,
+          0.016,
+          "#867456",
+          6,
+        );
+        G = 0;
+        for (let j = 0; j < 3; j++)
+          beast("turtle", x - 0.22 + j * 0.236, z + 0.01 + j * 0.047, 0.74);
+        for (let i = 0; i < 5; i++) {
+          let x = i < 3 ? rr(2.7, 3.65) : rr(-4.5, -3.6),
+            z = river(x) + width(x) + rr(-0.13, 0.09);
+          if (!foot(x, z)) continue;
+          let id = grp();
+          G = id;
+          for (let s of [-1, 1])
+            limb(
+              [s * 0.025, 0, 0],
+              [s * 0.024, 0.17, 0],
+              0.009,
+              0.009,
+              "#716f4b",
+              4,
+            );
+          ell(0, 0.212, 0, 0.096, 0.063, 0.052, "#eae8cf", 8, 5);
+          line(
+            [
+              [0.056, 0.229, 0],
+              [0.109, 0.304, 0],
+              [0.091, 0.364, 0],
+              [0.12, 0.399, 0],
+            ],
+            0.021,
+            "#f3eed9",
+          );
+          ell(0.134, 0.405, 0, 0.041, 0.031, 0.028, "#f5f0d8", 7, 4);
+          limb([0.16, 0.399, 0], [0.251, 0.39, 0], 0.013, 0.002, "#c89b4c", 5);
+          animals.push({
+            id,
+            type: "egret",
+            x,
+            z,
+            scale: rr(0.87, 1.14),
+            phase: i * 1.7,
+          });
+          G = 0;
+        }
+      }
+      function fishModel(type, i) {
+        let id = grp();
+        G = id;
+        let l =
+            type === "piranha"
+              ? 0.19
+              : type === "arapaima"
+                ? 0.65
+                : type === "dolphin"
+                  ? 0.58
+                  : 0.109,
+          th = type === "piranha" ? 0.37 : 0.2,
+          c =
+            type === "piranha"
+              ? "#798772"
+              : type === "arapaima"
+                ? "#7e8876"
+                : type === "dolphin"
+                  ? "#d69a91"
+                  : "#aaba99";
+        ell(0, 0, 0, l * 0.5, l * th, l * 0.16, c, 9, 5);
+        if (type === "piranha")
+          ell(
+            0.018,
+            -l * 0.15,
+            0,
+            l * 0.37,
+            l * 0.16,
+            l * 0.165,
+            "#bc8463",
+            7,
+            4,
+          );
+        let tip = [-l * 0.43, 0, 0];
+        if (type === "dolphin") {
+          for (let s of [-1, 1])
+            tri(
+              tip,
+              [-l * 0.73, 0.037, s * l * 0.28],
+              [-l * 0.65, -0.015, 0],
+              c,
+            );
+          limb([l * 0.39, 0, 0], [l * 0.76, -0.015, 0], l * 0.085, 0.014, c, 7);
+          ell(
+            l * 0.31,
+            l * 0.058,
+            0,
+            l * 0.18,
+            l * 0.14,
+            l * 0.14,
+            "#dca39b",
+            8,
+            4,
+          );
+        } else {
+          tri(
+            tip,
+            [-l * 0.72, l * 0.2, 0],
+            [-l * 0.72, -l * 0.19, 0],
+            type === "arapaima" ? "#b57e63" : c,
+          );
+          if (type === "arapaima") {
+            for (let j = 0; j < 6; j++)
+              for (let s of [-1, 1])
+                ell(
+                  -l * 0.34 + j * l * 0.066,
+                  l * 0.025,
+                  s * l * (0.12 + 0.025 * sin(j * 0.7)),
+                  l * 0.047,
+                  l * 0.054,
+                  0.012,
+                  j < 3 ? "#a9795f" : "#9c9676",
+                  6,
+                  3,
+                );
+          }
+        }
+        tri(
+          [-0.22 * l, l * th * 0.8, 0],
+          [0, l * (th + 0.13), 0],
+          [0.12 * l, l * th * 0.83, 0],
+          c,
+        );
+        for (let s of [-1, 1]) {
+          tri(
+            [l * 0.03, 0, s * l * 0.12],
+            [-l * 0.16, -0.03, s * l * 0.3],
+            [-l * 0.11, 0.012, s * l * 0.13],
+            c,
+          );
+          ell(
+            l * 0.32,
+            l * 0.047,
+            s * l * 0.12,
+            0.012,
+            0.013,
+            0.008,
+            "#3c443b",
+            6,
+            3,
+          );
+        }
+        G = 0;
+        fishes.push({ id, type, i, phase: rr(0, TAU) });
+      }
+      function avian(type, i) {
+        let id = grp(),
+          wings = [];
+        G = id;
+        let c =
+          type === "macaw"
+            ? "#d95638"
+            : type === "toucan"
+              ? "#344a43"
+              : "#387e94";
+        ell(0, 0.004, 0, 0.117, 0.073, 0.06, c, 8, 5);
+        ell(0.076, 0.058, 0, 0.065, 0.065, 0.055, c, 8, 4);
+        ell(
+          0.099,
+          0.063,
+          0.04,
+          0.032,
+          0.032,
+          0.016,
+          type === "macaw" ? "#edd5a5" : "#deb765",
+          7,
+          4,
+        );
+        ell(0.109, 0.069, 0.056, 0.01, 0.011, 0.005, "#263a34", 6, 3);
+        if (type === "toucan") {
+          ell(0.18, 0.055, 0, 0.109, 0.036, 0.032, "#d49e43", 8, 4);
+          ell(0.256, 0.046, 0, 0.036, 0.026, 0.029, "#806047", 6, 4);
+        } else
+          limb(
+            [0.12, 0.048, 0],
+            [type === "macaw" ? 0.17 : 0.225, 0.029, 0],
+            0.033,
+            0.006,
+            type === "macaw" ? "#60523e" : "#4d4f3f",
+            6,
+          );
+        for (let s of [-1, 1]) {
+          tri(
+            [-0.058, 0.012, s * 0.035],
+            [-0.314, -0.039, s * 0.045],
+            [-0.072, 0.037, s * 0.001],
+            type === "macaw" ? "#418597" : c,
+          );
+          G = grp();
+          wings.push(G);
+          let spread = type === "macaw" ? 0.36 : 0.16;
+          let a = [0.055, 0.022, s * 0.012],
+            b = [-0.099, 0.017, s * 0.015],
+            p = [-0.038, 0.065, s * spread * 0.5],
+            tip = [-0.15, 0.02, s * spread];
+          tri(a, p, b, c);
+          tri(
+            p,
+            [-0.16, 0.025, s * spread * 0.55],
+            b,
+            type === "macaw" ? "#e5ac47" : c,
+          );
+          quad(
+            p,
+            tip,
+            [-0.191, -0.008, s * spread * 0.83],
+            [-0.16, 0.025, s * spread * 0.55],
+            type === "macaw" ? "#4d8a9c" : c,
+          );
+          G = id;
+        }
+        G = 0;
+        birds.push({ id, wings, type, i, phase: i * 2.71 });
+      }
+      const NX = 112,
+        NZ = 84,
+        NW = (NX + 1) * (NZ + 1),
+        waves = new Float32Array(NW),
+        waveV = new Float32Array(NW),
+        waterH = new Float32Array(NW);
+      function initScene() {
+        mat = 10;
+        quad(
+          [-110, -1.568, -110],
+          [-110, -1.568, 110],
+          [110, -1.568, 110],
+          [110, -1.568, -110],
+          "#f1eee2",
+          10,
+          [0, 1, 0],
+        );
+        mat = 0;
+        base();
+        rainforest();
+        for (let h of [
+          [-4.46, -1.48, 0.76, 0.55, 0.53, 0, 0, 0.035],
+          [-3.5, -1.5, 0.78, 0.6, 0.53, 1, 2, -0.07],
+          [-2.53, -1.52, 0.65, 0.52, 0.48, 2, 1, 0.08],
+          [-3.69, -2.4, 0.64, 0.49, 0.46, 4, 4, 0.12],
+          [-2.56, -2.48, 0.7, 0.53, 0.51, 3, 3, -0.13],
+        ])
+          house(...h.slice(0, 5), wallCols[h[5]], roofCols[h[6]], h[7]);
+        church(-1.47, -2.67);
+        for (let route of [
+          [
+            [-4.5, -1.23],
+            [-3.64, -1.15],
+            [-2.7, -1.24],
+            [-1.67, -1.35],
+            [-0.97, -1.36],
+          ],
+          [
+            [-1.47, -2.13],
+            [-1.54, -1.84],
+            [-1.64, -1.41],
+          ],
+        ]) {
+          for (let i = 1; i < route.length; i++) {
+            let a = route[i - 1],
+              b = route[i],
+              d = unit([a[1] - b[1], 0, b[0] - a[0]]);
+            let v = (t, side) => {
+              let x = mix(a[0], b[0], t) + d[0] * 0.087 * side,
+                z = mix(a[1], b[1], t) + d[2] * 0.087 * side;
+              return [x, terrain(x, z) + 0.013, z];
+            };
+            for (let j = 0; j < 9; j++)
+              quad(
+                v(j / 9, -1),
+                v(j / 9, 1),
+                v((j + 1) / 9, 1),
+                v((j + 1) / 9, -1),
+                "#c1b585",
+                4,
+                [0, 1, 0],
+              );
+          }
+        }
+        football();
+        dock();
+        ferryModel();
+        waterPlants();
+        banklife();
+        for (let i = 0; i < 28; i++) fishModel("piranha", i);
+        for (let i = 0; i < 3; i++) fishModel("arapaima", i);
+        for (let i = 0; i < 2; i++) fishModel("dolphin", i);
+        for (let i = 0; i < 24; i++) fishModel("characin", i);
+        for (let i = 0; i < 2; i++) {
+          avian("macaw", i);
+          avian("toucan", i);
+        }
+        avian("kingfisher", 0);
+        for (let kind of ["leaf", "fruit", "crumb", "splash", "ripple"]) {
+          pools[kind] = [];
+          let count = {
+            leaf: 30,
+            fruit: 16,
+            crumb: 34,
+            splash: 60,
+            ripple: 30,
+          }[kind];
+          for (let i = 0; i < count; i++) {
+            let id = grp();
+            G = id;
+            if (kind === "ripple") {
+              ring(0, 0, 0, 0.42, 0.007, "#e8d8a7", 23);
+            } else if (kind === "leaf") {
+              leaf(
+                [-0.055, 0, 0],
+                [0, 0.01, 0.01],
+                [0.055, 0, 0],
+                0.027,
+                pick(greens),
+                [0, 0, 1],
+              );
+            } else {
+              let r =
+                kind === "fruit" ? 0.049 : kind === "splash" ? 0.024 : 0.026;
+              ell(
+                0,
+                0,
+                0,
+                r,
+                r * (kind === "splash" ? 1.62 : 1),
+                r,
+                kind === "fruit"
+                  ? "#d38d43"
+                  : kind === "splash"
+                    ? "#e9d9ab"
+                    : "#cf994f",
+                6,
+                3,
+              );
+            }
+            let obj = { id, kind, life: 0 };
+            pools[kind].push(obj);
+            fx.push(obj);
+          }
+        }
+        G = 0;
+        // Suspended bubbles and refracted flecks in the river cross-section.
+        for (let i = 0; i < 110; i++) {
+          let side = rand() < 0.5,
+            x = side ? (rand() < 0.5 ? -X : X) : rr(3.1, 5.15),
+            z = side ? river(x) + rr(-1, 1) : Z;
+          if (!foot(x, z) || terrain(x, z) > 0.44) continue;
+          let r = rr(0.009, 0.03);
+          ell(
+            x * (1 - 0.003),
+            rr(0.31, 0.61),
+            z * (1 - 0.003),
+            r,
+            r * 1.2,
+            r,
+            "#cfb477",
+            6,
+            3,
+          );
+        }
+        waterStart = vc;
+        let pp = [],
+          cs = [];
+        for (let j = 0; j <= NZ; j++)
+          for (let i = 0; i <= NX; i++) {
+            let [x, z] = rounded(mix(-X, X, i / NX), mix(-Z, Z, j / NZ)),
+              h = terrain(x, z),
+              k = j * (NX + 1) + i;
+            pp.push([x, WL, z]);
+            waterH[k] = h;
+            cs.push([h, lakeD(x, z) < riverD(x, z) ? 1 : 0, 0]);
+          }
+        for (let j = 0; j < NZ; j++)
+          for (let i = 0; i < NX; i++) {
+            let k = j * (NX + 1) + i;
+            for (let a of [k, k + NX + 1, k + 1, k + 1, k + NX + 1, k + NX + 2])
+              vert(pp[a], [0, 1, 0], cs[a], 3);
+          }
+        for (let j = 0; j < 2 * (NX + NZ); j++) {
+          let k, l;
+          if (j < NX) {
+            k = j;
+            l = k + 1;
+          } else if (j < NX + NZ) {
+            k = NX + (j - NX) * (NX + 1);
+            l = k + NX + 1;
+          } else if (j < 2 * NX + NZ) {
+            k = NW - 1 - (j - NX - NZ);
+            l = k - 1;
+          } else {
+            k = (NZ - (j - 2 * NX - NZ)) * (NX + 1);
+            l = k - NX - 1;
+          }
+          let a = pp[k],
+            b = pp[l],
+            lo = [a[0], 0.178, a[2]],
+            lo2 = [b[0], 0.178, b[2]],
+            n = unit([a[2] - b[2], 0, b[0] - a[0]]);
+          for (let [p, v, t] of [
+            [a, k, 0],
+            [b, l, 0],
+            [lo2, l, 1],
+            [a, k, 0],
+            [lo2, l, 1],
+            [lo, k, 1],
+          ])
+            vert(p, n, [cs[v][0], cs[v][1], t], 6);
+        }
+        wakeGroup = grp();
+        G = wakeGroup;
+        for (let side of [-1, 1])
+          for (let line = 0; line < 3; line++) {
+            for (let j = 0; j < 23; j++) {
+              let vertex = (k, w) => {
+                let f = k / 23;
+                return [
+                  0.94 - f * (1.65 + line * 0.11),
+                  0.012 + line * 0.005,
+                  side *
+                    (0.035 + (0.08 + 0.48 * f + 0.15 * line) * Math.sqrt(f)) +
+                    w,
+                ];
+              };
+              let a = j / 23,
+                b = (j + 1) / 23;
+              if ((j + line * 2) % 10 === 8 && j > 9) continue;
+              let wide = 0.008 + 0.02 * sin(pi * a);
+              let col = [0.85, 0.91, 0.96];
+              for (let [p, q] of [
+                [vertex(j, 0), a],
+                [vertex(j + 1, 0), b],
+                [vertex(j + 1, wide), b],
+                [vertex(j, 0), a],
+                [vertex(j + 1, wide), b],
+                [vertex(j, wide), a],
+              ])
+                vert(p, [0, 1, 0], [q, line, 0], 13);
+            }
+          }
+        G = 0;
+        for (let i = 0; i < 36; i++) {
+          let id = grp();
+          G = id;
+          for (let j = 0; j < (i % 3 ? 3 : 7); j++) {
+            let x = rr(-0.17, 0.17),
+              z = rr(-0.045, 0.045),
+              w = rr(0.025, 0.085),
+              h = rr(0.005, 0.014);
+            let col = i % 3 ? "#e2d19e" : "#e9dfb9";
+            quad(
+              [x - w, 0, z],
+              [x, 0, z - h],
+              [x + w, 0, z],
+              [x, 0, z + h],
+              col,
+              14,
+              [0, 1, 0],
+            );
+          }
+          foamGroups.push({
+            id,
+            phase: rand(),
+            bank: rr(-0.84, 0.84),
+            speed: rr(0.044, 0.115),
+          });
+        }
+        G = 0;
+        weatherStart = vc;
+        for (let i = 0; i < 810; i++) {
+          let x = rr(-5.55, 5.55),
+            y = rr(0.9, 6.2),
+            z = rr(-4.2, 4.2);
+          let col = [y, rr(0.09, 0.22), rand()];
+          tri(
+            [x, y, z],
+            [x + 0.016, y + 0.002, z],
+            [x + 0.064, y + col[1] * 1.27, z + 0.019],
+            col,
+            7,
+            [0, 1, 0],
+          );
+        }
+        for (let i = 0; i < 24; i++) {
+          let x = rr(-4.6, 4.4),
+            z = river(x) + rr(-0.85, 0.85),
+            y = rr(0.87, 1.43),
+            w = rr(0.55, 1.25),
+            h = rr(0.14, 0.32);
+          let a = [x - w, y - h, z],
+            b = [x + w, y - h, z],
+            c = [x + w, y + h, z],
+            d = [x - w, y + h, z];
+          for (let [pos, uv] of [
+            [a, [-1, -1]],
+            [b, [1, -1]],
+            [c, [1, 1]],
+            [a, [-1, -1]],
+            [c, [1, 1]],
+            [d, [-1, 1]],
+          ])
+            vert(pos, [0, 0, 1], [...uv, i], 11);
+        }
+        for (let chain of [
+          [
+            [0.5, 5.25, -2.2],
+            [0.27, 4.61, -2.18],
+            [0.49, 4.65, -2.21],
+            [0.17, 4.06, -2.14],
+            [0.27, 4.1, -2.11],
+            [-0.12, 3.42, -2.15],
+          ],
+          [
+            [0.4, 4.59, -2.18],
+            [0.67, 4.48, -2.19],
+            [0.71, 4.17, -2.12],
+            [0.9, 4.03, -2.1],
+          ],
+        ])
+          for (let i = 1; i < chain.length; i++) {
+            let a = chain[i - 1],
+              b = chain[i];
+            quad(
+              a,
+              vadd(a, [0.027, 0, 0]),
+              vadd(b, [0.012, 0, 0]),
+              b,
+              "#fff5d7",
+              12,
+              [0, 0, 1],
+            );
+          }
+        for (let j = 0; j < 7; j++)
+          for (let i = 0; i < 58; i++) {
+            let a = 0.12 + (i / 58) * (pi - 0.24),
+              b = 0.12 + ((i + 1) / 58) * (pi - 0.24),
+              pt = (t, s) => [-1.45 + s * cos(t), 0.8 + s * sin(t), -3.49];
+            let r = 3.93 - 0.046 * j;
+            quad(
+              pt(a, r),
+              pt(b, r),
+              pt(b, r - 0.047),
+              pt(a, r - 0.047),
+              [
+                "#dd877b",
+                "#e7ab75",
+                "#ddd193",
+                "#a8c497",
+                "#7aaeb2",
+                "#7e9fb8",
+                "#a397b9",
+              ][j],
+              8,
+              [0, 0, 1],
+            );
+          }
+      }
+      let device,
+        context,
+        pipeline,
+        shadowPipe,
+        waterPipe,
+        uniformBuf,
+        modelBuf,
+        waveBuf,
+        meshBuf,
+        shadowTex,
+        shadowGroup,
+        mainGroup,
+        depthTex,
+        format;
+      const shader = `
+struct Frame {vp:mat4x4f, light:mat4x4f, eye:vec4f, env:vec4f, jig:vec4f, ani:vec4f, misc:vec4f}
+@group(0) @binding(0) var<uniform> u:Frame;
+@group(0) @binding(1) var<storage,read> models:array<mat4x4f>;
+@group(0) @binding(2) var<storage,read> waves:array<f32>;
+@group(0) @binding(3) var shade:texture_depth_2d;
+@group(0) @binding(4) var shadeSampler:sampler_comparison;
+@group(0) @binding(5) var reflection:texture_2d<f32>;
+struct In {@location(0) p:vec3f,@location(1) n:vec3f,@location(2) c:vec3f,@location(3) mat:f32,@location(4) id:f32}
+struct Out {@builtin(position) clip:vec4f,@location(0) p:vec3f,@location(1) n:vec3f,@location(2) c:vec3f,@location(3) @interpolate(flat) mat:u32,@location(4) s:vec4f,@location(5) org:vec3f}
+fn wave(p:vec2f)->f32{let uv=clamp((p+vec2f(5.5,4.05))/vec2f(11.,8.1),vec2f(0.),vec2f(1.))*vec2f(112.,84.);let ij=vec2u(uv);let i=ij.y*113u+ij.x;let f=fract(uv);return mix(mix(waves[i],waves[min(i+1u,9604u)],f.x),mix(waves[min(i+113u,9604u)],waves[min(i+114u,9604u)],f.x),f.y);}
+fn waterlevel(p:vec2f)->f32{let t=u.eye.w;return .76+u.env.x+wave(p)+.012*sin(p.x*4.8+p.y*2.2-t*2.)+.006*cos(p.y*7.2-t*1.7)+dot(p,u.misc.xy);}
+fn place(v:In)->vec3f{let m=u32(v.mat+.5);var p=(models[u32(v.id+.5)]*vec4f(v.p,1)).xyz;let t=u.eye.w;if(m==10u){return p;}
+if(m==1u){p.x+=.013*u.env.y*sin(t*1.9+p.x*2.+p.z)*clamp(p.y-1.,0.,4.);}
+if(m==3u||(m==6u&&v.c.z<.5)){p.y=waterlevel(p.xz);}
+if(m==7u){let f=fract((v.c.x-t*(5.8+v.c.z))/5.4);p.y=.72+5.4*f+(v.p.y-v.c.x);p.x+=f*.90;if(v.c.z>u.env.z){p.y=-100.;}}
+if(m==11u){p.y+=.32*u.ani.z+.037*sin(t*.7+v.c.z);p.x+=.19*sin(t*.34+v.c.z);}
+if(m==8u&&u.ani.y<.001){p.y=-100.;}
+let h=max(0.,p.y+1.53);p.x+=u.jig.x*h;p.z+=u.jig.y*h;p.y-=(u.jig.x*p.x+u.jig.y*p.z)*.38;return p;}
+@vertex fn vs(v:In)->Out{var o:Out;let p=place(v);o.p=p;o.clip=u.vp*vec4f(p,1);o.s=u.light*vec4f(p,1);o.c=v.c;o.org=v.p;o.mat=u32(v.mat+.5);o.n=(models[u32(v.id+.5)]*vec4f(v.n,0)).xyz;return o;}
+@vertex fn mirrorVS(v:In)->Out{var o:Out;let p=place(v);var rp=p;rp.y=2.*(.76+u.env.x)-rp.y;o.p=p;o.clip=u.vp*vec4f(rp,1);o.s=vec4f(0);o.c=v.c;o.org=v.p;o.mat=u32(v.mat+.5);o.n=(models[u32(v.id+.5)]*vec4f(v.n,0)).xyz;return o;}
+@fragment fn mirrorFS(v:Out)->@location(0) vec4f{if(v.p.y<.76+u.env.x+.025){discard;}let n=normalize(v.n);return vec4f(v.c*(.69+.20*abs(n.y)+.14*max(0.,dot(n,normalize(vec3f(-.54,1.,.37))))),1.);}
+@vertex fn shadowVS(v:In)->@builtin(position) vec4f{return u.light*vec4f(place(v),1);}
+fn shadowValue(s:vec4f,bias:f32,rad:f32)->f32{let uv=s.xy*vec2f(.5,-.5)+.5;var res=0.;for(var k=0;k<12;k++){let a=f32(k)*2.39996;let off=vec2f(cos(a),sin(a))*sqrt((f32(k)+.5)/12.)*rad/2048.;res+=textureSampleCompareLevel(shade,shadeSampler,uv+off,s.z-bias);}return res/12.;}
+fn hash(p:vec2f)->f32{return fract(sin(dot(p,vec2f(37.19,91.73)))*4375.645);}
+fn palette(c:vec3f)->vec3f{if(u.env.w>.5&&u.env.w<1.5){return c*vec3f(1.10,.944,.91)+vec3f(.017,.002,.016);}if(u.env.w>1.5){return c*vec3f(.88,.92,1.09)+vec3f(.012,.013,.049);}return c;}
+@fragment fn fs(v:Out)->@location(0) vec4f{let p=v.p;let m=v.mat;let t=u.eye.w;let E=normalize(u.eye.xyz);let L=normalize(vec3f(-.54,1.,.37));var N=normalize(v.n);if(dot(N,E)<0.){N=-N;}let H=normalize(L+E);let sh=shadowValue(v.s,.00085,2.3);let grain=hash(floor(p.xy*400.+p.z*155.))-.5;
+if(m==10u){let d=length(max(abs(p.xz)-vec2f(4.98,3.53),vec2f(0.)))-.52;let a=max(.0,.21*exp(-max(0.,d)*2.1)+.16*exp(-max(0.,d)*.47)*(1.-shadowValue(v.s,.0009,20.)));return vec4f(.27,.29,.19,a);}
+if(m==7u){return vec4f(.60,.73,.76,u.env.z*.79);}if(m==13u){return vec4f(.97,.91,.73,u.misc.z*(1.-v.c.x*.80)*(.74-v.c.y*.13));}if(m==14u){return vec4f(v.c,.63);}
+if(m==8u){return vec4f(v.c,u.ani.y*.46);}if(m==11u){return vec4f(.88,.9,.82,u.ani.z*.18*pow(max(0.,1.-dot(v.c.xy,v.c.xy)),1.9));}if(m==12u){return vec4f(v.c,u.ani.w);}
+let w=waterlevel(v.org.xz);if(m==3u||m==6u){let depth=w-v.c.x;if(depth<-.009||(m==6u&&p.y<v.c.x-.025)){discard;}let f=clamp(depth/.60,0.,1.);let lake=v.c.y;let q=v.org.xz;let eddy=sin(q.x*1.8-q.y*.8-t*.29)+.40*sin(q.y*3.7+t*.35);let ln=q.y*23.+q.x*1.7+2.8*eddy+.62*sin(q.x*4.-t*.76);let turn=sin(ln-t*1.85);let streak=smoothstep(.81,.985,turn)*smoothstep(.04,.82,sin(q.x*4.2+q.y*2.6-t*.86)+.60*sin(q.x*2.9+q.y*5.+t*.24));let dx=(wave(q+vec2f(.05,0.))-wave(q-vec2f(.05,0.)))*8.;let dz=(wave(q+vec2f(0.,.05))-wave(q-vec2f(0.,.05)))*8.;var c=mix(vec3f(.82,.65,.37),vec3f(.54,.345,.174),f);c=mix(c,mix(vec3f(.61,.73,.46),vec3f(.245,.486,.397),f),lake);c+=.019*eddy;let rim=(1.-smoothstep(.012,.065,depth))*.27;let ripple=clamp(abs(dx)+abs(dz),0.,1.);c=mix(c,vec3f(.95,.88,.66),streak*(.35+.16*(1.-f))+.3*ripple+rim);c*=.82+.18*sh;
+let dims=vec2i(textureDimensions(reflection));let coord=vec2i(v.clip.xy*.5+vec2f(1.04*sin(ln-t*1.7)+dx*11.,.71*sin(q.x*9.+2.*eddy)+dz*11.));
+var refl=vec4f(0);for(var j=0;j<4;j++){let off=vec2i(j%2,j/2);refl+=.25*textureLoad(reflection,clamp(coord+off,vec2i(0),dims-1),0);}
+let reflectColor=mix(vec3f(.80,.84,.76),refl.rgb,refl.a);let fres=(.12+.26*pow(1.-E.y,2.))*(.60+.40*f);c=mix(c,reflectColor,fres+refl.a*.055);
+let broad=.5+.5*sin(q.y*3.2+.65*sin(q.x*1.6-t*.23)-t*.32);c+=vec3f(.039,.035,.019)*broad;
+let ed=q-vec2f(-1.32+.10*sin(t*.31),.04);let rr=length(ed*vec2f(.87,1.36));let arg=atan2(ed.y*1.36,ed.x*.87);let whorl=sin(rr*50.+arg*2.-t*1.3);let swirl=smoothstep(.83,1.,whorl)*(1.-smoothstep(.12,.58,rr))*smoothstep(-.52,.60,cos(arg+rr*9.-t*.54));c=mix(c,vec3f(.88,.76,.49),swirl*.43);
+let foam=smoothstep(.89,.986,turn)*smoothstep(.50,.91,sin(q.x*6.2-t*.65+eddy*2.))*smoothstep(.21,.64,cos(q.y*6.-q.x*1.4+t*.12));c=mix(c,vec3f(.95,.88,.67),foam*.31);
+let n=normalize(vec3f(-.08*cos(q.x*4.8-t)-dx,1.,-.09*cos(ln-t*1.85)-dz));c+=vec3f(.24,.225,.17)*pow(max(0.,dot(H,n)),32.);if(m==6u){c*=.92;c+=.18*(1.-smoothstep(.01,.05,w-p.y));}return vec4f(palette(c),(.35+.65*(1.-exp(-max(depth,0.)*2.84)))+select(0.,.07,m==6u));}
+let nd=max(0.,dot(N,L));let hemi=.5+.5*N.y;let light=.60+.19*hemi+.36*nd*(.29+.71*sh)-.13*(1.-sh);var c=v.c*light;let spec=pow(max(0.,dot(H,N)),select(28.,48.,m==2u));c+=spec*select(.03,.21,m==2u);if(m==1u){c*=vec3f(.956,1.016,.962);c+=vec3f(.025,.031,.006)*hemi;c*=1.+.014*sin(p.x*8.+p.z*6.);}
+if(m==4u){c+=grain*.019+.011*sin(p.y*92.+p.x*2.+p.z*1.4);}
+if(m==2u){let face=pow(1.-abs(dot(E,N)),2.8);let streak=pow(.5+.5*sin(p.x*.92+p.z*.65+p.y*2.4),5.);c+=vec3f(.09,.085,.07)*streak+vec3f(.12,.13,.10)*face;c+=.011*sin(23.*p.y+sin(p.x*.6+p.z));let yband=.5+.5*sin(p.y*6.2+sin(p.x*.84+p.z*.67)*.48);let glint=.5+.5*sin(p.x*1.5+p.z*1.9+p.y*.84);let sheen=.10*pow(yband,3.)*(.3+.7*glint);c+=vec3f(.98,.97,.84)*sheen;let lip=abs(p.y+1.40-.035*sin(p.x*.83+p.z*.75));c+=vec3f(.16,.18,.15)*exp(-lip*42.);let stripe=abs(p.y+.86-.087*sin(p.x*.82+p.z*.67));c+=vec3f(.105,.085,.067)*exp(-stripe*17.)*(.44+.56*glint);c+=grain*.007;}
+c=mix(c,c*vec3f(.69,.78,.82),u.env.z*.85);c=mix(c,vec3f(.83,.85,.76),u.ani.z*clamp(.10+.20*(1.-p.y*.15),.04,.31));return vec4f(palette(c),select(1.,.918+.066*abs(dot(E,N)),m==2u));}
+`;
+      let matrices,
+        uniform = new Float32Array(52);
+      function pose(
+        id,
+        x,
+        y,
+        z,
+        yaw = 0,
+        scale = 1,
+        pitch = 0,
+        roll = 0,
+        sy = scale,
+        sz = scale,
+      ) {
+        let i = id * 16,
+          a = cos(yaw),
+          b = sin(yaw),
+          c = cos(pitch),
+          d = sin(pitch),
+          e = cos(roll),
+          f = sin(roll),
+          m = matrices;
+        m[i] = (a * e + b * d * f) * scale;
+        m[i + 1] = c * f * scale;
+        m[i + 2] = (-b * e + a * d * f) * scale;
+        m[i + 3] = 0;
+        m[i + 4] = (-a * f + b * d * e) * sy;
+        m[i + 5] = c * e * sy;
+        m[i + 6] = (b * f + a * d * e) * sy;
+        m[i + 7] = 0;
+        m[i + 8] = b * c * sz;
+        m[i + 9] = -d * sz;
+        m[i + 10] = a * c * sz;
+        m[i + 11] = 0;
+        m[i + 12] = x;
+        m[i + 13] = y;
+        m[i + 14] = z;
+        m[i + 15] = 1;
+      }
+      const mapCamera = (right, up, eye, center, sx, sy, ox, oy, range) =>
+        new Float32Array([
+          right[0] * sx,
+          up[0] * sy,
+          -eye[0] / range,
+          0,
+          right[1] * sx,
+          up[1] * sy,
+          -eye[1] / range,
+          0,
+          right[2] * sx,
+          up[2] * sy,
+          -eye[2] / range,
+          0,
+          ox - dot(right, center) * sx,
+          oy - dot(up, center) * sy,
+          0.5 + dot(eye, center) / range,
+          1,
+        ]);
+      const sun = unit([-0.54, 1, 0.37]),
+        sunRight = unit(cross([0, 1, 0], sun)),
+        sunUp = cross(sun, sunRight),
+        sunVP = mapCamera(
+          sunRight,
+          sunUp,
+          sun,
+          [0, 1, 0],
+          1 / 9,
+          1 / 8.4,
+          0,
+          0,
+          30,
+        );
+      let yaw = -0.36,
+        elev = 0.54,
+        zoom = 1,
+        cam,
+        VP,
+        screenScale,
+        viewOrigin,
+        viewTarget = [0, 0.9, 0],
+        mobile = () => innerWidth <= 700,
+        small = matchMedia("(prefers-reduced-motion: reduce)"),
+        reduced = small.matches,
+        paused = false,
+        muted = false,
+        paletteId = 0,
+        orbitMode = false,
+        t = 0,
+        frame = 0,
+        bites = 0,
+        feedCount = 0,
+        landingCount = 0,
+        waterRise = 0,
+        storminess = 0,
+        mist = 0,
+        rainbow = 0,
+        bolt = 0;
+      let ev = { feed: -1, flood: -1, boat: -1, storm: -1 },
+        dur = { feed: 13, flood: 120, boat: 38, storm: 37 },
+        jig = [0, 0, 0, 0],
+        slope = [0, 0],
+        stirap = { x: 0, z: 0, t: -9 },
+        drag = null,
+        infoUntil = 0,
+        waterTick = 0,
+        biteTick = 0,
+        fruitTick = 0,
+        rainTick = 0,
+        boatPrev = null;
+      function getCam() {
+        const w = C.clientWidth,
+          h = C.clientHeight,
+          mob = mobile(),
+          pw = mob ? 0 : $("#panel").offsetWidth + innerWidth * 0.0265 + 12,
+          area = w - pw;
+        let sx = sin(yaw),
+          cx = cos(yaw),
+          se = sin(elev),
+          ce = cos(elev);
+        let right = [cx, 0, -sx],
+          eye = [sx * ce, se, cx * ce],
+          up = cross(eye, right);
+        screenScale =
+          min(area / (mob ? 14.35 : 16.37), h / (mob ? 12.25 : 11.79)) * zoom;
+        cam = { right, up, eye };
+        viewOrigin = [area * (mob ? 0.5 : 0.515), h * (mob ? 0.548 : 0.561)];
+        VP = mapCamera(
+          right,
+          up,
+          eye,
+          viewTarget,
+          (screenScale * 2) / w,
+          (screenScale * 2) / h,
+          (viewOrigin[0] * 2) / w - 1,
+          1 - (viewOrigin[1] * 2) / h,
+          60,
+        );
+        return VP;
+      }
+      function project(p) {
+        let q = sub(p, viewTarget);
+        return [
+          viewOrigin[0] + dot(q, cam.right) * screenScale,
+          viewOrigin[1] - dot(q, cam.up) * screenScale,
+        ];
+      }
+      function pointAt(x, y, h) {
+        let v = vadd(
+          viewTarget,
+          vadd(
+            mul(cam.right, (x - viewOrigin[0]) / screenScale),
+            mul(cam.up, (viewOrigin[1] - y) / screenScale),
+          ),
+        );
+        return vadd(v, mul(cam.eye, (h - v[1]) / cam.eye[1]));
+      }
+      const water = (x, z) =>
+        WL +
+        waterRise +
+        0.012 * sin(x * 4.8 + z * 2.2 - t * 2) +
+        slope[0] * x +
+        slope[1] * z;
+      function impulse(x, z, v, r = 0.31) {
+        let a = Math.round(((x + X) / (2 * X)) * NX),
+          b = Math.round(((z + Z) / (2 * Z)) * NZ),
+          rx = Math.ceil(r / 0.097);
+        for (let j = max(1, b - rx); j <= min(NZ - 1, b + rx); j++)
+          for (let i = max(1, a - rx); i <= min(NX - 1, a + rx); i++) {
+            let d = hyp((j - b) * 0.096, (i - a) * 0.098) / r;
+            if (d < 1) waveV[j * (NX + 1) + i] += v * (1 - d * d);
+          }
+      }
+      function solve(dt) {
+        const stride = NX + 1,
+          f = dt * dt * 145,
+          sink = 0.991 - settings.damp * 0.00046;
+        for (let j = 1; j < NZ; j++)
+          for (let i = 1; i < NX; i++) {
+            let k = j * stride + i;
+            if (waterH[k] > WL + waterRise + 0.08) {
+              waves[k] *= 0.84;
+              waveV[k] = 0;
+              continue;
+            }
+            waveV[k] =
+              (waveV[k] +
+                f *
+                  (waves[k - 1] +
+                    waves[k + 1] +
+                    waves[k - stride] +
+                    waves[k + stride] -
+                    4 * waves[k])) *
+              sink;
+          }
+        for (let k = 0; k < NW; k++)
+          waves[k] = clamp(waves[k] + waveV[k], -0.16, 0.16);
+      }
+      function emit(kind, x, y, z, vx = 0, vy = 0, vz = 0, life = 1) {
+        let pool = pools[kind],
+          o =
+            pool.find((o) => o.life <= 0) ||
+            pool.reduce((a, b) => (a.life < b.life ? a : b));
+        Object.assign(o, {
+          x,
+          y,
+          z,
+          vx,
+          vy,
+          vz,
+          life,
+          maxlife: life,
+          phase: rr(0, TAU),
+        });
+        return o;
+      }
+      function splash(x, z, power = 1) {
+        let y = water(x, z);
+        impulse(x, z, 0.038 * power);
+        emit("ripple", x, y + 0.02, z, 0, 0, 0, 1.45);
+        for (let j = 0; j < Math.ceil(5 * power); j++)
+          emit(
+            "splash",
+            x,
+            y,
+            z,
+            rr(-0.34, 0.34) * power,
+            rr(0.42, 0.94) * power,
+            rr(-0.31, 0.31) * power,
+            0.61,
+          );
+      }
+      function shakeTree(o, manual = true) {
+        o.hit = t + 0.9;
+        let amount = manual ? 15 : 5;
+        for (let i = 0; i < amount; i++) {
+          let a = rr(0, TAU),
+            r = o.s * rr(0.12, 0.36);
+          emit(
+            i % 4 ? "leaf" : "fruit",
+            o.x + r * cos(a),
+            o.y + o.s * rr(0.8, 1.04),
+            o.z + r * sin(a),
+            rr(-0.16, 0.16),
+            rr(-0.12, 0.12),
+            rr(-0.12, 0.12),
+            rr(2.4, 3.9),
+          );
+        }
+        if (manual) {
+          sound("leaf");
+          tell(o.hero ? "萨满树落下了叶片和果实" : "叶片与果实正从树冠落下");
+        }
+      }
+      function effectUpdate(dt) {
+        for (let o of fx) {
+          if (o.life <= 0) {
+            pose(o.id, 0, -24, 0, 0, 0);
+            continue;
+          }
+          o.life -= dt;
+          let age = o.maxlife - o.life,
+            s = clamp(o.life * 5);
+          if (o.kind === "ripple") {
+            let grow = 0.12 + age * 0.73;
+            pose(
+              o.id,
+              o.x,
+              water(o.x, o.z) + 0.024,
+              o.z,
+              0,
+              grow,
+              0.0,
+              0,
+              max(0.001, s),
+              grow * 0.75,
+            );
+            continue;
+          }
+          let lev = max(terrain(o.x, o.z), water(o.x, o.z));
+          if (o.y > lev + 0.022 || o.vy > 0) {
+            o.vy -= dt * (o.kind === "leaf" ? 1.13 : 2.9);
+            o.x +=
+              (o.vx + (o.kind === "leaf" ? 0.16 * sin(age * 4 + o.phase) : 0)) *
+              dt;
+            o.z += o.vz * dt;
+            o.y += o.vy * dt;
+          } else {
+            o.y = lev + 0.022;
+            if (o.kind === "fruit" && waterRise > 0.21)
+              fruitTarget = { x: o.x, z: o.z, id: o.id };
+            o.vy = 0;
+            if (o.kind === "splash") o.life = 0;
+            if (terrain(o.x, o.z) < WL + waterRise) o.x += dt * 0.06;
+          }
+          pose(
+            o.id,
+            o.x,
+            o.y,
+            o.z,
+            age + o.phase,
+            s,
+            o.kind === "leaf" ? sin(age * 4) * 0.6 : 0,
+          );
+        }
+      }
+      const smoothpath = (arr, t0) => {
+        let f = clamp(t0, 0, 0.999999) * (arr.length - 1),
+          i = Math.floor(f),
+          u = f - i;
+        let a = arr[max(0, i - 1)],
+          b = arr[i],
+          c = arr[min(i + 1, arr.length - 1)],
+          d = arr[min(i + 2, arr.length - 1)];
+        return b.map(
+          (x, j) =>
+            0.5 *
+            (2 * x +
+              (-a[j] + c[j]) * u +
+              (2 * a[j] - 5 * x + 4 * c[j] - d[j]) * u * u +
+              (-a[j] + 3 * x - 3 * c[j] + d[j]) * u * u * u),
+        );
+      };
+      const moorX = 0.7,
+        moorZ = river(moorX) - 0.67,
+        boatPath = [
+          [moorX, moorZ],
+          [1.62, river(1.62) - 0.34],
+          [3.34, river(3.34)],
+          [4.04, river(4.04) + 0.08],
+          [3.84, river(3.84) + 0.51],
+          [2.23, river(2.23) + 0.50],
+          [0.23, river(0.23) + 0.46],
+          [-1.19, river(-1.19) + 0.36],
+          [-0.56, river(-0.56) - 0.19],
+          [moorX, moorZ],
+        ];
+      function shipAt(e) {
+        let s = e < 0 ? 0 : sm(0, 31, e),
+          p = smoothpath(boatPath, s),
+          p2 = smoothpath(boatPath, min(0.999999, s + 0.0008)),
+          p0 = smoothpath(boatPath, max(0, s - 0.0008));
+        let a = -Math.atan2(p2[1] - p0[1], p2[0] - p0[0]);
+        if (s > 0.96) a = mix(a, -0.25, sm(0.96, 1, s));
+        return {
+          x: p[0],
+          z: p[1],
+          y: water(...p) + 0.102,
+          a: e < 0 ? -0.25 : a,
+        };
+      }
+      function local(x, y, z, a, u, v, w) {
+        return [
+          x + cos(a) * u + sin(a) * w,
+          y + v,
+          z - sin(a) * u + cos(a) * w,
+        ];
+      }
+      const passes = [0, 4, 2, 3, 1, 5];
+      function playerPos(i, time) {
+        let seed = i * 2.39;
+        return [
+          field.x + ((i % 3) - 1) * 0.49 + 0.103 * sin(time * 0.7 + seed),
+          field.z + (i < 3 ? -0.205 : 0.205) + 0.071 * cos(time * 0.88 + seed),
+        ];
+      }
+      function ballState() {
+        let beat = t / 1.64,
+          turn = Math.floor(beat),
+          k = beat - turn,
+          i = passes[turn % 6],
+          j = passes[(turn + 1) % 6],
+          from = playerPos(i, turn * 1.64),
+          to = playerPos(j, (turn + 1) * 1.64),
+          u = sm(0.1, 0.91, k);
+        return {
+          x: mix(from[0], to[0], u),
+          z: mix(from[1], to[1], u) + 0.041 * sin(pi * u),
+          h: 0.099 * sin(pi * u) + 0.022 * abs(sin(3 * pi * u)),
+          i,
+          k,
+        };
+      }
+      function peopleUpdate(ship, canoep) {
+        let play = ballState();
+        for (let p of people) {
+          let r = p.role,
+            x = 0,
+            z = 0,
+            y = 0,
+            a = 0,
+            gait = 0,
+            hand = 0,
+            sc = p.scale;
+          let ph = p.phase;
+          if (r === "feeder") {
+            let e = ev.feed,
+              walk = e < 0 ? 0 : e < 3.7 ? sm(0, 3.7, e) : 1 - sm(9, 12.8, e);
+            x = dockX;
+            z = mix(-1.29, dockZ + 0.035, walk);
+            y = deckY + 0.033;
+            a = e > 9 ? pi : 0;
+            gait = e > 0 && (e < 3.7 || e > 9) ? 1 : 0;
+            hand = e > 3.7 && e < 9 ? 0.9 + 0.42 * sin(e * 7) : 0;
+          } else if (r.startsWith("walk")) {
+            let i = +r.slice(4),
+              p0 = t * 0.22 + ph;
+            x = -4.62 + (i + 0.5) * 0.72 + 0.31 * sin(p0);
+            z = -0.95 + 0.13 * sin(x * 2);
+            y = 1.335;
+            a = cos(p0) > 0 ? pi / 2 : -pi / 2;
+            gait = 0.8;
+            if (waterRise > 0.53) y = max(y, water(x, z) + 0.06);
+          } else if (r.startsWith("kid")) {
+            let i = +r.slice(3),
+              f = field;
+            [x, z] = playerPos(i, t);
+            y = f.y + 0.027;
+            a = Math.atan2(play.x - x, play.z - z);
+            gait = 0.68;
+            if (WL + waterRise > f.y - 0.035) {
+              let k = sm(f.y - 0.035, f.y + 0.13, WL + waterRise);
+              x = mix(x, -1.71 + (i % 3) * 0.15, k);
+              z = mix(z, -2.89 - 0.15 * Math.floor(i / 3), k);
+              y = mix(y, max(terrain(x, z), WL + waterRise) + 0.035, k);
+              gait = 0.31;
+            }
+          } else if (r === "fisher") {
+            [x, y, z] = local(
+              canoep.x,
+              canoep.y,
+              canoep.z,
+              canoep.a,
+              -0.04,
+              -0.045,
+              0,
+            );
+            a = canoep.a + pi / 2;
+            hand = 0.7 + 0.3 * sin(t * 2.1);
+          } else {
+            let i = +r.slice(4),
+              dis =
+                ev.boat > 30
+                  ? sm(30.7 + i * 0.47, 35.2 + i * 0.6, ev.boat)
+                  : ev.boat < 0 && landingCount > 0
+                    ? 1
+                    : 0;
+            let pp = local(
+              ship.x,
+              ship.y,
+              ship.z,
+              ship.a,
+              -0.36 + i * 0.29,
+              i === 1 ? 0.11 : 0.42,
+              i === 1 ? 0.096 : 0.03,
+            );
+            let dockp = [
+              moorX - 0.18 + i * 0.27,
+              water(moorX, moorZ - 0.48) + 0.11,
+              moorZ - 0.54,
+            ];
+            [x, y, z] = vmix(pp, dockp, dis);
+            if (dis > 0 && dis < 1) y += 0.08 * sin(dis * pi);
+            a = ship.a + 0.47;
+            gait = dis > 0 && dis < 1 ? 0.8 : 0;
+          }
+          let step = sin(t * (r.startsWith("kid") ? 9.4 : 6.2) + ph) * gait;
+          if (r === "kid" + play.i && play.k < 0.28)
+            step += 1.3 * sin((play.k / 0.28) * pi);
+          pose(p.id, x, y + abs(step) * 0.012 * sc, z, a, sc);
+          for (let k = 0; k < 2; k++) {
+            let s = k ? 1 : -1,
+              leg = local(x, y, z, a, s * 0.03 * sc, 0.14 * sc, 0),
+              arm = local(x, y, z, a, s * 0.065 * sc, 0.254 * sc, 0);
+            pose(p.legs[k], ...leg, a, sc, step * s * 0.41);
+            pose(
+              p.arms[k],
+              ...arm,
+              a,
+              sc,
+              step * -s * 0.33 - hand * (k ? 1.6 : 0.6),
+            );
+          }
+        }
+        pose(
+          ball,
+          play.x,
+          max(field.y + 0.068 + play.h, water(play.x, play.z) + 0.036),
+          play.z,
+          t * 2.2,
+        );
+      }
+      function animalsUpdate(ship) {
+        for (let f of fishes) {
+          let ph = f.phase,
+            i = f.i,
+            x,
+            z,
+            y,
+            a = 0,
+            roll = 0;
+          if (f.type === "piranha") {
+            let feed = ev.feed,
+              active = feed > 3.5 && feed < 10,
+              spread = active ? 0.39 : 1;
+            let freq = active ? 4.7 : 0.48;
+            x =
+              dockX +
+              0.26 +
+              spread * (0.56 * sin(t * freq + ph) + 0.13 * sin(ph * 6));
+            z =
+              dockZ +
+              0.29 +
+              spread * (0.29 * cos(t * freq + ph) + 0.13 * cos(ph * 4));
+            y =
+              water(x, z) -
+              (active
+                ? 0.04 + 0.04 * cos(ph + t * 6)
+                : 0.092 + 0.058 * sin(ph + t * 0.6));
+            a = Math.atan2(
+              0.29 * sin(t * freq + ph),
+              0.56 * cos(t * freq + ph),
+            );
+          } else if (f.type === "arapaima") {
+            x = (i - 1) * 1.82 + 0.63 * sin(t * 0.24 + ph) - 0.25;
+            z = river(x) + 0.49 * cos(t * 0.28 + ph);
+            let gulp = powPulse(t + i * 4, 13);
+            y = water(x, z) - 0.12 + 0.16 * gulp;
+            roll = 0.17 * gulp;
+            a = -Math.atan2(
+              0.14 * cos(t * 0.24 + ph) - 0.15 * sin(t * 0.28 + ph),
+              0.15 * cos(t * 0.24 + ph),
+            );
+            if (gulp > 0.92 && !f.gulp) {
+              f.gulp = true;
+              splash(x + 0.18, z, 0.48);
+            }
+            if (gulp < 0.5) f.gulp = false;
+          } else if (f.type === "dolphin") {
+            let cruise = ev.boat >= 0 && ev.boat < 31;
+            let b = cruise
+              ? local(
+                  ship.x,
+                  ship.y,
+                  ship.z,
+                  ship.a,
+                  1.01 + i * 0.21,
+                  0,
+                  0.19 - i * 0.47,
+                )
+              : [1.26 + i * 0.73 + 0.57 * sin(t * 0.34 + ph), 0, 0];
+            x = b[0];
+            z = cruise
+              ? b[2]
+              : river(x) + 0.29 + i * 0.17 + 0.12 * sin(t * 0.46 + ph);
+            let breath = 0.5 + 0.5 * sin(t * 0.97 + ph);
+            y = water(x, z) - 0.092 + 0.24 * breath * breath;
+            a = cruise ? ship.a : -0.22 + 0.28 * sin(t * 0.34 + ph);
+            roll = 0.12 * cos(t * 0.97 + ph);
+            if (breath > 0.985 && !f.up) {
+              f.up = true;
+              splash(x + 0.17, z, 0.49);
+            }
+            if (breath < 0.65) f.up = false;
+          } else {
+            x = -3.7 + (i % 6) * 0.13 + 0.24 * sin(t * 0.55 + ph);
+            z = river(x) + 0.44 + 0.16 * cos(t * 0.62 + ph);
+            y = water(x, z) - 0.06;
+            a = 0.5 * sin(t * 0.55 + ph);
+          }
+          if (waterRise > 0.18 && f.type !== "dolphin") {
+            let k = sm(0.18, 0.62, waterRise);
+            if (f.type === "arapaima") {
+              let tx = fruitTarget?.x ?? 2.4,
+                tz = fruitTarget?.z ?? -0.25;
+              x = mix(x, tx + (i - 1) * 0.39, k);
+              z = mix(z, tz + 0.14 * sin(t + ph), k);
+              y = mix(y, water(x, z) - 0.035 + 0.039 * sin(t + ph), k);
+            } else if (i % 3 === 0) {
+              x = mix(x, 2.8 + 1.5 * sin(t * 0.26 + ph), k);
+              z = mix(z, -0.49 - 0.5 * cos(t * 0.29 + ph), k);
+              y = water(x, z) - 0.085;
+            }
+          }
+          let dx = x - stirap.x,
+            dz = z - stirap.z,
+            dist = hyp(dx, dz),
+            run = clamp(1 - (t - stirap.t) / 2.4) * clamp(1 - dist / 2.1);
+          if (run > 0) {
+            x += (dx / (dist + 0.01)) * run * 0.71;
+            z += (dz / (dist + 0.01)) * run * 0.68;
+            a = mix(a, -Math.atan2(dz, dx), run);
+          }
+          pose(f.id, x, y, z, a + 0.054 * sin(t * 5 + ph), 1, 0, roll);
+        }
+        for (let o of animals) {
+          let k = sm(0.13, 0.59, waterRise),
+            x = o.x,
+            z = o.z;
+          if (o.type === "capy") {
+            x = mix(x, -0.2 + (o.x + 1.44) * 0.56, k);
+            z = mix(z, 3.65 + (o.z - 3.41) * 0.57, k);
+          } else if (o.type === "caiman") {
+            x = mix(x, 1.49, k);
+            z = mix(z, 3.69, k);
+          }
+          let y = terrain(x, z);
+          if (o.type === "turtle") {
+            y =
+              max(terrain(-3.44, 2.12) + 0.18, WL + waterRise + 0.105) +
+              (x + 3.5) * 0.07;
+          } else if (o.type === "egret") {
+            y = max(y, water(x, z) - 0.078);
+            x += 0.07 * sin(t * 0.47 + o.phase);
+          } else y = max(y, WL + waterRise + 0.01);
+          pose(
+            o.id,
+            x,
+            y,
+            z,
+            o.type === "caiman" ? -0.22 : o.phase * 0.73,
+            o.scale,
+            0,
+            o.type === "capy" ? -0.063 + 0.046 * sin(t * 1.9 + o.phase) : 0,
+          );
+        }
+        for (let b of birds) {
+          let x,
+            y,
+            z,
+            a,
+            pitch = 0,
+            flap = 0;
+          let ph = b.phase;
+          if (b.type === "macaw") {
+            let f = t * 0.28 + ph;
+            x = 1.24 + 2.16 * cos(f);
+            z = -1.42 + 1.27 * sin(f);
+            y = 4.26 + 0.37 * sin(f * 2 + ph) + b.i * 0.21;
+            a = -Math.atan2(1.27 * cos(f), -2.16 * sin(f));
+            flap = (reduced ? 0.13 : 0.58) * sin(t * 5.5 + ph);
+            pitch = 0.09 * cos(f);
+          } else if (b.type === "toucan") {
+            let hop = (t * 0.44 + ph) % 2,
+              arc = sin(pi * clamp(hop));
+            x = 2.52 + 0.65 * b.i + 0.33 * sm(0, 1, hop) - 0.33 * sm(1, 2, hop);
+            z = -1.46 + 0.08 * cos(t * 0.44 + ph);
+            y = 4.15 + b.i * 0.21 + 0.23 * arc;
+            a = hop < 1 ? -0.4 : pi - 0.4;
+            flap = 0.12 * arc;
+          } else {
+            let f = (t % 14) / 14,
+              k = sin(pi * sm(0.34, 0.59, f)),
+              back = sm(0.59, 0.78, f);
+            x = -4.57 + 1.03 * k;
+            z = 1.43 - 0.88 * k;
+            y =
+              mix(1.82, water(x, z) + 0.028, k) +
+              0.015 * sin(t * 0.6) * (1 - k);
+            a = -0.29 + (back >= 1 ? 0 : pi * back);
+            pitch = -0.72 * k;
+            flap = 0.41 * sin(t * 8) * k;
+            if (k > 0.987 && !b.caught) {
+              b.caught = true;
+              splash(x, z, 0.54);
+              b.preyUntil = t + 2.2;
+            }
+            if (k < 0.4) b.caught = false;
+          }
+          if (b.type === "kingfisher" && t < (b.preyUntil ?? -1)) {
+            let prey = fishes.find((o) => o.type === "characin");
+            let tip = local(x, y, z, a, 0.196, 0.01, 0);
+            pose(prey.id, ...tip, a + pi / 2, 0.89);
+          }
+          let s = b.type === "macaw" ? 1.29 : 1.03;
+          pose(b.id, x, y, z, a, s, pitch);
+          for (let i = 0; i < 2; i++)
+            pose(b.wings[i], x, y, z, a, s, pitch + (i ? 1 : -1) * flap);
+        }
+      }
+      function powPulse(time, period) {
+        return Math.pow(max(0, cos((time * TAU) / period)), 10);
+      }
+      function animate(dt, elapsed = dt) {
+        for (let k in ev) {
+          if (ev[k] >= 0) {
+            ev[k] += elapsed;
+            if (ev[k] >= dur[k]) {
+              ev[k] = -1;
+              if (k === "boat") landingCount += 3;
+              if (k === "feed") feedCount++;
+              if (k === "flood") fruitTarget = null;
+            }
+          }
+        }
+        let f = ev.flood;
+        waterRise = f < 0 ? 0 : 0.78 * sm(0, 22, f) * (1 - sm(88, 120, f));
+        let e = ev.storm;
+        storminess = e < 0 ? 0 : sm(0, 4, e) * (1 - sm(15.5, 21, e));
+        rainbow = e < 0 ? 0 : sm(19, 24, e) * (1 - sm(31, 37, e));
+        mist = e < 0 ? 0 : sm(15, 21, e) * (1 - sm(30, 37, e));
+        bolt =
+          e >= 0 && !reduced
+            ? max(0, 1 - abs(e - 5.8) * 5, 1 - abs(e - 12.2) * 5)
+            : 0;
+        $("#flash").style.opacity = String(bolt * 0.27);
+        if (e > 5.8 && !stormFlags[0]) {
+          stormFlags[0] = true;
+          sound("thunder");
+        }
+        if (e > 12.2 && !stormFlags[1]) {
+          stormFlags[1] = true;
+          sound("thunder");
+        }
+        rainSound();
+        for (let j = 0; j < 2; j++) {
+          let target = drag?.type === "tilt" ? drag.lean[j] : 0;
+          let stiff = 25 + settings.hard * 0.7;
+          jig[j + 2] += (target - jig[j]) * stiff * dt;
+          jig[j + 2] *= Math.exp(-dt * (2.8 + settings.damp * 0.065));
+          jig[j] += jig[j + 2] * dt;
+          slope[j] = mix(slope[j], -jig[j] * 0.38, 1 - Math.exp(-dt * 3.8));
+        }
+        waterTick += dt;
+        while (waterTick >= 1 / 30) {
+          solve(1 / 30);
+          waterTick -= 1 / 30;
+        }
+        if (storminess > 0.1 && (rainTick += dt) > 0.105) {
+          rainTick = 0;
+          for (let j = 0; j < 3; j++) {
+            let x = rr(-4.9, 4.9),
+              z = river(x) + rr(-0.8, 0.8);
+            impulse(x, z, 0.013 * storminess, 0.21);
+            if (j === 0) emit("ripple", x, water(x, z), z, 0, 0, 0, 0.5);
+          }
+        }
+        if (f > 24 && f < 91 && (fruitTick += dt) > 4.3) {
+          fruitTick = 0;
+          let x = 2.95 + rr(-0.34, 0.32),
+            z = -0.54 + rr(-0.1, 0.26);
+          let o = emit(
+            "fruit",
+            x,
+            terrain(2.95, -0.54) + 1.02,
+            z,
+            0.02,
+            0.04,
+            0,
+            4.1,
+          );
+          fruitTarget = { x, z, id: o.id };
+          splash(x, z, 0.45);
+        }
+        if (fruitTarget) {
+          let fruit = pools.fruit.find((o) => o.id === fruitTarget.id);
+          if (
+            fruit &&
+            fruit.life > 0 &&
+            fruit.y <= water(fruit.x, fruit.z) + 0.11 &&
+            fruit.life < 2.3 &&
+            fishes.some(
+              (k) =>
+                k.type === "arapaima" &&
+                hyp(
+                  matrices[k.id * 16 + 12] - fruit.x,
+                  matrices[k.id * 16 + 14] - fruit.z,
+                ) < 0.49,
+            )
+          ) {
+            splash(fruit.x, fruit.z, 0.82);
+            fruit.life = 0;
+          }
+        }
+        let fe = ev.feed;
+        if (fe >= 3.7 && fe < 9.6 && (biteTick += dt) > 0.17) {
+          biteTick = 0;
+          let x = dockX + rr(-0.22, 0.25),
+            z = dockZ + rr(0.2, 0.56);
+          emit(
+            "crumb",
+            dockX,
+            deckY + 0.33,
+            dockZ + 0.1,
+            rr(-0.34, 0.34),
+            rr(0.25, 0.53),
+            rr(0.4, 0.73),
+            1.45,
+          );
+          splash(x, z, rr(0.44, 0.9));
+          bites += 1 + (rand() > 0.72 ? 1 : 0);
+          sound("bite");
+        }
+        pose(
+          logGroup,
+          0,
+          max(0, WL + waterRise - terrain(-3.44, 2.12) - 0.075),
+          0,
+        );
+        for (let o of paths) pose(o.id, o.x, o.y, o.z, o.a);
+        for (let o of trees) {
+          let force = max(0, o.hit - t);
+          pose(
+            o.id,
+            o.x,
+            o.y,
+            o.z,
+            0,
+            1,
+            0,
+            0.004 * (settings.wind / 40 + storminess) * sin(t * 1.6 + o.phase) +
+              force * 0.039 * sin(t * 26),
+          );
+        }
+        for (let o of floats) {
+          let flow = o.lake ? 0.012 : 0.092;
+          let x = o.x + flow * sin(t * 0.33 + o.phase),
+            z = o.z + flow * 0.35 * cos(t * 0.42 + o.phase);
+          pose(
+            o.id,
+            x,
+            water(x, z) + (o.lake ? 0.043 : 0.023),
+            z,
+            0.14 * sin(t * 0.31 + o.phase),
+          );
+        }
+        let ship = shipAt(ev.boat),
+          cp = { x: -3.73 + 0.58 * sin(t * 0.15), z: 0, y: 0, a: 0 };
+        cp.z = river(cp.x) + 0.27 + 0.1 * cos(t * 0.22);
+        cp.y = water(cp.x, cp.z) + 0.05;
+        cp.a = -0.17 + 0.13 * sin(t * 0.21);
+        pose(wakeGroup, ship.x, water(ship.x, ship.z) + 0.025, ship.z, ship.a);
+        for (let o of foamGroups) {
+          let x = -5.36 + 10.72 * ((o.phase + (t * o.speed) / 10.72) % 1),
+            z =
+              river(x) +
+              o.bank * width(x) +
+              0.035 * sin(t * 0.47 + o.phase * 18);
+          let sc = sm(-5.35, -4.95, x) * (1 - sm(4.92, 5.35, x));
+          pose(
+            o.id,
+            x,
+            water(x, z) + 0.027,
+            z,
+            -Math.atan(0.25 + 0.11 * x + 0.332 * cos(0.83 * x - 0.35)),
+            sc,
+          );
+        }
+        pose(
+          ferry,
+          ship.x,
+          ship.y,
+          ship.z,
+          ship.a,
+          1,
+          0.014 * sin(t * 1.74),
+          0.012 * sin(t * 1.37),
+        );
+        targets.boat = [ship.x, ship.y + 0.32, ship.z];
+        pose(
+          raft,
+          moorX,
+          water(moorX, moorZ - 0.55) + 0.075,
+          moorZ - 0.55,
+          -0.14,
+        );
+        pose(
+          shop,
+          moorX + 0.86,
+          water(moorX + 0.86, moorZ - 0.4) + 0.078,
+          moorZ - 0.4,
+          0.075,
+        );
+        targets.shop = [
+          moorX + 0.86,
+          water(moorX + 0.86, moorZ - 0.4) + 0.27,
+          moorZ - 0.4,
+        ];
+        pose(canoe, cp.x, cp.y, cp.z, cp.a);
+        let pad = local(cp.x, cp.y, cp.z, cp.a, -0.055, 0.2, 0.12);
+        pose(
+          paddle,
+          ...pad,
+          cp.a,
+          0.92,
+          0.49 * sin(t * 2.1),
+          0.36 * cos(t * 2.1),
+        );
+        targets.canoe = [cp.x, cp.y + 0.14, cp.z];
+        if (
+          ev.boat > 0.8 &&
+          ev.boat < 31 &&
+          (!boatPrev || hyp(ship.x - boatPrev.x, ship.z - boatPrev.z) > 0.24)
+        ) {
+          boatPrev = { ...ship };
+          for (let s of [-1, 1]) {
+            let p = local(ship.x, ship.y, ship.z, ship.a, 0.69, 0, s * 0.23);
+            emit("ripple", p[0], water(p[0], p[2]), p[2], 0, 0, 0, 1.19);
+            impulse(p[0], p[2], 0.021);
+          }
+        }
+        peopleUpdate(ship, cp);
+        animalsUpdate(ship);
+        effectUpdate(dt);
+        refresh();
+      }
+      let ac = null,
+        noise = null,
+        rainAudio = null,
+        stormFlags = [false, false],
+        ready = false;
+      function aud() {
+        if (muted || paused) return null;
+        try {
+          if (!ac) ac = new AudioContext();
+          if (ac.state === "suspended") ac.resume().catch(() => {});
+          return ac;
+        } catch {
+          return null;
+        }
+      }
+      function noiseSource() {
+        if (!noise) {
+          noise = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate);
+          let d = noise.getChannelData(0);
+          for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+        }
+        let n = ac.createBufferSource();
+        n.buffer = noise;
+        return n;
+      }
+      function sound(type) {
+        if (!ac || muted || paused) return;
+        let n = ac.currentTime,
+          len =
+            {
+              bite: 0.047,
+              leaf: 0.26,
+              thunder: 1.4,
+              water: 0.18,
+              boat: 0.35,
+              flood: 0.46,
+            }[type] || 0.12,
+          g = ac.createGain(),
+          s =
+            type === "boat" || type === "water"
+              ? ac.createOscillator()
+              : noiseSource(),
+          filter = ac.createBiquadFilter();
+        filter.type = "lowpass";
+        filter.frequency.value =
+          {
+            bite: 1600,
+            leaf: 2500,
+            thunder: 131,
+            boat: 580,
+            water: 730,
+            flood: 630,
+          }[type] || 1200;
+        if (s.frequency) {
+          s.type = type === "boat" ? "triangle" : "sine";
+          s.frequency.setValueAtTime(type === "boat" ? 230 : 460, n);
+          s.frequency.exponentialRampToValueAtTime(
+            type === "boat" ? 185 : 138,
+            n + len,
+          );
+        }
+        g.gain.setValueAtTime(0.0001, n);
+        g.gain.exponentialRampToValueAtTime(
+          type === "thunder" ? 0.18 : type === "bite" ? 0.035 : 0.058,
+          n + 0.014,
+        );
+        g.gain.exponentialRampToValueAtTime(0.0001, n + len);
+        s.connect(filter).connect(g).connect(ac.destination);
+        s.start();
+        s.stop(n + len + 0.01);
+        s.onended = () => {
+          s.disconnect();
+          filter.disconnect();
+          g.disconnect();
+        };
+      }
+      function stopRain() {
+        if (rainAudio) {
+          rainAudio.src.stop();
+          rainAudio.src.disconnect();
+          rainAudio.g.disconnect();
+          rainAudio = null;
+        }
+      }
+      function rainSound() {
+        if (!ac || muted || paused || storminess < 0.012) {
+          stopRain();
+          return;
+        }
+        if (!rainAudio) {
+          let src = noiseSource(),
+            g = ac.createGain(),
+            f = ac.createBiquadFilter();
+          src.loop = true;
+          f.type = "lowpass";
+          f.frequency.value = 2600;
+          g.gain.value = 0.001;
+          src.connect(f).connect(g).connect(ac.destination);
+          src.start();
+          rainAudio = { src, g };
+        }
+        rainAudio.g.gain.setTargetAtTime(
+          storminess * 0.054,
+          ac.currentTime,
+          0.09,
+        );
+      }
+      function tell(s) {
+        $("#info").textContent = s;
+        infoUntil = performance.now() + 4100;
+      }
+      function trigger(k) {
+        if (!ready || ev[k] >= 0) return;
+        if (paused) togglePause();
+        aud();
+        ev[k] = 0;
+        if (mobile()) fold(true);
+        if (k === "storm") stormFlags = [false, false];
+        if (k === "feed") biteTick = 0;
+        if (k === "boat") {
+          boatPrev = null;
+          sound("boat");
+        }
+        if (k === "flood") sound("flood");
+        tell(
+          {
+            feed: "投喂员正走向码头尽头",
+            flood: "洪水开始上涨，完整涨退潮约 2 分钟",
+            boat: "双层吊床船解缆，准备绕行河湾",
+            storm: "雨带正在接近，暴雨过后可见彩虹",
+          }[k],
+        );
+        refresh();
+      }
+      function refresh() {
+        let state = paused ? "时间已暂停" : reduced ? "减弱动态" : "河湾平静",
+          active = Object.keys(ev).filter((k) => ev[k] >= 0);
+        if (!paused && active.length) {
+          state = active
+            .map((k) =>
+              k === "feed"
+                ? ev.feed < 3.7
+                  ? "走向码头"
+                  : ev.feed < 9.6
+                    ? "鱼群抢食"
+                    : "投喂员返回"
+                : k === "flood"
+                  ? ev.flood < 22
+                    ? "洪水上涨"
+                    : ev.flood < 88
+                      ? "洪泛林漫水"
+                      : "水位回落"
+                  : k === "boat"
+                    ? ev.boat < 31
+                      ? "河船巡游"
+                      : "乘客上岸"
+                    : ev.storm < 4
+                      ? "骤雨将至"
+                      : ev.storm < 17
+                        ? "暴雨过境"
+                        : ev.storm < 22
+                          ? "河面起雾"
+                          : "雨后彩虹",
+            )
+            .join(" · ");
+        }
+        $("#state").textContent = state;
+        $("#bites").textContent = String(bites).padStart(3, "0");
+        $("#prog").style.width =
+          (active.length ? (100 * ev[active[0]]) / dur[active[0]] : 0) + "%";
+        $$(".event").forEach((b) => {
+          let on = ev[b.dataset.ev] >= 0;
+          b.classList.toggle("active", on);
+          b.setAttribute("aria-pressed", String(on));
+        });
+        if (infoUntil && performance.now() > infoUntil) {
+          $("#info").textContent = "";
+          infoUntil = 0;
+        }
+      }
+      function fold(close) {
+        $("#panel").classList.toggle("closed", close);
+        $("#fold").setAttribute("aria-expanded", String(!close));
+      }
+      $("#fold").onclick = () =>
+        fold(!$("#panel").classList.contains("closed"));
+      fold(mobile());
+      $$(".event").forEach((b) => (b.onclick = () => trigger(b.dataset.ev)));
+      $$(".palette").forEach(
+        (b, i) =>
+          (b.onclick = () => {
+            paletteId = i;
+            $$(".palette").forEach((q, j) => {
+              q.classList.toggle("sel", j === i);
+              q.setAttribute("aria-pressed", String(j === i));
+            });
+          }),
+      );
+      function togglePause() {
+        paused = !paused;
+        $("#pause i").innerHTML = icon(paused ? "play" : "pause");
+        $("#pause span").textContent = paused ? "继续" : "暂停";
+        $("#pause").setAttribute("aria-pressed", String(paused));
+        if (paused) {
+          stopRain();
+          if (ac) ac.suspend().catch(() => {});
+        } else if (ac && !muted) ac.resume().catch(() => {});
+        refresh();
+      }
+      $("#pause").onclick = togglePause;
+      $("#mute").onclick = () => {
+        muted = !muted;
+        $("#mute i").innerHTML = icon(muted ? "silent" : "sound");
+        $("#mute span").textContent = muted ? "开声音" : "静音";
+        $("#mute").setAttribute("aria-pressed", String(muted));
+        if (muted) {
+          stopRain();
+          if (ac) ac.suspend().catch(() => {});
+        } else aud();
+      };
+      function cameraReset() {
+        yaw = -0.36;
+        elev = 0.54;
+        zoom = 1;
+        orbitMode = false;
+        $("#orbit").classList.remove("sel");
+        $("#orbit").setAttribute("aria-pressed", "false");
+        $("#modeText").textContent = "自由观察";
+      }
+      function doZoom(n) {
+        zoom = clamp(zoom * n, 0.66, 2.9);
+        fold(true);
+        $("#modeText").textContent = "倍率 " + zoom.toFixed(2) + "×";
+      }
+      $("#in").onclick = () => doZoom(1.15);
+      $("#out").onclick = () => doZoom(1 / 1.15);
+      $("#home").onclick = () => {
+        cameraReset();
+        tell("已恢复标本默认视角");
+      };
+      $("#orbit").onclick = () => {
+        orbitMode = !orbitMode;
+        $("#orbit").classList.toggle("sel", orbitMode);
+        $("#orbit").setAttribute("aria-pressed", String(orbitMode));
+        $("#modeText").textContent = orbitMode ? "全场景旋转" : "自由观察";
+      };
+      $("#reset").onclick = () => {
+        if (!ready) return;
+        for (let k in ev) ev[k] = -1;
+        for (let o of fx) o.life = 0;
+        for (let o of trees) o.hit = 0;
+        for (let o of fishes) {
+          o.gulp = false;
+          o.up = false;
+        }
+        t = 0;
+        bites = 0;
+        landingCount = 0;
+        feedCount = 0;
+        waterRise = 0;
+        fruitTarget = null;
+        stirap.t = -9;
+        jig.fill(0);
+        slope.fill(0);
+        waves.fill(0);
+        waveV.fill(0);
+        storminess = 0;
+        stopRain();
+        if (paused) togglePause();
+        cameraReset();
+        for (let [k, v] of [
+          ["hard", 58],
+          ["damp", 46],
+          ["wind", 32],
+        ]) {
+          $("#" + k).value = v;
+          $("#" + k).dispatchEvent(new Event("input"));
+        }
+        $$(".palette")[0].click();
+        fold(mobile());
+        tell("标本与材质参数已复位");
+        animate(0);
+      };
+      const pointers = new Map();
+      let pinch = null;
+      function hitTest(x, y) {
+        let list = [];
+        for (let o of treeHits) {
+          let p = project([o.x, o.y, o.z]),
+            dist = hyp(
+              (x - p[0]) / (o.r * screenScale),
+              (y - p[1]) / (o.r * 0.71 * screenScale),
+            );
+          if (dist < 1.04) list.push([dist, "tree", o]);
+        }
+        for (let [k, p] of Object.entries(targets)) {
+          let v = project(p),
+            d = hyp(
+              (v[0] - x) / (screenScale * (k === "boat" ? 0.8 : 0.4)),
+              (v[1] - y) / (screenScale * (k === "boat" ? 0.46 : 0.3)),
+            );
+          if (d < 1.08) list.push([d * 0.81, k, p]);
+        }
+        list.sort((a, b) => a[0] - b[0]);
+        return list[0];
+      }
+      function coords(e) {
+        let rect = C.getBoundingClientRect();
+        return [e.clientX - rect.left, e.clientY - rect.top];
+      }
+      C.addEventListener("pointerdown", (e) => {
+        if (!ready) return;
+        let [x, y] = coords(e);
+        pointers.set(e.pointerId, [x, y]);
+        C.setPointerCapture(e.pointerId);
+        if (pointers.size === 2) {
+          let [a, b] = [...pointers.values()];
+          pinch = { d: hyp(a[0] - b[0], a[1] - b[1]), zoom };
+          drag = null;
+          return;
+        }
+        let p = pointAt(x, y, WL + waterRise),
+          on = foot(p[0], p[2]),
+          waterHit = on && terrain(p[0], p[2]) < WL + waterRise + 0.04;
+        let top = pointAt(x, y, 1.0),
+          type =
+            orbitMode || e.button === 2 || e.shiftKey
+              ? "orbit"
+              : waterHit
+                ? "water"
+                : foot(top[0], top[2]) || on
+                  ? "tilt"
+                  : "orbit";
+        drag = {
+          type,
+          x,
+          y,
+          sx: x,
+          sy: y,
+          moved: false,
+          lean: [0, 0],
+          id: e.pointerId,
+        };
+        aud();
+      });
+      C.addEventListener("pointermove", (e) => {
+        if (!pointers.has(e.pointerId)) return;
+        let [x, y] = coords(e);
+        pointers.set(e.pointerId, [x, y]);
+        if (pinch && pointers.size === 2) {
+          let [a, b] = [...pointers.values()];
+          zoom = clamp(
+            (pinch.zoom * hyp(a[0] - b[0], a[1] - b[1])) / max(1, pinch.d),
+            0.66,
+            2.9,
+          );
+          fold(true);
+          return;
+        }
+        if (!drag || e.pointerId !== drag.id) return;
+        let dx = x - drag.x,
+          dy = y - drag.y;
+        if (hyp(x - drag.sx, y - drag.sy) > 3) drag.moved = true;
+        if (drag.moved) {
+          if (drag.type === "orbit") {
+            yaw -= dx * 0.008;
+            elev = clamp(elev + dy * 0.006, 0.19, 1.15);
+          }
+          if (drag.type === "tilt" && !paused) {
+            let u = clamp((x - drag.sx) * 0.0035, -0.27, 0.27),
+              v = clamp((y - drag.sy) * 0.0035, -0.27, 0.27);
+            drag.lean = [
+              u * cos(yaw) + v * sin(yaw),
+              -u * sin(yaw) + v * cos(yaw),
+            ];
+            $("#modeText").textContent = "果冻倾斜";
+          }
+          if (drag.type === "water" && !paused) {
+            let p = pointAt(x, y, WL + waterRise);
+            if (foot(p[0], p[2])) {
+              impulse(
+                p[0],
+                p[2],
+                min(0.075, 0.01 + hyp(dx, dy) * 0.0017),
+                0.39,
+              );
+              if (
+                t - stirap.t > 0.12 ||
+                hyp(p[0] - stirap.x, p[2] - stirap.z) > 0.22
+              ) {
+                emit("ripple", p[0], WL, p[2], 0, 0, 0, 0.97);
+                sound("water");
+              }
+              stirap = { x: p[0], z: p[2], t };
+              $("#modeText").textContent = "搅动水流";
+            }
+          }
+        }
+        drag.x = x;
+        drag.y = y;
+      });
+      function release(e) {
+        let [x, y] = coords(e);
+        if (drag && !drag.moved && e.type === "pointerup" && e.button === 0) {
+          let hit = hitTest(x, y);
+          if (hit && hit[1] === "tree") {
+            if (!paused) shakeTree(trees.find((o) => o.id === hit[2].id));
+          } else if (hit && (hit[1] === "boat" || hit[1] === "dock"))
+            trigger(hit[1] === "boat" ? "boat" : "feed");
+          else if (hit?.[1] === "shop") {
+            tell("浮动商店随水位升降，摊上摆着热带果实");
+            sound("water");
+          } else if (hit?.[1] === "canoe") {
+            tell("渔夫正沿缓流划行");
+            sound("water");
+          } else if (drag.type === "water" && !paused) {
+            let p = pointAt(x, y, WL + waterRise);
+            splash(p[0], p[2], 0.65);
+            sound("water");
+          }
+        }
+        pointers.delete(e.pointerId);
+        if (pointers.size < 2) pinch = null;
+        drag = null;
+        $("#modeText").textContent = orbitMode ? "全场景旋转" : "自由观察";
+      }
+      C.onpointerup = release;
+      C.onpointercancel = release;
+      C.oncontextmenu = (e) => e.preventDefault();
+      C.addEventListener(
+        "wheel",
+        (e) => {
+          e.preventDefault();
+          doZoom(Math.exp(clamp(-e.deltaY * 0.0014, -0.4, 0.4)));
+        },
+        { passive: false },
+      );
+      window.addEventListener("keydown", (e) => {
+        if (e.target.matches("input,button") || !ready) return;
+        if (e.code === "Space") {
+          e.preventDefault();
+          togglePause();
+        }
+        if ("1234".includes(e.key) && e.key.length === 1)
+          trigger(["feed", "flood", "boat", "storm"][Number(e.key) - 1]);
+        if (e.key === "Home") cameraReset();
+      });
+      small.addEventListener("change", (e) => {
+        reduced = e.matches;
+      });
+      let msTex,
+        mirrorTex,
+        mirrorDepth,
+        mirrorPipe,
+        mainLayout,
+        mainBindingEntries,
+        last = 0;
+      function resize() {
+        let dpr = min(devicePixelRatio || 1, 1.65),
+          w = Math.max(2, Math.round(C.clientWidth * dpr)),
+          h = Math.max(2, Math.round(C.clientHeight * dpr));
+        if (C.width === w && C.height === h && depthTex) return;
+        C.width = w;
+        C.height = h;
+        depthTex?.destroy();
+        msTex?.destroy();
+        mirrorTex?.destroy();
+        mirrorDepth?.destroy();
+        let size = [Math.ceil(w / 2), Math.ceil(h / 2)];
+        mirrorTex = device.createTexture({
+          size,
+          format: "rgba8unorm",
+          usage:
+            GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.RENDER_ATTACHMENT,
+        });
+        mirrorDepth = device.createTexture({
+          size,
+          format: "depth24plus",
+          usage: GPUTextureUsage.RENDER_ATTACHMENT,
+        });
+        mainGroup = device.createBindGroup({
+          layout: mainLayout,
+          entries: [
+            ...mainBindingEntries,
+            { binding: 5, resource: mirrorTex.createView() },
+          ],
+        });
+        depthTex = device.createTexture({
+          size: [w, h],
+          sampleCount: 4,
+          format: "depth24plus",
+          usage: GPUTextureUsage.RENDER_ATTACHMENT,
+        });
+        msTex = device.createTexture({
+          size: [w, h],
+          sampleCount: 4,
+          format,
+          usage: GPUTextureUsage.RENDER_ATTACHMENT,
+        });
+      }
+      function render(now) {
+        if (!ready) return;
+        resize();
+        let elapsed = last ? max(0, (now - last) / 1000) : 0,
+          dt = min(0.075, elapsed);
+        last = now;
+        if (!paused) {
+          t += dt * (reduced ? 0.46 : 1);
+          animate(dt, elapsed);
+        } else refresh();
+        getCam();
+        uniform.set(VP);
+        uniform.set(sunVP, 16);
+        uniform.set([...cam.eye, t], 32);
+        uniform.set(
+          [
+            waterRise,
+            settings.wind / 38 + storminess * 1.1,
+            storminess,
+            paletteId,
+          ],
+          36,
+        );
+        uniform.set(
+          [
+            jig[0] + (reduced ? 0 : 0.0055 * sin(t * 1.48)),
+            jig[1] + (reduced ? 0 : 0.0034 * cos(t * 1.22)),
+            jig[2],
+            jig[3],
+          ],
+          40,
+        );
+        uniform.set([reduced ? 1 : 0, rainbow, mist, bolt], 44);
+        uniform.set(
+          [
+            slope[0],
+            slope[1],
+            ev.boat < 0 ? 0 : sm(0.2, 3.6, ev.boat) * (1 - sm(27, 31, ev.boat)),
+            0,
+          ],
+          48,
+        );
+        device.queue.writeBuffer(uniformBuf, 0, uniform);
+        device.queue.writeBuffer(modelBuf, 0, matrices);
+        device.queue.writeBuffer(waveBuf, 0, waves);
+        let cmd = device.createCommandEncoder();
+        let sh = cmd.beginRenderPass({
+          colorAttachments: [],
+          depthStencilAttachment: {
+            view: shadowTex.createView(),
+            depthClearValue: 1,
+            depthLoadOp: "clear",
+            depthStoreOp: "store",
+          },
+        });
+        sh.setPipeline(shadowPipe);
+        sh.setBindGroup(0, shadowGroup);
+        sh.setVertexBuffer(0, meshBuf);
+        sh.draw(waterStart - 6, 1, 6);
+        sh.end();
+        let mp = cmd.beginRenderPass({
+          colorAttachments: [
+            {
+              view: mirrorTex.createView(),
+              clearValue: { r: 0, g: 0, b: 0, a: 0 },
+              loadOp: "clear",
+              storeOp: "store",
+            },
+          ],
+          depthStencilAttachment: {
+            view: mirrorDepth.createView(),
+            depthClearValue: 1,
+            depthLoadOp: "clear",
+            depthStoreOp: "discard",
+          },
+        });
+        mp.setPipeline(mirrorPipe);
+        mp.setBindGroup(0, shadowGroup);
+        mp.setVertexBuffer(0, meshBuf);
+        mp.draw(waterStart - 6, 1, 6);
+        mp.end();
+        let pass = cmd.beginRenderPass({
+          colorAttachments: [
+            {
+              view: msTex.createView(),
+              resolveTarget: context.getCurrentTexture().createView(),
+              clearValue: { r: 0, g: 0, b: 0, a: 0 },
+              loadOp: "clear",
+              storeOp: "discard",
+            },
+          ],
+          depthStencilAttachment: {
+            view: depthTex.createView(),
+            depthClearValue: 1,
+            depthLoadOp: "clear",
+            depthStoreOp: "discard",
+          },
+        });
+        pass.setPipeline(pipeline);
+        pass.setBindGroup(0, mainGroup);
+        pass.setVertexBuffer(0, meshBuf);
+        pass.draw(waterStart);
+        pass.setPipeline(waterPipe);
+        pass.draw(weatherStart - waterStart, 1, waterStart);
+        if (storminess > 0 || rainbow > 0 || mist > 0)
+          pass.draw(vc - weatherStart, 1, weatherStart);
+        pass.end();
+        device.queue.submit([cmd.finish()]);
+        frame++;
+        requestAnimationFrame(render);
+      }
+      document.addEventListener("visibilitychange", () => {
+        last = 0;
+      });
+      function fail(reason) {
+        ready = false;
+        $("#fallback").hidden = false;
+        $("#engine").textContent = "WebGPU 不可用";
+        $("#panel").hidden = true;
+        $(".dock").hidden = true;
+        $(".dock").style.display = "none";
+        if (reason) console.warn(reason);
+      }
+      async function start() {
+        try {
+          if (!navigator.gpu) return fail();
+          let adapter = await navigator.gpu.requestAdapter();
+          if (!adapter) return fail();
+          device = await adapter.requestDevice();
+          device.lost.then((i) => fail(i.message));
+          device.addEventListener("uncapturederror", (e) =>
+            console.error(e.error.message),
+          );
+          context = C.getContext("webgpu");
+          format = navigator.gpu.getPreferredCanvasFormat();
+          context.configure({ device, format, alphaMode: "premultiplied" });
+          let mod = device.createShaderModule({ code: shader }),
+            ci = await mod.getCompilationInfo();
+          let err = ci.messages.filter((x) => x.type === "error");
+          if (err.length)
+            throw Error(err.map((x) => x.lineNum + " " + x.message).join("\n"));
+          initScene();
+          matrices = new Float32Array(gcount * 16);
+          pose(0, 0, 0, 0);
+          meshBuf = device.createBuffer({
+            size: vc * 44,
+            usage: GPUBufferUsage.VERTEX | GPUBufferUsage.COPY_DST,
+          });
+          device.queue.writeBuffer(meshBuf, 0, verts, 0, vc * 11);
+          verts = null;
+          uniformBuf = device.createBuffer({
+            size: 208,
+            usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
+          });
+          modelBuf = device.createBuffer({
+            size: matrices.byteLength,
+            usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST,
+          });
+          waveBuf = device.createBuffer({
+            size: waves.byteLength,
+            usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST,
+          });
+          let S = GPUShaderStage,
+            entries = [
+              {
+                binding: 0,
+                visibility: S.VERTEX | S.FRAGMENT,
+                buffer: { type: "uniform" },
+              },
+              {
+                binding: 1,
+                visibility: S.VERTEX,
+                buffer: { type: "read-only-storage" },
+              },
+              {
+                binding: 2,
+                visibility: S.VERTEX | S.FRAGMENT,
+                buffer: { type: "read-only-storage" },
+              },
+            ];
+          let sb = device.createBindGroupLayout({ entries }),
+            mb = device.createBindGroupLayout({
+              entries: [
+                ...entries,
+                {
+                  binding: 3,
+                  visibility: S.FRAGMENT,
+                  texture: { sampleType: "depth" },
+                },
+                {
+                  binding: 4,
+                  visibility: S.FRAGMENT,
+                  sampler: { type: "comparison" },
+                },
+                {
+                  binding: 5,
+                  visibility: S.FRAGMENT,
+                  texture: { sampleType: "float" },
+                },
+              ],
+            });
+          let bufs = [
+            {
+              arrayStride: 44,
+              attributes: [
+                { shaderLocation: 0, offset: 0, format: "float32x3" },
+                { shaderLocation: 1, offset: 12, format: "float32x3" },
+                { shaderLocation: 2, offset: 24, format: "float32x3" },
+                { shaderLocation: 3, offset: 36, format: "float32" },
+                { shaderLocation: 4, offset: 40, format: "float32" },
+              ],
+            },
+          ];
+          let resources = [uniformBuf, modelBuf, waveBuf].map(
+            (buffer, binding) => ({ binding, resource: { buffer } }),
+          );
+          shadowTex = device.createTexture({
+            size: [2048, 2048],
+            format: "depth32float",
+            usage:
+              GPUTextureUsage.RENDER_ATTACHMENT |
+              GPUTextureUsage.TEXTURE_BINDING,
+          });
+          shadowGroup = device.createBindGroup({
+            layout: sb,
+            entries: resources,
+          });
+          mainLayout = mb;
+          mainBindingEntries = [
+            ...resources,
+            { binding: 3, resource: shadowTex.createView() },
+            {
+              binding: 4,
+              resource: device.createSampler({
+                compare: "less-equal",
+                minFilter: "linear",
+                magFilter: "linear",
+              }),
+            },
+          ];
+          let ml = device.createPipelineLayout({ bindGroupLayouts: [mb] }),
+            sl = device.createPipelineLayout({ bindGroupLayouts: [sb] });
+          let opts = {
+            layout: ml,
+            vertex: { module: mod, entryPoint: "vs", buffers: bufs },
+            fragment: {
+              module: mod,
+              entryPoint: "fs",
+              targets: [
+                {
+                  format,
+                  blend: {
+                    color: {
+                      srcFactor: "src-alpha",
+                      dstFactor: "one-minus-src-alpha",
+                    },
+                    alpha: {
+                      srcFactor: "one",
+                      dstFactor: "one-minus-src-alpha",
+                    },
+                  },
+                },
+              ],
+            },
+            primitive: { topology: "triangle-list" },
+            multisample: { count: 4 },
+            depthStencil: {
+              format: "depth24plus",
+              depthCompare: "less-equal",
+              depthWriteEnabled: true,
+            },
+          };
+          [pipeline, waterPipe, mirrorPipe, shadowPipe] = await Promise.all([
+            device.createRenderPipelineAsync(opts),
+            device.createRenderPipelineAsync({
+              ...opts,
+              depthStencil: { ...opts.depthStencil, depthWriteEnabled: false },
+            }),
+            device.createRenderPipelineAsync({
+              layout: sl,
+              vertex: { module: mod, entryPoint: "mirrorVS", buffers: bufs },
+              fragment: {
+                module: mod,
+                entryPoint: "mirrorFS",
+                targets: [{ format: "rgba8unorm" }],
+              },
+              primitive: { topology: "triangle-list" },
+              depthStencil: {
+                format: "depth24plus",
+                depthCompare: "less",
+                depthWriteEnabled: true,
+              },
+            }),
+            device.createRenderPipelineAsync({
+              layout: sl,
+              vertex: { module: mod, entryPoint: "shadowVS", buffers: bufs },
+              primitive: { topology: "triangle-list" },
+              depthStencil: {
+                format: "depth32float",
+                depthCompare: "less-equal",
+                depthWriteEnabled: true,
+                depthBias: 1,
+                depthBiasSlopeScale: 1,
+              },
+            }),
+          ]);
+          ready = true;
+          $("#engine").textContent = "实时渲染";
+          animate(0);
+          requestAnimationFrame(render);
+        } catch (e) {
+          console.error(e);
+          fail(e.message);
+        }
+      }
+      start();
+    </script>
+  </body>
+</html>

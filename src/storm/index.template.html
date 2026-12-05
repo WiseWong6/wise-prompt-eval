@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="color-scheme" content="dark" />
+  <meta name="theme-color" content="#10151c" />
+  <meta name="description" content="北大西洋风暴：实时 3D 黄昏风暴模拟。Gerstner 分层波谱的 8–12 米巨浪、物理驾驶的 30 米拖网船、旋转灯塔光束穿透雨幕。" />
+  <title>北大西洋风暴灯塔</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='13' fill='%2310151c'/%3E%3Cpath d='M6 44q8-8 16 0t16 0 16 0v14H6z' fill='%232e4a52'/%3E%3Cpath d='M30 12h6l3 30h-12z' fill='%23e6e1d5'/%3E%3Cpath d='M29 20h8l1 7h-10z' fill='%23b8402f'/%3E%3Ccircle cx='33' cy='12' r='4' fill='%23ffd9a0'/%3E%3C/svg%3E" />
+  <!-- Built with three.js (MIT) — threejs.org -->
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body { width: 100%; height: 100%; margin: 0; padding: 0; }
+    html { background: #10151c; }
+    body {
+      overflow: hidden;
+      background: #10151c;
+      color: #dfe5ea;
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", sans-serif;
+      overscroll-behavior: none;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+    #scene { display: block; width: 100%; height: 100%; outline: none; cursor: grab; touch-action: none; }
+    #scene:active { cursor: grabbing; }
+
+    /* ---- HUD ---- */
+    #hud {
+      position: fixed; top: 14px; left: 14px; z-index: 5;
+      padding: 10px 12px;
+      background: rgba(10, 14, 19, 0.55);
+      border: 1px solid rgba(160, 180, 200, 0.14);
+      border-radius: 10px;
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      font-size: 11px; line-height: 1.7;
+      letter-spacing: 0.02em;
+      pointer-events: none;
+      transition: opacity 0.4s;
+      min-width: 172px;
+    }
+    #hud .title { font-size: 12px; font-weight: 600; color: #eef2f5; margin-bottom: 4px; }
+    #hud .row { display: flex; align-items: center; gap: 6px; color: #aeb9c4; }
+    #hud .row b { color: #e4eaef; font-weight: 600; font-variant-numeric: tabular-nums; }
+    #hud .bar { flex: 1; height: 3px; border-radius: 2px; background: rgba(160,180,200,0.18); overflow: hidden; }
+    #hud .bar i { display: block; height: 100%; width: 78%; background: linear-gradient(90deg, #5a7d9a, #9fb4c4); border-radius: 2px; transition: width 0.3s; }
+    #hud .shot { margin-top: 3px; padding-top: 4px; border-top: 1px solid rgba(160,180,200,0.12); color: #cdd7df; }
+
+    #autoBadge {
+      position: fixed; top: 14px; right: 14px; z-index: 5;
+      padding: 5px 10px;
+      font-size: 11px; letter-spacing: 0.08em;
+      color: #ffd9a0;
+      background: rgba(10, 14, 19, 0.55);
+      border: 1px solid rgba(255, 217, 160, 0.25);
+      border-radius: 999px;
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      opacity: 0; transition: opacity 0.5s;
+      pointer-events: none;
+    }
+    #autoBadge.on { opacity: 1; }
+    #autoBadge::before { content: ""; display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: #ffd9a0; margin-right: 6px; vertical-align: 1px; animation: pulse 2s infinite; }
+    @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.35; } }
+
+    #hint {
+      position: fixed; bottom: 12px; left: 50%; transform: translateX(-50%); z-index: 5;
+      padding: 6px 14px;
+      font-size: 11px; color: #9aa7b2;
+      background: rgba(10, 14, 19, 0.45);
+      border: 1px solid rgba(160, 180, 200, 0.12);
+      border-radius: 999px;
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      white-space: nowrap;
+      pointer-events: none;
+      transition: opacity 0.4s;
+    }
+    #hint kbd {
+      font-family: inherit; font-size: 10px; color: #d5dde3;
+      background: rgba(160,180,200,0.14);
+      border-radius: 4px; padding: 1px 5px; margin: 0 1px;
+    }
+    .hidden { opacity: 0 !important; pointer-events: none !important; }
+
+    /* ---- 开始画面 ---- */
+    #startOverlay {
+      position: fixed; inset: 0; z-index: 10;
+      display: flex; align-items: center; justify-content: center;
+      background: linear-gradient(180deg, rgba(8,11,16,0.55) 0%, rgba(8,11,16,0.35) 45%, rgba(8,11,16,0.65) 100%);
+      transition: opacity 0.9s ease;
+    }
+    #startOverlay.hidden { opacity: 0; pointer-events: none; }
+    .startCard { text-align: center; padding: 24px; max-width: 560px; }
+    .startCard .kicker { font-size: 12px; letter-spacing: 0.35em; color: #8fa0af; margin-bottom: 14px; }
+    .startCard h1 { font-size: 42px; font-weight: 700; margin: 0 0 10px; color: #f0f4f7; letter-spacing: 0.06em; text-shadow: 0 2px 24px rgba(0,0,0,0.5); }
+    .startCard .sub { font-size: 14px; color: #b6c2cc; margin-bottom: 28px; letter-spacing: 0.12em; }
+    #startBtn {
+      font-family: inherit; font-size: 15px; letter-spacing: 0.15em;
+      color: #10151c; background: #ffd9a0;
+      border: none; border-radius: 999px;
+      padding: 13px 44px; cursor: pointer;
+      box-shadow: 0 4px 30px rgba(255, 217, 160, 0.25);
+      transition: transform 0.15s, box-shadow 0.15s;
+    }
+    #startBtn:hover { transform: translateY(-1px); box-shadow: 0 6px 36px rgba(255, 217, 160, 0.4); }
+    #startBtn:active { transform: translateY(0); }
+    .startCard .enter { font-size: 12px; color: #8fa0af; margin-top: 12px; }
+    .startCard .enter kbd { font-family: inherit; background: rgba(160,180,200,0.15); border-radius: 4px; padding: 1px 7px; color: #d5dde3; }
+    .startCard .controls {
+      margin-top: 30px; font-size: 12px; color: #93a1ad; line-height: 2;
+      border-top: 1px solid rgba(160,180,200,0.15); padding-top: 16px;
+    }
+    .startCard .controls kbd { font-family: inherit; font-size: 11px; background: rgba(160,180,200,0.14); border-radius: 4px; padding: 1px 6px; color: #cdd7df; }
+    .startCard .note { margin-top: 14px; font-size: 11px; color: #6d7a86; }
+    #err { position: fixed; inset: 0; z-index: 20; display: none; align-items: center; justify-content: center; background: #10151c; color: #b6c2cc; font-size: 14px; padding: 24px; text-align: center; }
+    @media (max-width: 640px) {
+      .startCard h1 { font-size: 30px; }
+      #hint { font-size: 10px; padding: 5px 10px; max-width: 94vw; white-space: normal; text-align: center; }
+      #hud { font-size: 10px; min-width: 150px; }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="scene"></canvas>
+
+  <div id="hud">
+    <div class="title">北大西洋 · 黄昏风暴</div>
+    <div class="row">风暴 <span class="bar"><i id="stormBar"></i></span> <b id="stormPct">78%</b></div>
+    <div class="row">浪高 <b id="waveH">—</b> · 风 <b id="windKn">—</b></div>
+    <div class="row">镜头 <b id="shotName">—</b></div>
+    <div class="row shot"><span id="muteState">声音开</span> · <span id="fpsNote">实时演算</span></div>
+  </div>
+  <div id="autoBadge">自动巡航</div>
+  <div id="hint">
+    <kbd>拖拽</kbd>旋转 <kbd>滚轮</kbd>缩放 <kbd>1–4</kbd>镜头 <kbd>↑↓</kbd>风暴 <kbd>M</kbd>声音 <kbd>H</kbd>隐藏界面 · 3 秒无操作自动巡航
+  </div>
+
+  <div id="startOverlay">
+    <div class="startCard">
+      <div class="kicker">实时 3D · 单文件 · 离线运行</div>
+      <h1>北大西洋风暴</h1>
+      <div class="sub">黄昏 · 巨浪 · 拖网船与灯塔</div>
+      <button id="startBtn">开始模拟</button>
+      <div class="enter">或按 <kbd>Enter</kbd> 启动</div>
+      <div class="controls">
+        <kbd>拖拽</kbd> 旋转视角 · <kbd>滚轮</kbd> 缩放 · <kbd>1–4</kbd> 切换镜头<br />
+        <kbd>↑</kbd><kbd>↓</kbd> 风暴强度 · <kbd>M</kbd> 静音 · <kbd>H</kbd> 隐藏界面<br />
+        启动后 3 秒无操作，自动巡航接管电影运镜
+      </div>
+      <div class="note">建议开启声音：风、浪、雷声均为程序化合成。Gerstner 分层波谱 · 四点浮力 · 体积光束</div>
+    </div>
+  </div>
+  <div id="err"></div>
+
+  <script>
+    window.addEventListener('error', function (e) {
+      var el = document.getElementById('err');
+      if (el && !document.body.classList.contains('ready')) {
+        el.style.display = 'flex';
+        el.textContent = '初始化失败：' + (e.message || '未知错误') + '。请使用支持 WebGL2 的现代浏览器打开。';
+      }
+    });
+    if (!window.WebGL2RenderingContext) {
+      document.getElementById('err').style.display = 'flex';
+      document.getElementById('err').textContent = '当前浏览器不支持 WebGL2，无法运行本模拟。请使用最新版 Chrome / Edge / Firefox / Safari。';
+    }
+  </script>
+  <script>
+/*__BUNDLE__*/
+  </script>
+</body>
+</html>

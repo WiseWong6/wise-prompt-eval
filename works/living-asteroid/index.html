@@ -1,0 +1,1069 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#100e20">
+<title>有生命的小行星</title>
+<style>
+  :root {
+    color-scheme: dark;
+    --ink: #100e20;
+    --paper: #f1e6cf;
+    --muted: #aaa5ba;
+    --mint: #b2d5a2;
+    --rule: #d4c5f22d;
+    --ui: "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+    --mono: ui-monospace, SFMono-Regular, Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    min-width: 280px;
+    background: var(--ink);
+    color: var(--paper);
+    font-family: var(--ui);
+  }
+  button { font: inherit; }
+  button:focus-visible { outline: 2px solid var(--mint); outline-offset: 4px; }
+  .atlas {
+    position: relative;
+    isolation: isolate;
+    display: grid;
+    grid-template-rows: auto 1fr auto;
+    min-height: 100svh;
+    overflow: hidden;
+    padding-inline: clamp(30px, 4.45vw, 82px);
+    background:
+      radial-gradient(ellipse at 68% 48%, #241b3c 0%, #171329 41%, transparent 73%),
+      linear-gradient(150deg, #121020, #100e20 62%, #151022);
+  }
+  #stars {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    width: 100%;
+    height: 100%;
+    image-rendering: pixelated;
+    pointer-events: none;
+  }
+  .topbar, .footbar {
+    z-index: 2;
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .topbar { min-height: 88px; border-bottom: 1px solid var(--rule); }
+  .footbar { min-height: 94px; border-top: 1px solid var(--rule); }
+  .brand { display: flex; align-items: center; gap: 12px; }
+  .brand svg { width: 30px; height: 30px; flex: none; }
+  .brand-text { font-size: 14px; font-weight: 550; letter-spacing: .2em; }
+  .orbit-toggle {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    padding: 8px 11px;
+    color: var(--mint);
+    background: #1d2030;
+    border: 1px solid #afcf9a46;
+    border-radius: 4px;
+    font-size: 12px;
+    letter-spacing: .1em;
+    cursor: pointer;
+  }
+  .orbit-toggle[aria-pressed="false"] { background: #1b182a; color: var(--muted); border-color: var(--rule); }
+  .orbit-toggle:hover { background: #292b38; }
+  .orbit-toggle svg { width: 15px; height: 15px; }
+  .scene {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(270px, .8fr) 1.8fr;
+    min-height: clamp(470px, calc(100svh - 182px), 625px);
+    align-items: center;
+  }
+  .intro {
+    margin: -11px 0 0 clamp(0px, 2.65vw, 52px);
+    position: relative;
+    z-index: 1;
+    pointer-events: none;
+  }
+  .eyebrow {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 0 0 25px;
+    color: var(--mint);
+    font-size: 11px;
+    font-weight: 550;
+    letter-spacing: .24em;
+  }
+  .pulse {
+    width: 7px;
+    height: 7px;
+    background: #b0d09d;
+    box-shadow: 0 0 0 4px #a4d6941b;
+    margin: 0 2px 0 4px;
+  }
+  h1 {
+    margin: 0 0 27px -3px;
+    font-family: "Songti SC", "Noto Serif CJK SC", SimSun, serif;
+    font-weight: 700;
+    font-size: clamp(61px, 6.05vw, 99px);
+    line-height: 1.04;
+    letter-spacing: -.075em;
+    font-feature-settings: "palt";
+  }
+  h1 span { display: block; white-space: nowrap; }
+  .description {
+    display: grid;
+    gap: 3px;
+    margin: 0;
+    color: #bab0c1;
+    font-size: 14px;
+    line-height: 1.8;
+    letter-spacing: .11em;
+  }
+  .viewport {
+    --view-width: min(63vw, calc((100svh - 166px) * 1.16), 960px);
+    position: absolute;
+    top: 50%;
+    left: 68%;
+    width: var(--view-width);
+    aspect-ratio: 1;
+    transform: translate(-50%, -50%);
+    outline-offset: -10px;
+    cursor: grab;
+    touch-action: none;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+  .viewport:active { cursor: grabbing; }
+  .viewport:focus-visible { outline: 1px dashed #a9cb9b78; }
+  .dial, #planet { position: absolute; width: 100%; height: 100%; inset: 0; pointer-events: none; }
+  .dial { overflow: visible; }
+  #planet {
+    image-rendering: pixelated;
+    transform: scale(var(--zoom, 1));
+    transform-origin: center;
+  }
+  .legend { display: flex; gap: clamp(14px, 2.5vw, 38px); color: var(--muted); }
+  .hint { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; font-size: 12px; letter-spacing: .08em; }
+  .hint svg, .reset svg { width: 17px; height: 17px; flex: none; }
+  .touch-hint { display: none; }
+  .controls { display: flex; align-items: center; gap: 12px; }
+  .zoom-group { display: flex; align-items: center; border: 1px solid var(--rule); border-radius: 4px; }
+  .zoom-group button, .reset {
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 35px;
+    border: 0;
+    background: none;
+    color: #d8d2e2;
+    cursor: pointer;
+  }
+  .zoom-group button svg { width: 14px; height: 14px; }
+  .zoom-group button:disabled { opacity: .35; cursor: default; }
+  .zoom-group button:hover:not(:disabled), .reset:hover { background: #d1b9ff18; }
+  #zoom-readout {
+    display: grid;
+    place-items: center;
+    min-width: 56px;
+    height: 35px;
+    border-inline: 1px solid var(--rule);
+    color: #cbc1d5;
+    font: 11px var(--mono);
+  }
+  .reset { border: 1px solid var(--rule); border-radius: 4px; }
+  @media (max-width: 1050px) and (min-width: 721px) {
+    .scene { min-height: min(500px, max(430px, calc(100svh - 182px))); }
+    .viewport { left: 69%; }
+    h1 { font-size: clamp(52px, 7vw, 74px); }
+  }
+  @media (max-width: 720px) {
+    .atlas {
+      min-height: max(680px, 100svh);
+      padding-inline: clamp(17px, 6vw, 42px);
+      background: radial-gradient(ellipse at 50% 55%, #241b3c 0%, #171329 43%, #110f21 79%);
+    }
+    .topbar { min-height: 66px; }
+    .footbar { min-height: 73px; }
+    .scene { display: block; min-height: 541px; }
+    .intro { margin: clamp(26px, 5.6svh, 54px) 0 0; }
+    .eyebrow { margin-bottom: 14px; font-size: 10px; }
+    h1 { font-size: clamp(36px, 11vw, 65px); margin: 0 0 13px -2px; letter-spacing: -.07em; }
+    h1 span { display: inline; }
+    .description { display: block; font-size: 12px; letter-spacing: .09em; }
+    .viewport {
+      --view-width: min(120vw, calc((100svh - 220px) * 1.05), 560px);
+      left: 50%;
+      top: 61%;
+    }
+    .brand { gap: 8px; }
+    .brand svg { width: 25px; height: 25px; }
+    .brand-text { font-size: 12px; }
+    .orbit-toggle { min-height: 36px; font-size: 11px; padding: 7px 8px; }
+    .legend { gap: 9px; flex-wrap: wrap; }
+    .hint { font-size: 10px; gap: 4px; letter-spacing: .03em; }
+    .hint svg { width: 14px; height: 14px; }
+    .controls { gap: 7px; }
+    .zoom-group button, .reset { width: 36px; height: 40px; }
+    #zoom-readout { min-width: 42px; height: 40px; }
+  }
+  @media (pointer: coarse), (max-width: 720px) {
+    .desktop-hint { display: none; }
+    .touch-hint { display: inline-flex; }
+  }
+  @media (max-width: 350px) {
+    .legend { flex-direction: column; gap: 6px; }
+  }
+</style>
+</head>
+<body>
+<div class="atlas">
+  <canvas id="stars" aria-hidden="true"></canvas>
+  <header class="topbar">
+    <div class="brand">
+      <svg viewBox="0 0 32 32" fill="none" aria-hidden="true">
+        <path d="M11 5h10v3h5v4h3v8h-3v5h-5v3H11v-3H6v-5H3v-8h3V8h5Z" fill="#232638" stroke="#b4d4a4" stroke-opacity=".82"/>
+        <path d="M8 13h7v-3h5v4h6v4h-6v6h-5v-3h-4v-4H6v-3h2Z" fill="#789b76"/>
+        <path d="M16 14h4v4h-4v4h-4v-4h4Z" fill="#c9dda7"/>
+        <path d="M25 3h2v2h2v2h-2v2h-2V7h-2V5h2Z" fill="#eadbc2"/>
+      </svg>
+      <span class="brand-text">星间图鉴</span>
+    </div>
+    <button class="orbit-toggle" type="button" aria-pressed="true" title="切换自动旋转">
+      <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true">
+        <path d="M15.9 7.5a6.4 6.4 0 1 0 .2 4.4M16 3.5v4.2h-4.2"/>
+        <circle cx="10" cy="10" r="1.25" fill="currentColor" stroke="none"/>
+      </svg>
+      自动旋转
+    </button>
+  </header>
+  <main class="scene">
+    <section class="intro" aria-labelledby="title">
+      <p class="eyebrow"><span class="pulse" aria-hidden="true"></span>生态信号活跃</p>
+      <h1 id="title"><span>有生命的</span><span>小行星</span></h1>
+      <p class="description"><span>水沿苔岸流淌，</span><span>蘑菇在星光下轻轻起伏。</span></p>
+    </section>
+    <div class="viewport" tabindex="0" role="group" aria-label="小行星视图" aria-describedby="view-help">
+      <svg class="dial" viewBox="0 0 352 352" fill="none" aria-hidden="true">
+        <circle cx="176" cy="176" r="151" stroke="#bcb2dc" stroke-opacity=".16" stroke-width=".48" stroke-dasharray="1 3"/>
+        <circle cx="176" cy="176" r="143" stroke="#bcb2dc" stroke-opacity=".14" stroke-width=".45"/>
+        <path d="M16 176h10m300 0h10M176 16v10m0 300v10" stroke="#c3b7dc" stroke-opacity=".37" stroke-width=".6"/>
+        <path d="M53 83v-10h10m226 0h10v10M53 269v10h10m226 0h10v-10" stroke="#c3b7dc" stroke-opacity=".32" stroke-width=".55"/>
+        <path d="M101 44.9a151 151 0 0 1 24-11m99 285.3a151 151 0 0 0 24-10.4" stroke="#a9cb9b" stroke-opacity=".48" stroke-width=".8"/>
+        <rect x="174.8" y="23.8" width="2.4" height="2.4" fill="#b3d19b" fill-opacity=".65"/>
+        <rect x="324.8" y="174.8" width="2.4" height="2.4" fill="#b3d19b" fill-opacity=".52"/>
+        <rect x="24.8" y="174.8" width="2.4" height="2.4" fill="#b3d19b" fill-opacity=".52"/>
+      </svg>
+      <canvas id="planet" width="352" height="352" aria-hidden="true"></canvas>
+    </div>
+  </main>
+  <footer class="footbar">
+    <div class="legend" id="view-help">
+      <span class="hint desktop-hint">
+        <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.15" aria-hidden="true"><path d="M10 3v14M3 10h14M7.5 5.5 10 3l2.5 2.5m-5 9L10 17l2.5-2.5M5.5 7.5 3 10l2.5 2.5m9-5L17 10l-2.5 2.5"/></svg>拖拽旋转
+      </span>
+      <span class="hint desktop-hint">
+        <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.15" aria-hidden="true"><rect x="5.2" y="2.8" width="9.6" height="14.4" rx="4.8"/><path d="M10 5.5v4"/></svg>滚轮缩放
+      </span>
+      <span class="hint touch-hint">拖动旋转</span>
+      <span class="hint touch-hint">双指缩放</span>
+    </div>
+    <div class="controls" aria-label="视图控制">
+      <div class="zoom-group">
+        <button id="zoom-out" type="button" aria-label="缩小" title="缩小">
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.35" aria-hidden="true"><path d="M3 8h10"/></svg>
+        </button>
+        <output id="zoom-readout" aria-label="当前缩放比例">100%</output>
+        <button id="zoom-in" type="button" aria-label="放大" title="放大">
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.35" aria-hidden="true"><path d="M3 8h10M8 3v10"/></svg>
+        </button>
+      </div>
+      <button class="reset" type="button" aria-label="重置视角" title="重置视角">
+        <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.15" aria-hidden="true"><path d="M5.1 6a6.1 6.1 0 1 1-.8 7.2M5 2.9v3.5h3.6"/><path d="M10 7.8v4.4m-2.2-2.2h4.4"/></svg>
+      </button>
+    </div>
+  </footer>
+</div>
+<script>
+"use strict";
+
+const TAU = Math.PI * 2;
+const clamp = (n, min, max) => Math.max(min, Math.min(max, n));
+const mix = (a, b, t) => a + (b - a) * t;
+const fract = n => n - Math.floor(n);
+const smooth = n => n * n * (3 - 2 * n);
+const rgba = hex => {
+  const value = Number.parseInt(hex, 16);
+  return (0xff000000 | (value >>> 16) | (value & 0xff00) | ((value & 255) << 16)) >>> 0;
+};
+const angle = a => Math.atan2(Math.sin(a), Math.cos(a));
+
+function random(seed) {
+  return () => {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+    return seed / 4294967296;
+  };
+}
+
+function lattice(x, y, z) {
+  let n = Math.imul(x, 374761393) ^ Math.imul(y, 668265263) ^ Math.imul(z, 1274126177);
+  n = Math.imul(n ^ (n >>> 13), 1274126177);
+  return ((n ^ (n >>> 16)) >>> 0) / 4294967295;
+}
+
+function noise(x, y, z) {
+  const a = Math.floor(x), b = Math.floor(y), c = Math.floor(z);
+  const u = smooth(x - a), v = smooth(y - b), w = smooth(z - c);
+  return mix(
+    mix(mix(lattice(a, b, c), lattice(a + 1, b, c), u),
+        mix(lattice(a, b + 1, c), lattice(a + 1, b + 1, c), u), v),
+    mix(mix(lattice(a, b, c + 1), lattice(a + 1, b, c + 1), u),
+        mix(lattice(a, b + 1, c + 1), lattice(a + 1, b + 1, c + 1), u), v),
+    w
+  );
+}
+
+const ramps = [
+  "172b36 213e40 2d5548 3c6d50 518654 6e9e5f 8db46c b3c77a d0d68e",
+  "213139 31463f 455d46 61754b 7b8d51 98a45c b1b66d c5c77b dcd48d",
+  "18182b 222238 2e2d45 3c3750 51435b 685267 806674 987b7c b5968a",
+  "241f33 352b3c 483746 62494f 7b5c55 936f5b af885f c7a06e e2bb85",
+  "13253e 193858 1d4a70 205f8b 257ea0 2c9eb2 43bec5 72d9d2 b4ead8",
+  "183653 21476b 23618b 267da1 319bb4 49bdc5 72d6d2 a7e8dd e0f3d8",
+  "1c2937 2b3b42 3d4f4e 53625b 6c7466 878571 a4987d b8ae8a d6c49c"
+].map(ramp => ramp.split(" ").map(rgba));
+
+const mapW = 768, mapH = 384, mapSize = mapW * mapH;
+const material = new Uint8Array(mapSize);
+const value = new Float32Array(mapSize);
+const height = new Float32Array(mapSize);
+const relief = new Float32Array(mapSize);
+const water = new Uint8Array(mapSize);
+const wave = new Float32Array(mapSize);
+const current = new Float32Array(mapSize);
+
+function oval(lon, lat, x, y, rx, ry, tilt = 0) {
+  const u = angle(lon - x), v = lat - y;
+  return (Math.hypot((u + v * tilt) / rx, v / ry) - 1) * Math.min(rx, ry);
+}
+
+function seam(lon, lat, points) {
+  if (lat < points[0][0] || lat > points[points.length - 1][0]) return [9, 0, 0];
+  for (let i = 1; i < points.length; i++) {
+    if (lat > points[i][0]) continue;
+    const [low, x1, w1] = points[i - 1], [high, x2, w2] = points[i];
+    const t = smooth((lat - low) / (high - low));
+    const offset = angle(lon - mix(x1, x2, t));
+    const width = mix(w1, w2, t);
+    return [Math.abs(offset) - width, offset / width, width];
+  }
+  return [9, 0, 0];
+}
+
+const cascade = [
+  [-.619, .63, .006], [-.589, .61, .026], [-.51, .566, .036],
+  [-.405, .524, .052], [-.31, .477, .059], [-.244, .355, .047],
+  [-.168, .333, .041], [-.105, .41, .067], [.015, .495, .082]
+];
+const source = [
+  [.318, .193, .054], [.417, .158, .046], [.533, .264, .032],
+  [.632, .25, .026], [.719, .105, .022], [.744, .107, .004]
+];
+const farRiver = [
+  [-.61, -2.18, .002], [-.55, -2.26, .057], [-.38, -2.28, .038],
+  [-.20, -2.13, .049], [.02, -2.18, .075], [.28, -2.29, .045], [.56, -2.44, .034]
+];
+
+function makeTerrain() {
+  for (let j = 0; j < mapH; j++) {
+    const lat = ((j + .5) / mapH - .5) * Math.PI;
+    const cosLat = Math.cos(lat), y = Math.sin(lat);
+    for (let i = 0; i < mapW; i++) {
+      const lon = ((i + .5) / mapW - .5) * TAU;
+      const k = j * mapW + i;
+      const x = Math.sin(lon) * cosLat, z = Math.cos(lon) * cosLat;
+      const broad = noise(x * 3.2 + 8, y * 3.2, z * 3.2 - 5);
+      const hills = noise(x * 7.7 - 3, y * 7.7 + 8, z * 7.7);
+      const ridges = noise(x * 16 + 9, y * 16, z * 16 + 9);
+      const grains = noise(x * 35, y * 35 - 4, z * 35 + 3);
+      const fine = lattice(i, j, 41);
+      const warp = (hills - .5) * .137 + (ridges - .5) * .065 + (grains - .5) * .019;
+      const lake = Math.min(
+        oval(lon, lat, .425, .181, .404, .208, -.25),
+        oval(lon, lat, .221, .311, .244, .153, .31),
+        oval(lon, lat, .627, .121, .207, .132, -.42),
+        oval(lon, lat, -.477, -.192, .123, .076, -.46),
+        oval(lon, lat, -2.24, .219, .49, .25, -.29),
+        oval(lon, lat, 2.29, .43, .37, .29, .54),
+        oval(lon, lat, 2.52, -.24, .23, .15, .3),
+        oval(lon, lat, -.99, .727, .18, .12, .3),
+        oval(lon, lat, .643, -.587, .116, .043)
+      ) + warp;
+      let [channel, side, width] = [9, 0, 0];
+      if (lon > -.03 && lon < .84) {
+        [channel, side, width] = seam(lon + (ridges - .5) * .021, lat, cascade);
+        const upper = seam(lon + (ridges - .5) * .038, lat, source);
+        if (upper[0] < channel) [channel, side, width] = upper;
+      } else if (lon > -2.62 && lon < -1.92) {
+        [channel, side, width] = seam(lon + (ridges - .5) * .036, lat, farRiver);
+      }
+      const bank = Math.min(lake, channel);
+      const mossBorder = -.33 + .073 * Math.sin(lon * 3 + .65) + (broad - .48) * .36
+        + (hills - .48) * .19 + (ridges - .5) * .084 + (grains - .5) * .022;
+      const rim = lat - mossBorder;
+      const shade = broad * .48 + hills * .30 + ridges * .16 + grains * .06;
+      const rockPatch = hills * .56 + ridges * .30 + grains * .14 - .55;
+      const stone = rim < 0 || (rockPatch > .142 && bank > .03);
+      let h = 0;
+
+      if (bank < 0) {
+        const flow = channel < 0 && lake > -.018 && width < .075;
+        const fall = flow && rim < .075 && lat < -.26;
+        const shallow = clamp(1 + bank / (flow ? .03 : .077), 0, 1);
+        material[k] = fall ? 5 : 4;
+        const cloud = (ridges - .5) * .17 + (hills - .5) * .19;
+        value[k] = fall
+          ? .69 + .14 * Math.cos(side * 11 + grains * 2) + .18 * shallow
+          : .42 + .32 * shallow + cloud + (bank > -.012 ? .1 : 0) - (bank > -.003 ? .12 : 0);
+        water[k] = fall ? 3 : flow ? 2 : 1;
+        wave[k] = flow
+          ? lat * (fall ? 14 : 19) + Math.sin(side * 15) * .17
+          : lat * 49 + Math.sin(lon * 22 + hills) * .17 + grains * .1;
+        current[k] = flow ? side : fract(lon * 12 + Math.floor(wave[k]) * .377);
+        h = .017;
+      } else if (stone) {
+        const strata = lat * 35 + Math.sin(lon * 9 + broad * 4) * .43
+          + (hills - .5) * 2.65 + (ridges - .5) * .42;
+        const ledge = fract(strata);
+        const facet = fract(lon * (10 + 2 * Math.cos(lat * 3)) + hills * 1.77 + .32 * Math.floor(strata));
+        const fissure = facet < .097 ? -.125 : facet < .24 ? .065 : 0;
+        const step = ledge < .15 ? -.119 : ledge < .28 ? .09 : .022 * (1 - ledge);
+        material[k] = bank < .022 || rim > -.053 && rim < 0 ? 3
+          : rockPatch > .092 && rim > -.08 ? 6 : 2;
+        value[k] = .49 + 1.15 * (shade - .51) + fissure + step
+          + (fine - .5) * (grains > .55 ? .16 : .065) + .14 * clamp(rim + .49, 0, .49);
+        h = .085 + .115 * shade + .038 * step + .04 * fissure + Math.max(0, rockPatch) * .45;
+      } else {
+        const dry = bank < .026 || rim < .029;
+        material[k] = dry ? 3 : (broad * .41 + hills * .59 > .551 ? 1 : 0);
+        const foliage = fract((ridges + hills * .43) * 4.3);
+        const fleck = fine > .88 && grains > .47 ? .13 : fine < .13 ? -.076 : 0;
+        value[k] = .52 + (shade - .48) * 1.28 + (foliage < .12 ? -.052 : 0)
+          + fleck + (grains - .5) * .18 + (dry ? .036 : 0);
+        if (bank < .008) value[k] -= .12;
+        h = .10 + .26 * shade + (foliage < .12 ? -.008 : 0) + clamp(rim, 0, .28) * .23;
+      }
+      height[k] = h;
+    }
+  }
+  for (let j = 1; j < mapH - 1; j++) {
+    for (let i = 0; i < mapW; i++) {
+      const k = j * mapW + i;
+      const left = height[j * mapW + (i + mapW - 2) % mapW];
+      const right = height[j * mapW + (i + 2) % mapW];
+      relief[k] = clamp((right - left) * .92 + (height[k - mapW] - height[k + mapW]) * .93, -.1, .12);
+    }
+  }
+}
+
+function texel(lon, lat) {
+  const x = Math.floor((lon / TAU + .5) * mapW);
+  const y = clamp(Math.floor((lat / Math.PI + .5) * mapH), 0, mapH - 1);
+  return y * mapW + (x + mapW) % mapW;
+}
+
+function sprite(w, h, anchorX, anchorY, paint) {
+  const pixels = new Uint32Array(w * h);
+  function box(x, y, width, tall, color) {
+    const pigment = rgba(color);
+    for (let j = y; j < y + tall; j++) {
+      for (let i = x; i < x + width; i++) {
+        if (i >= 0 && i < w && j >= 0 && j < h) pixels[j * w + i] = pigment;
+      }
+    }
+  }
+  function polygon(color, points) {
+    const pigment = rgba(color);
+    for (let y = 0; y < h; y++) {
+      const ends = [];
+      for (let i = 0, previous = points.length - 1; i < points.length; previous = i++) {
+        const [x1, y1] = points[previous], [x2, y2] = points[i];
+        if ((y1 > y + .5) !== (y2 > y + .5)) {
+          ends.push(x1 + (y + .5 - y1) * (x2 - x1) / (y2 - y1));
+        }
+      }
+      ends.sort((a, b) => a - b);
+      for (let i = 0; i < ends.length; i += 2) {
+        const left = Math.max(0, Math.ceil(ends[i] - .5));
+        const right = Math.min(w, Math.ceil(ends[i + 1] - .5));
+        for (let x = left; x < right; x++) pixels[y * w + x] = pigment;
+      }
+    }
+  }
+  paint(polygon, box);
+  return { w, h, anchorX, anchorY, pixels };
+}
+
+const parasol = sprite(45, 51, 23, 49, (p, b) => {
+  p("554056", [[16,21],[29,21],[27,32],[26,38],[28,46],[25,50],[17,50],[14,47],[17,40],[18,31]]);
+  p("a47572", [[18,24],[27,24],[24,37],[24,42],[26,47],[23,49],[16,48],[19,39],[20,33]]);
+  p("dbab87", [[19,26],[25,27],[23,33],[22,44],[24,47],[17,47],[20,38]]);
+  p("f4d4a3", [[19,29],[22,29],[22,38],[20,42],[20,46],[17,46],[19,40]]);
+  b(22,36,2,2,"bc907e"); b(18,45,4,2,"fce0ae");
+  p("542e4d", [[0,20],[4,15],[6,12],[12,6],[17,3],[26,2],[34,4],[38,8],[42,14],[45,19],[45,23],[40,27],[30,30],[18,30],[8,28],[3,26],[0,23]]);
+  p("814556", [[2,22],[9,20],[39,19],[44,21],[41,25],[35,27],[27,28],[17,29],[8,27],[4,25]]);
+  p("a96467", [[5,22],[12,21],[42,21],[40,24],[32,26],[28,27],[14,27],[7,25]]);
+  p("d58e73", [[9,22],[36,21],[35,24],[24,26],[16,26],[10,25]]);
+  p("744e5e", [[12,22],[14,22],[17,27],[15,27]]);
+  p("925966", [[21,23],[23,23],[24,27],[22,27]]);
+  p("754657", [[34,22],[36,22],[33,26],[31,27]]);
+  p("983f59", [[1,20],[5,15],[10,10],[17,4],[25,2],[32,3],[38,6],[41,11],[45,19],[43,22],[37,23],[30,24],[17,25],[8,24],[2,23]]);
+  p("bc4d61", [[2,19],[7,14],[11,9],[18,4],[25,3],[31,4],[37,7],[40,12],[43,18],[41,21],[35,22],[29,22],[22,24],[14,23],[8,24],[4,22]]);
+  p("df6264", [[3,19],[8,13],[14,8],[20,4],[29,4],[35,7],[38,12],[37,15],[33,16],[29,19],[19,19],[14,22],[6,21]]);
+  p("ef7e70", [[5,18],[10,12],[15,8],[19,6],[26,4],[33,6],[33,9],[29,9],[28,12],[23,12],[20,15],[15,15],[11,19]]);
+  p("ffa480", [[8,15],[12,11],[17,7],[22,6],[22,8],[17,11],[14,15],[11,15],[10,17],[7,17]]);
+  p("f9d39b", [[15,9],[18,7],[22,7],[23,9],[20,11],[15,11]]);
+  p("ffe5b6", [[16,8],[19,7],[21,8],[20,9],[16,10]]);
+  p("f6b88e", [[26,11],[29,9],[33,10],[35,12],[33,15],[28,15],[25,13]]);
+  p("ffdaa3", [[27,11],[30,10],[33,11],[33,13],[29,13],[28,14],[26,13]]);
+  p("eea084", [[14,16],[19,15],[22,17],[21,20],[17,21],[13,19]]);
+  p("ffce9a", [[15,16],[19,16],[20,17],[19,19],[15,19],[14,18]]);
+  b(5,19,3,2,"edaa84"); b(7,18,2,1,"ffcd96");
+  b(36,16,3,2,"e99e83"); b(37,15,2,1,"ffbd8d");
+  b(24,5,3,1,"ffbc8d"); b(23,20,2,1,"f29282");
+  b(30,18,3,2,"f4a28c"); b(31,18,2,1,"ffc694");
+  b(26,22,4,1,"d97372"); b(12,22,4,1,"ee8c77");
+  b(40,19,3,1,"ce696f"); b(9,16,2,1,"f2a881");
+});
+
+const bell = sprite(31, 38, 15, 36, (p, b) => {
+  p("503c50", [[11,19],[19,19],[18,29],[20,35],[17,38],[12,37],[10,35],[12,28]]);
+  p("b28679", [[13,20],[17,20],[16,30],[18,35],[15,37],[11,35],[14,31]]);
+  p("ebc59a", [[13,23],[15,23],[15,31],[14,35],[12,35]]);
+  p("663d55", [[1,18],[4,15],[5,10],[8,5],[12,2],[19,1],[24,4],[28,11],[30,18],[31,20],[29,24],[23,26],[7,26],[1,23]]);
+  p("ae6b62", [[2,20],[9,18],[27,18],[30,21],[26,23],[24,24],[8,25],[3,23]]);
+  p("775055", [[8,20],[10,19],[14,24],[11,24]]);
+  p("81545b", [[20,20],[23,20],[20,24],[18,24]]);
+  p("b45e51", [[3,19],[6,12],[8,7],[13,3],[19,2],[23,4],[26,9],[27,14],[29,18],[27,21],[21,22],[14,21],[7,23],[2,21]]);
+  p("d48258", [[4,18],[7,11],[10,6],[14,3],[19,3],[23,6],[25,11],[24,15],[27,18],[24,20],[18,19],[13,20],[8,21],[5,20]]);
+  p("e6a467", [[6,15],[8,10],[12,5],[16,4],[20,4],[22,7],[20,10],[18,10],[16,14],[12,15],[11,19],[7,19]]);
+  p("f8c585", [[8,11],[11,7],[14,6],[17,6],[17,8],[14,9],[14,12],[10,12]]);
+  b(11,8,3,2,"ffe0a2"); b(18,11,3,2,"f9c78a"); b(18,11,2,1,"ffe2a8");
+  b(9,15,3,2,"f8c98f"); b(21,16,3,2,"e8a26d");
+  b(15,16,3,1,"eda975"); b(6,18,2,2,"f1b782");
+});
+
+const violet = sprite(29, 38, 14, 36, (p, b) => {
+  p("453b59", [[10,15],[17,15],[17,28],[19,34],[17,37],[11,37],[9,35],[12,26]]);
+  p("917280", [[12,19],[15,19],[15,29],[17,35],[11,36],[13,30]]);
+  b(12,25,2,7,"ccaba2"); b(11,33,4,2,"d6b3a6");
+  p("453651", [[0,17],[4,12],[7,5],[12,2],[16,2],[20,5],[21,8],[24,12],[29,16],[27,21],[23,23],[7,23],[2,21]]);
+  p("805775", [[0,17],[4,13],[8,6],[12,2],[16,3],[20,6],[22,11],[26,14],[28,17],[26,20],[21,21],[8,21],[2,20]]);
+  p("ac718e", [[3,17],[8,11],[10,6],[13,3],[16,4],[18,7],[19,11],[24,15],[25,17],[18,17],[16,18],[8,18],[5,19]]);
+  p("cf91a0", [[5,15],[8,11],[10,6],[13,4],[16,5],[17,8],[16,10],[12,10],[11,13],[9,13],[7,16]]);
+  b(11,6,3,2,"f0b9ad"); b(15,12,4,2,"e3a2a9"); b(8,15,3,2,"e0a3ae");
+  b(21,15,2,1,"dc9ba6"); b(12,19,5,1,"c27b91");
+});
+
+const fern = sprite(18, 18, 8, 16, (p, b) => {
+  p("25464a", [[1,6],[6,9],[7,11],[6,6],[7,1],[10,0],[11,4],[11,10],[14,6],[18,5],[17,11],[12,15],[12,17],[5,17],[4,14],[0,10]]);
+  p("4e8156", [[0,7],[4,8],[7,12],[7,5],[9,1],[11,3],[10,12],[13,8],[17,6],[17,10],[14,13],[10,15],[9,17],[6,16],[4,12]]);
+  p("83ad69", [[7,9],[7,5],[10,1],[10,4],[8,8],[9,13],[8,15]]);
+  p("78a865", [[11,12],[14,8],[17,7],[16,9],[14,10],[13,13],[10,14]]);
+  p("7ba06a", [[0,7],[3,8],[6,10],[6,13],[3,11]]);
+  b(8,2,2,1,"c0cb7e"); b(15,7,2,1,"a9bf77");
+});
+
+const reed = sprite(14, 19, 6, 17, (p, b) => {
+  p("265553", [[0,11],[2,9],[6,13],[5,7],[6,2],[8,1],[9,4],[8,8],[8,13],[11,8],[14,9],[13,13],[10,15],[9,18],[4,18],[3,14]]);
+  p("559978", [[2,10],[5,12],[6,15],[6,7],[8,6],[7,12],[8,15],[10,11],[13,9],[13,11],[10,14],[9,17],[5,17]]);
+  b(6,3,2,4,"c9ce87"); b(7,1,2,3,"e4d899"); b(11,8,2,3,"8cb884");
+  b(2,10,2,2,"85b689"); b(6,15,2,2,"72b798");
+});
+
+const bloom = sprite(12, 12, 6, 11, (p, b) => {
+  b(5,4,2,8,"7a9b5f"); b(3,8,2,2,"8fa864"); b(7,9,3,1,"668953");
+  b(3,2,6,4,"bb854f"); b(4,1,4,6,"dab06a"); b(3,2,2,2,"ead382");
+  b(7,2,2,2,"e9c677"); b(4,5,3,2,"e5bb76"); b(5,3,2,2,"f1db8e");
+});
+
+const boulder = sprite(30, 22, 15, 20, (p, b) => {
+  p("302c45", [[0,15],[3,9],[8,6],[11,1],[19,0],[24,4],[25,7],[29,11],[30,16],[29,20],[23,22],[9,21],[3,19]]);
+  p("555064", [[2,14],[6,8],[10,7],[12,3],[19,1],[24,4],[25,9],[29,12],[28,17],[23,20],[17,19],[7,20],[3,17]]);
+  p("857277", [[3,13],[6,8],[10,7],[13,3],[19,2],[23,5],[19,7],[16,7],[14,11],[9,11],[7,16],[3,16]]);
+  p("66596b", [[8,13],[14,11],[16,7],[21,7],[23,5],[24,10],[21,13],[15,14],[13,18],[8,19]]);
+  p("334750", [[15,15],[20,14],[23,12],[28,12],[28,17],[23,20],[16,18]]);
+  p("6d855b", [[6,8],[10,6],[12,3],[17,2],[20,3],[18,6],[15,6],[14,8],[9,8],[7,10],[5,10]]);
+  b(10,5,4,2,"9ba36a"); b(14,3,4,2,"a8ad74"); b(4,13,3,1,"a08c82");
+  b(10,12,4,1,"a49287"); b(17,9,3,1,"9c847f"); b(23,13,4,1,"62606b");
+});
+
+const moss = sprite(15, 10, 7, 8, (p, b) => {
+  p("344d45", [[0,5],[3,3],[5,3],[5,1],[10,1],[12,4],[15,5],[13,9],[7,10],[2,9]]);
+  p("70945d", [[1,5],[4,4],[6,2],[10,2],[11,4],[14,5],[12,7],[9,7],[7,9],[4,7],[2,8]]);
+  b(5,3,4,2,"a1b36a"); b(3,5,4,1,"91a361"); b(9,5,3,1,"8aab69");
+});
+
+const objects = [];
+function plant(image, lon, lat, size, lean = 0, seed = 0) {
+  objects.push({
+    image,
+    x: Math.sin(lon) * Math.cos(lat),
+    y: Math.sin(lat),
+    z: Math.cos(lon) * Math.cos(lat),
+    size: size / (image.anchorY + 1),
+    lean, seed,
+    breath: image === boulder || image === moss ? 0 : image === fern || image === reed ? .031 : .022
+  });
+}
+
+function placeLife() {
+  const handPlaced = [
+    [parasol, -.69, .365, 50, -.17], [parasol, -.89, .247, 32, -.13],
+    [parasol, -.48, .443, 34, .11], [bell, -.445, .241, 23, .11],
+    [bell, -.535, .129, 15, -.19], [bell, -.832, .073, 22, -.13],
+    [violet, -.96, .431, 24, -.19], [parasol, -1.06, .774, 35, -.27],
+    [bell, -.81, .858, 20, .13], [violet, -.48, .856, 18, .08],
+    [bell, -.211, .971, 27, -.12], [parasol, .207, 1.065, 31, .10],
+    [parasol, 1.02, .45, 42, .09], [parasol, 1.242, .299, 32, .11],
+    [bell, .795, .461, 24, -.1], [bell, .98, .28, 20, -.19],
+    [violet, .69, .585, 23, -.09], [bell, 1.153, .081, 26, .16],
+    [parasol, 1.4, .02, 24, .1], [violet, .985, -.122, 14, .2],
+    [bell, -.135, -.299, 20, -.24], [bell, -.272, -.375, 15, -.23],
+    [parasol, -.844, -.228, 25, -.19], [violet, -.979, -.335, 15, -.2],
+    [bell, .118, -.118, 12, .14], [violet, .678, -.255, 18, .22],
+    [bell, .827, -.347, 14, .14], [boulder, -.348, .512, 13, .19],
+    [boulder, -.094, .396, 10, .03], [boulder, .465, .496, 17, -.16],
+    [boulder, .527, .407, 12, .08], [boulder, .008, .643, 15, -.18],
+    [boulder, .75, .327, 13, .16], [boulder, .248, -.19, 12, -.13],
+    [boulder, -.23, -.1, 11, -.2], [boulder, -.62, -.393, 14, -.15],
+    [boulder, -1.04, -.48, 18, -.18], [boulder, .244, -.482, 14, .09],
+    [boulder, .775, -.47, 11, .15], [boulder, 1.174, -.359, 14, .15],
+    [boulder, 1.424, .681, 20, .17], [boulder, -1.503, .541, 18, -.18]
+  ];
+  handPlaced.forEach((args, i) => plant(...args, i * 1.618));
+  const rng = random(3307);
+  const fungalGroves = [
+    [-1.95, .56], [-2.62, .10], [-2.71, .77], [2.2, .71], [2.6, .05],
+    [2.94, .44], [-3.06, .17], [1.74, .24], [2.98, -.30], [-2.05, -.32]
+  ];
+  for (const [x, y] of fungalGroves) {
+    for (let i = 0; i < 12; i++) {
+      const lon = x + (rng() - .5) * .44, lat = y + (rng() - .5) * .31;
+      if (water[texel(lon, lat)]) continue;
+      const species = [parasol, bell, violet][Math.floor(rng() * 3)];
+      plant(species, lon, lat, (i < 3 ? 24 : 9) + rng() * 19, (rng() - .5) * .5, rng() * TAU);
+    }
+  }
+  for (let i = 0; i < 800; i++) {
+    const lon = (rng() - .5) * TAU, lat = Math.asin(rng() * 1.86 - .92);
+    const k = texel(lon, lat);
+    if (water[k]) continue;
+    const stony = material[k] === 2 || material[k] === 6;
+    if (stony && rng() > .23) continue;
+    const pick = rng(), size = 4 + rng() * 8;
+    const species = stony ? (pick < .55 ? boulder : moss)
+      : pick < .31 ? fern : pick < .53 ? moss : pick < .72 ? bloom : pick < .88 ? reed : boulder;
+    plant(species, lon, lat, size * (stony ? .82 : 1), (rng() - .5) * .66, rng() * TAU);
+  }
+}
+
+const canvas = document.querySelector("#planet");
+const viewport = document.querySelector(".viewport");
+const ctx = canvas.getContext("2d", { alpha: true });
+const edge = canvas.width, center = edge / 2, radius = 117.5;
+const frame = ctx.createImageData(edge, edge);
+const pixels = new Uint32Array(frame.data.buffer);
+const dither = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+const rays = [];
+const lakeGlints = [
+  [.313, .290, .072], [.397, .254, .061], [.481, .239, .029],
+  [.530, .191, .085], [.380, .168, .046], [.630, .155, .042],
+  [.466, .111, .061], [.581, .083, .050], [.663, .055, .043]
+];
+
+for (let j = 0; j < edge; j++) {
+  for (let i = 0; i < edge; i++) {
+    const x = (i + .5 - center) / radius;
+    const y = (center - j - .5) / radius;
+    const rr = x * x + y * y;
+    if (rr > 1) continue;
+    const z = Math.sqrt(1 - rr);
+    const sun = -.521 * x + .592 * y + .615 * z;
+    const shade = .32 * sun - .107 + .029 * z;
+    const threshold = (dither[(j & 3) * 4 + (i & 3)] + .5) / 16;
+    rays.push({ x, y, z, sun, shade, threshold, at: j * edge + i });
+  }
+}
+
+function paintGround(cy, sy, cp, sp, time) {
+  const sparkles = lakeGlints.map(([lon, lat, size], i) => ({
+    lon: lon + Math.sin(time * .47 + i * 2) * .009,
+    lat,
+    size,
+    shimmer: .66 + .34 * Math.sin(time * 1.1 + i * 1.7)
+  }));
+  for (const ray of rays) {
+    const { x, y, z, shade, threshold, at } = ray;
+    const wy = cp * y + sp * z;
+    const front = cp * z - sp * y;
+    const wx = cy * x - sy * front;
+    const wz = sy * x + cy * front;
+    const lon = Math.atan2(wx, wz), lat = Math.asin(clamp(wy, -1, 1));
+    const k = texel(lon, lat);
+    let light = value[k] + shade + relief[k];
+    if (water[k]) {
+      const phase = wave[k], along = current[k];
+      if (water[k] === 1) {
+        const wavelet = fract(phase + time * .21);
+        const streak = fract(along + time * .031);
+        if (streak < .45 && wavelet < .092) light += .08;
+        if (streak < .25 && wavelet < .055) light += .12;
+        light += .021 * Math.sin(phase * 1.77 + time * 1.1 + along * 6);
+        if (lon > .2 && lon < .74 && lat > .02 && lat < .32) {
+          for (let i = 0; i < sparkles.length; i++) {
+            const { lon: lon0, lat: lat0, size, shimmer } = sparkles[i];
+            const dx = lon - lon0;
+            if (Math.abs(dx) > size) continue;
+            const band = Math.abs(lat - lat0 + Math.sin(dx * 35 + i) * .0035);
+            if (band < (.004 + shimmer * .004) && Math.abs(dx) < size * (.53 + shimmer * .47)) {
+              light += .16 + shimmer * .16;
+            } else if (band < .016 && Math.abs(dx) < size * .64) {
+              light += shimmer * .09;
+            }
+          }
+        }
+      } else {
+        const fall = water[k] === 3;
+        const speed = fall ? .87 : .56;
+        const crest = fract(phase + time * speed + .17 * Math.sin(along * 15));
+        if (crest < .13) light += fall ? .17 : .13;
+        if (fall && fract(along * 2.4) < .30) light += .072;
+      }
+    }
+    if (z < .14) {
+      if (z < .07 && material[k] === 2 && value[k] < .54) continue;
+      light -= (1 - z / .14) * .11;
+      if (ray.sun > .54 && z < .095) light += .105;
+    }
+    pixels[at] = ramps[material[k]][clamp(Math.floor(light * 8 + threshold), 0, 8)];
+  }
+}
+
+function shadow(cx, cy, rx, ry) {
+  for (let y = Math.max(0, Math.floor(cy - ry)); y <= Math.min(edge - 1, cy + ry); y++) {
+    for (let x = Math.max(0, Math.floor(cx - rx)); x <= Math.min(edge - 1, cx + rx); x++) {
+      const dist = ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2;
+      const at = y * edge + x, base = pixels[at];
+      if (!base || dist > .97) continue;
+      const factor = dist < .54 ? .69 : .82;
+      pixels[at] = (0xff000000
+        | (Math.floor((base & 255) * factor))
+        | (Math.floor(((base >>> 8) & 255) * factor) << 8)
+        | (Math.floor(((base >>> 16) & 255) * factor) << 16)) >>> 0;
+    }
+  }
+}
+
+const spriteTones = new Map();
+function colorsAt(image, level) {
+  if (!spriteTones.has(image)) {
+    const factors = [.59, .69, .79, .89, 1, 1.065, 1.135];
+    spriteTones.set(image, factors.map(factor => image.pixels.map(color => color ? (
+      0xff000000 | Math.min(255, Math.floor((color & 255) * factor))
+        | (Math.min(255, Math.floor(((color >>> 8) & 255) * factor)) << 8)
+        | (Math.min(255, Math.floor(((color >>> 16) & 255) * (.19 + factor * .81))) << 16)
+    ) >>> 0 : 0)));
+  }
+  return spriteTones.get(image)[level];
+}
+
+function paintSprite(view, time) {
+  const { x, y, z, item } = view;
+  const { image, size, lean, seed, breath } = item;
+  const cx = center + radius * x, cy = center - radius * y;
+  const motion = Math.sin(time * 1.45 + seed);
+  const light = clamp(Math.round((-.37 * x + .45 * y + .68 * z) * 3.2 + 2.7), 0, 6);
+  const graphics = colorsAt(image, light);
+  const tilt = x * .91 + lean + Math.sin(time * 1.14 + seed) * breath * 1.6;
+  const flip = y < -.66 ? clamp((-y - .66) / .34, 0, 1) * Math.PI * (x < 0 ? -1 : 1) : 0;
+  const a = Math.cos(tilt + flip), b = Math.sin(tilt + flip);
+  const stretch = size * (1 + motion * breath);
+  const breadth = size * (1 - motion * breath * .40);
+  const extent = Math.ceil(Math.hypot(image.w * .62, image.h) * Math.max(stretch, breadth));
+  const left = Math.max(0, Math.floor(cx - extent)), right = Math.min(edge - 1, cx + extent);
+  const top = Math.max(0, Math.floor(cy - extent)), bottom = Math.min(edge - 1, cy + extent);
+  for (let destY = top; destY <= bottom; destY++) {
+    for (let destX = left; destX <= right; destX++) {
+      const idx = destY * edge + destX;
+      if (z < -.021 && pixels[idx]) continue;
+      const dx = destX + .5 - cx, dy = destY + .5 - cy;
+      const u = Math.floor((a * dx + b * dy) / breadth + image.anchorX);
+      const v = Math.floor((-b * dx + a * dy) / stretch + image.anchorY);
+      if (u < 0 || u >= image.w || v < 0 || v >= image.h) continue;
+      const pigment = graphics[v * image.w + u];
+      if (pigment) pixels[idx] = pigment;
+    }
+  }
+}
+
+function projectLife(cy, sy, cp, sp) {
+  const visible = [];
+  for (const item of objects) {
+    const x = cy * item.x + sy * item.z;
+    const front = cy * item.z - sy * item.x;
+    const y = cp * item.y - sp * front;
+    const z = sp * item.y + cp * front;
+    const maxZBehind = item.size * item.image.h > 20 ? -.32 : -.15;
+    if (z > maxZBehind) visible.push({ x, y, z, item });
+  }
+  visible.sort((a, b) => a.z - b.z);
+  return visible;
+}
+
+const fireflies = [
+  [-.70,.51],[-.52,.39],[-.24,.4],[.74,.53],[.48,.49],[1.05,.34],
+  [.21,.02],[-.06,-.06],[-.67,.17],[-.74,-.14],[.94,-.06],[-.27,.85]
+].map(([lon, lat], i) => ({
+  x: Math.sin(lon) * Math.cos(lat), y: Math.sin(lat), z: Math.cos(lon) * Math.cos(lat), i
+}));
+
+function paintLife(cy, sy, cp, sp, time) {
+  const visible = projectLife(cy, sy, cp, sp);
+  for (const { x, y, z, item } of visible) {
+    if (z < .05 || (item.image === moss && item.size < .75)) continue;
+    const span = item.image.w * item.size;
+    shadow(center + x * radius + 1, center - y * radius + 1, Math.max(1.2, span * .29), Math.max(.9, span * .095));
+  }
+  for (const obj of visible) paintSprite(obj, time);
+  for (const { x, y, z, i } of fireflies) {
+    const rx = cy * x + sy * z;
+    const front = cy * z - sy * x;
+    const ry = cp * y - sp * front, depth = sp * y + cp * front;
+    const twinkle = Math.sin(i * 3.3 + time * 1.28);
+    if (depth < .18 || twinkle < -.46) continue;
+    const px = Math.round(center + rx * (radius + 5) + Math.sin(i + time * .7) * 2);
+    const py = Math.round(center - ry * (radius + 5) - 5 + Math.cos(i + time * .87) * 2.3);
+    const at = py * edge + px;
+    pixels[at] = rgba(twinkle > .60 ? "eadb9b" : "9cb278");
+    if (twinkle > .77) pixels[at + edge] = rgba("a9b377");
+  }
+}
+
+const stars = document.querySelector("#stars");
+const sky = stars.getContext("2d");
+const starRng = random(26893);
+const starList = Array.from({ length: 335 }, () => ({
+  x: starRng(), y: starRng(), speed: .06 + starRng() * .32,
+  tint: starRng(), phase: starRng() * TAU, size: starRng()
+}));
+const guideStars = [
+  [.123,.203,0], [.296,.163,1], [.419,.295,1], [.52,.146,0], [.708,.137,1],
+  [.861,.191,1], [.935,.363,0], [.922,.642,0], [.837,.824,1],
+  [.688,.75,0], [.474,.78,1], [.347,.69,0], [.179,.709,1], [.065,.533,0]
+];
+let dust;
+
+function resizeSky() {
+  const bounds = stars.getBoundingClientRect();
+  stars.width = Math.max(1, Math.round(bounds.width / 2));
+  stars.height = Math.max(1, Math.round(bounds.height / 2));
+  dust = document.createElement("canvas");
+  dust.width = stars.width;
+  dust.height = stars.height;
+  const painter = dust.getContext("2d");
+  const rng = random(20177);
+  const haloX = matchMedia("(max-width: 720px)").matches ? .5 : .68;
+  for (let i = 0; i < 8700; i++) {
+    const x = rng(), y = rng();
+    const dx = x - haloX, dy = y - .51;
+    const distance = (dx * 1.53) ** 2 + dy ** 2;
+    const cloud = noise(x * 5 + 3, y * 5, 9) * .68 + noise(x * 17, y * 14, 1) * .32;
+    if (distance > .31 || rng() > cloud * (.53 - distance)) continue;
+    painter.fillStyle = cloud > .57 ? "#c8a6db11" : "#8375ba12";
+    painter.fillRect(Math.floor(x * stars.width), Math.floor(y * stars.height), 1, 1);
+  }
+}
+
+function paintSky(time, yaw) {
+  const w = stars.width, h = stars.height;
+  sky.clearRect(0, 0, w, h);
+  sky.drawImage(dust, 0, 0);
+  for (const s of starList) {
+    const sx = Math.floor(fract(s.x + (s.speed * time + Math.sin(yaw) * s.speed * 7) / w) * w);
+    const sy = Math.floor(fract(s.y + s.speed * time * .23 / h) * h);
+    const twinkle = Math.sin(s.phase + time * (.23 + s.speed));
+    const opacity = (.20 + s.size * s.size * .48) * (.83 + .17 * twinkle);
+    sky.globalAlpha = opacity;
+    sky.fillStyle = s.tint < .25 ? "#a3bed0" : s.tint < .46 ? "#e5bbab" : "#b9acd8";
+    sky.fillRect(sx, sy, 1, 1);
+    if (s.size > .979) {
+      sky.globalAlpha = opacity * .47;
+      sky.fillRect(sx - 1, sy, 3, 1);
+      sky.fillRect(sx, sy - 1, 1, 3);
+    }
+  }
+  for (let i = 0; i < guideStars.length; i++) {
+    const [x, y, tint] = guideStars[i];
+    const dx = w < 360 ? .04 * Math.sin(i * 6.3) : 0;
+    const px = Math.floor(fract(x + dx + time * .092 / w) * w);
+    const py = Math.floor(y * h);
+    sky.fillStyle = tint ? "#c9b8eb" : "#e8c3a7";
+    sky.globalAlpha = .43 + .105 * Math.sin(i * 4 + time * .43);
+    sky.fillRect(px - 2, py, 5, 1);
+    sky.fillRect(px, py - 2, 1, 5);
+    sky.globalAlpha = .80;
+    sky.fillRect(px, py, 1, 1);
+  }
+  sky.globalAlpha = 1;
+}
+
+const toggle = document.querySelector(".orbit-toggle");
+const zoomIn = document.querySelector("#zoom-in");
+const zoomOut = document.querySelector("#zoom-out");
+const zoomReadout = document.querySelector("#zoom-readout");
+const reset = document.querySelector(".reset");
+const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)");
+const homeYaw = .015, homePitch = .135;
+const minZoom = .65, maxZoom = 1.65;
+let yaw = homeYaw, pitch = homePitch, zoom = 1;
+let yawSpeed = 0, pitchSpeed = 0, automatic = !reduceMotion.matches;
+let idleAfter = 0;
+const pointers = new Map();
+
+function markInteraction() {
+  idleAfter = performance.now() + 2300;
+}
+
+function setZoom(next) {
+  zoom = clamp(next, minZoom, maxZoom);
+  canvas.style.setProperty("--zoom", zoom);
+  zoomReadout.value = Math.round(zoom * 100) + "%";
+  zoomOut.disabled = zoom <= minZoom;
+  zoomIn.disabled = zoom >= maxZoom;
+}
+
+function setOrbit(next) {
+  automatic = next;
+  toggle.setAttribute("aria-pressed", String(next));
+  if (next) idleAfter = 0;
+}
+
+function restoreView() {
+  yaw = homeYaw;
+  pitch = homePitch;
+  yawSpeed = pitchSpeed = 0;
+  setZoom(1);
+  markInteraction();
+}
+
+toggle.addEventListener("click", () => setOrbit(!automatic));
+zoomIn.addEventListener("click", () => setZoom(zoom * 1.12));
+zoomOut.addEventListener("click", () => setZoom(zoom / 1.12));
+reset.addEventListener("click", restoreView);
+viewport.addEventListener("wheel", event => {
+  event.preventDefault();
+  const units = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? viewport.clientHeight : 1;
+  setZoom(zoom * Math.exp(-clamp(event.deltaY * units, -280, 280) * .00132));
+  markInteraction();
+}, { passive: false });
+viewport.addEventListener("keydown", event => {
+  const controls = {
+    ArrowLeft: () => { yaw -= .15; },
+    ArrowRight: () => { yaw += .15; },
+    ArrowUp: () => { pitch = clamp(pitch + .15, -1.2, 1.2); },
+    ArrowDown: () => { pitch = clamp(pitch - .15, -1.2, 1.2); },
+    "+": () => setZoom(zoom * 1.12),
+    "=": () => setZoom(zoom * 1.12),
+    "-": () => setZoom(zoom / 1.12),
+    Home: restoreView
+  };
+  if (!Object.hasOwn(controls, event.key)) return;
+  event.preventDefault();
+  controls[event.key]();
+  markInteraction();
+});
+
+viewport.addEventListener("pointerdown", event => {
+  if (event.button !== 0 || pointers.size >= 2) return;
+  viewport.setPointerCapture(event.pointerId);
+  pointers.set(event.pointerId, { x: event.clientX, y: event.clientY, time: performance.now() });
+  yawSpeed = pitchSpeed = 0;
+  markInteraction();
+});
+
+viewport.addEventListener("pointermove", event => {
+  const previous = pointers.get(event.pointerId);
+  if (!previous) return;
+  const x = event.clientX, y = event.clientY, now = performance.now();
+  if (pointers.size === 2) {
+    const other = Array.from(pointers.entries()).find(([id]) => id !== event.pointerId)[1];
+    const oldSpan = Math.hypot(previous.x - other.x, previous.y - other.y);
+    const newSpan = Math.hypot(x - other.x, y - other.y);
+    if (oldSpan > 8 && newSpan > 8) setZoom(zoom * newSpan / oldSpan);
+  } else {
+    const scale = 3.7 / (viewport.clientWidth * zoom);
+    const yawDelta = (x - previous.x) * scale;
+    const pitchDelta = (y - previous.y) * scale;
+    const elapsed = Math.max(.014, (now - previous.time) / 1000);
+    yaw = angle(yaw + yawDelta);
+    pitch = clamp(pitch + pitchDelta, -1.19, 1.19);
+    yawSpeed = clamp(yawDelta / elapsed * .40, -2.1, 2.1);
+    pitchSpeed = clamp(pitchDelta / elapsed * .40, -1.7, 1.7);
+  }
+  pointers.set(event.pointerId, { x, y, time: now });
+  markInteraction();
+});
+
+function releasePointer(event) {
+  const pointer = pointers.get(event.pointerId);
+  if (!pointer) return;
+  pointers.delete(event.pointerId);
+  if (performance.now() - pointer.time > 95 || pointers.size || reduceMotion.matches || event.type === "pointercancel") {
+    yawSpeed = pitchSpeed = 0;
+  }
+  markInteraction();
+}
+for (const type of ["pointerup", "pointercancel", "lostpointercapture"]) {
+  viewport.addEventListener(type, releasePointer);
+}
+
+makeTerrain();
+placeLife();
+resizeSky();
+setOrbit(automatic);
+setZoom(1);
+window.addEventListener("resize", resizeSky);
+reduceMotion.addEventListener("change", event => setOrbit(!event.matches));
+
+let previousTime = 0, elapsed = 0;
+function draw(now) {
+  requestAnimationFrame(draw);
+  if (previousTime && now - previousTime < 27) return;
+  const dt = previousTime ? Math.min(.07, (now - previousTime) / 1000) : 0;
+  previousTime = now;
+  elapsed += dt;
+  if (!pointers.size) {
+    const rotation = yawSpeed + (automatic && now >= idleAfter ? .052 : 0);
+    if (rotation) yaw = angle(yaw + rotation * dt);
+    if (pitchSpeed) pitch = clamp(pitch + pitchSpeed * dt, -1.19, 1.19);
+    const friction = Math.exp(-dt * 5.7);
+    yawSpeed = Math.abs(yawSpeed) < .004 ? 0 : yawSpeed * friction;
+    pitchSpeed = Math.abs(pitchSpeed) < .004 ? 0 : pitchSpeed * friction;
+  }
+  const cy = Math.cos(yaw), sy = Math.sin(yaw);
+  const cp = Math.cos(pitch), sp = Math.sin(pitch);
+  pixels.fill(0);
+  paintGround(cy, sy, cp, sp, elapsed);
+  paintLife(cy, sy, cp, sp, elapsed);
+  ctx.putImageData(frame, 0, 0);
+  paintSky(elapsed, yaw);
+}
+requestAnimationFrame(draw);
+</script>
+</body>
+</html>

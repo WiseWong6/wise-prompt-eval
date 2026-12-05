@@ -1,0 +1,947 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>蜜桃小树摇落水果雨</title>
+  <style>
+    html, body {
+      margin: 0;
+      height: 100%;
+      background: #f7e4d2;
+      overflow: hidden;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: grab;
+      touch-action: none;
+    }
+    canvas:active { cursor: grabbing; }
+  </style>
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    }
+  }
+  </script>
+</head>
+<body>
+<script type="module">
+import * as THREE from "three";
+
+const PALETTES = [
+  {
+    fruit: 0xff8fab, deep: 0xff5d86, core: 0xffd6e2,
+    petal: [0xfff6f8, 0xffc2d1, 0xff8fab],
+    blossom: 0xffb7c8, bowl: 0xffe4ec, spark: 0xffd5e4, drop: 0xfff3f6,
+  },
+  {
+    fruit: 0xffc857, deep: 0xff9f1c, core: 0xfff0c4,
+    petal: [0xfff8e8, 0xffe0a0, 0xffb703],
+    blossom: 0xffd98a, bowl: 0xfff1d4, spark: 0xffe4ad, drop: 0xfff8ea,
+  },
+  {
+    fruit: 0xc49bff, deep: 0x8b5cf6, core: 0xeadcff,
+    petal: [0xf7f2ff, 0xdcc6ff, 0xb388f5],
+    blossom: 0xddc6ff, bowl: 0xefe6ff, spark: 0xe6d6ff, drop: 0xf8f4ff,
+  },
+  {
+    fruit: 0xc6ef62, deep: 0x8bc53a, core: 0xf3ffc9,
+    petal: [0xf7ffe8, 0xdef7a4, 0xb6e34a],
+    blossom: 0xd8f296, bowl: 0xf2f8da, spark: 0xe7ffb4, drop: 0xf8ffe9,
+  },
+];
+
+const MOUND_R = 1.26;
+const MOUND_S = 0.4;
+const PLATE_X = 1.86;
+const PLATE_Z = -0.92;
+const HOLD_END = 1.28;
+const CLEAR_AT = 7.15;
+const REGROW_AT = 7.55;
+const LOOP_AT = 8.85;
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0xf7e4d2);
+scene.fog = new THREE.Fog(0xf7e4d2, 16, 30);
+
+const camera = new THREE.PerspectiveCamera(38, 1, 0.08, 50);
+const lookAt = new THREE.Vector3(0.12, 1.12, 0.0);
+
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.setClearColor(0xf7e4d2, 1);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.08;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+document.body.appendChild(renderer.domElement);
+
+scene.environment = makeStudioEnv(renderer);
+scene.environmentIntensity = 0.72;
+
+const hemi = new THREE.HemisphereLight(0xfff7ee, 0xd7e4ae, 0.82);
+scene.add(hemi);
+
+const key = new THREE.DirectionalLight(0xfff3e2, 2.55);
+key.position.set(4.4, 7.4, 3.1);
+key.castShadow = true;
+key.shadow.mapSize.set(2048, 2048);
+key.shadow.camera.left = -5;
+key.shadow.camera.right = 5;
+key.shadow.camera.top = 5;
+key.shadow.camera.bottom = -5;
+key.shadow.camera.near = 0.4;
+key.shadow.camera.far = 16;
+key.shadow.bias = -0.00035;
+key.shadow.normalBias = 0.025;
+scene.add(key);
+scene.add(key.target);
+key.target.position.set(0, 0.7, 0);
+
+const fill = new THREE.DirectionalLight(0xffe2c8, 0.62);
+fill.position.set(-4.2, 3.4, -2.2);
+scene.add(fill);
+
+const rim = new THREE.DirectionalLight(0xfffaf6, 0.72);
+rim.position.set(-1.2, 4.6, -4.4);
+scene.add(rim);
+
+const spark = new THREE.PointLight(0xffd5e4, 0, 4.2, 2);
+scene.add(spark);
+
+const tableMat = new THREE.MeshStandardMaterial({
+  color: 0xefc49a, roughness: 0.5, metalness: 0.02, envMapIntensity: 0.35,
+});
+const table = new THREE.Mesh(new THREE.CylinderGeometry(4.65, 4.92, 0.42, 64), tableMat);
+table.position.y = -0.21;
+table.receiveShadow = true;
+table.castShadow = true;
+scene.add(table);
+
+const felt = new THREE.Mesh(
+  new THREE.CircleGeometry(4.65, 64),
+  new THREE.MeshStandardMaterial({ color: 0xf6d7b8, roughness: 0.74, metalness: 0, envMapIntensity: 0.2 })
+);
+felt.rotation.x = -Math.PI / 2;
+felt.position.y = 0.004;
+felt.receiveShadow = true;
+scene.add(felt);
+
+const contact = new THREE.Mesh(
+  new THREE.CircleGeometry(1.95, 48),
+  new THREE.MeshBasicMaterial({ map: contactTexture(), transparent: true, depthWrite: false })
+);
+contact.rotation.x = -Math.PI / 2;
+contact.position.y = 0.012;
+contact.renderOrder = 2;
+scene.add(contact);
+
+const moundMat = new THREE.MeshStandardMaterial({
+  color: 0x6fbe4c, roughness: 1, metalness: 0, envMapIntensity: 0.12,
+});
+const mound = new THREE.Mesh(
+  new THREE.SphereGeometry(MOUND_R, 56, 28, 0, Math.PI * 2, 0, Math.PI / 2),
+  moundMat
+);
+mound.scale.y = MOUND_S;
+mound.position.y = 0.012;
+mound.castShadow = true;
+mound.receiveShadow = true;
+scene.add(mound);
+
+const plate = new THREE.Group();
+plate.position.set(PLATE_X, 0, PLATE_Z);
+scene.add(plate);
+
+const bowlMat = new THREE.MeshStandardMaterial({
+  color: 0xfff8f2, roughness: 0.38, metalness: 0.02, envMapIntensity: 0.55,
+});
+const bowlPts = [
+  new THREE.Vector2(0.02, 0.035),
+  new THREE.Vector2(0.22, 0.04),
+  new THREE.Vector2(0.4, 0.055),
+  new THREE.Vector2(0.5, 0.1),
+  new THREE.Vector2(0.58, 0.17),
+  new THREE.Vector2(0.52, 0.2),
+];
+const bowl = new THREE.Mesh(new THREE.LatheGeometry(bowlPts, 40), bowlMat);
+bowl.castShadow = true;
+bowl.receiveShadow = true;
+plate.add(bowl);
+
+const bowlInnerMat = new THREE.MeshStandardMaterial({
+  color: PALETTES[0].bowl, roughness: 0.6, metalness: 0, envMapIntensity: 0.3,
+});
+const bowlInner = new THREE.Mesh(new THREE.CircleGeometry(0.42, 32), bowlInnerMat);
+bowlInner.rotation.x = -Math.PI / 2;
+bowlInner.position.y = 0.052;
+bowlInner.receiveShadow = true;
+plate.add(bowlInner);
+
+const plateShadow = new THREE.Mesh(
+  new THREE.CircleGeometry(0.78, 32),
+  new THREE.MeshBasicMaterial({ map: contactTexture(0.28), transparent: true, depthWrite: false })
+);
+plateShadow.rotation.x = -Math.PI / 2;
+plateShadow.position.y = 0.01;
+plate.add(plateShadow);
+
+const tree = new THREE.Group();
+tree.position.y = 0.3;
+scene.add(tree);
+
+const clay = new THREE.MeshStandardMaterial({
+  color: 0xd08a4e, roughness: 0.78, metalness: 0, envMapIntensity: 0.22,
+});
+const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.22, 0.82, 20), clay);
+trunk.position.y = 0.44;
+trunk.castShadow = true;
+trunk.receiveShadow = true;
+tree.add(trunk);
+
+const belly = new THREE.Mesh(new THREE.SphereGeometry(0.25, 20, 16), clay);
+belly.scale.set(1.16, 0.74, 1.16);
+belly.position.y = 0.2;
+belly.castShadow = true;
+tree.add(belly);
+
+const crown = new THREE.Group();
+crown.position.y = 0.82;
+tree.add(crown);
+
+const leafColors = [0x7eaf52, 0x93c25f, 0x69a046, 0x9ccc6c, 0x5c963f, 0x86b856];
+const blobs = [];
+const blossomMats = [];
+for (let i = 0; i < 20; i++) {
+  const y = 1 - (i / 19) * 2;
+  const ring = Math.sqrt(Math.max(0, 1 - y * y));
+  const th = i * 2.399963 + 0.4;
+  const center = new THREE.Vector3(Math.cos(th) * ring, y, Math.sin(th) * ring);
+  center.multiplyScalar(0.5);
+  center.y += 0.46;
+  const blossom = i % 6 === 0;
+  const mat = new THREE.MeshStandardMaterial({
+    color: blossom ? PALETTES[0].blossom : leafColors[i % leafColors.length],
+    roughness: 0.94,
+    metalness: 0,
+    envMapIntensity: 0.16,
+  });
+  const mesh = new THREE.Mesh(pinchedSphere(blossom ? 0.2 : 0.24 + (i % 4) * 0.028, i * 1.7), mat);
+  mesh.position.copy(center);
+  mesh.scale.setScalar(0.88 + (i % 3) * 0.1);
+  mesh.castShadow = true;
+  mesh.receiveShadow = true;
+  crown.add(mesh);
+  blobs.push(mesh);
+  if (blossom) blossomMats.push(mat);
+}
+
+const branchMat = clay.clone();
+branchMat.color.set(0xc8884e);
+const fruitAnchor = new THREE.Group();
+crown.add(fruitAnchor);
+
+const fruitGeo = makeFruitGeo();
+const coreGeo = new THREE.SphereGeometry(0.072, 16, 12);
+const stemGeo = new THREE.CylinderGeometry(0.012, 0.018, 0.075, 6);
+const capGeo = leafShape(0.55);
+const stemMat = new THREE.MeshStandardMaterial({ color: 0x6d8f3e, roughness: 0.7 });
+const capLeafMat = new THREE.MeshStandardMaterial({
+  color: 0x7eaa46, roughness: 0.65, side: THREE.DoubleSide,
+});
+const coreMat = new THREE.MeshStandardMaterial({
+  color: PALETTES[0].core,
+  emissive: PALETTES[0].deep,
+  emissiveIntensity: 0.85,
+  roughness: 0.45,
+  transparent: true,
+  opacity: 0.55,
+  depthWrite: false,
+});
+
+const fruits = [];
+const slots = makeSlots(12);
+let slotCursor = 0;
+
+const bunch = [
+  { t: 0.68, side: -1, drop: 0.24, out: 0.08 },
+  { t: 0.74, side: 1, drop: 0.28, out: 0.1 },
+  { t: 0.9, side: -1.15, drop: 0.26, out: 0.12 },
+  { t: 0.95, side: 0.15, drop: 0.32, out: 0.14 },
+  { t: 0.98, side: 1.2, drop: 0.22, out: 0.1 },
+];
+for (let b = 0; b < 6; b++) {
+  const ang = (b / 6) * Math.PI * 2 + 0.4;
+  const reach = 0.74 + (b % 3) * 0.06;
+  const lift = (b % 2) * 0.08;
+  const p0 = new THREE.Vector3(Math.cos(ang) * 0.08, 0.32, Math.sin(ang) * 0.08);
+  const p1 = new THREE.Vector3(Math.cos(ang) * reach * 0.62, 0.62 + lift, Math.sin(ang) * reach * 0.62);
+  const p2 = new THREE.Vector3(Math.cos(ang) * reach, 0.34 + lift * 0.3, Math.sin(ang) * reach);
+  const curve = new THREE.QuadraticBezierCurve3(p0, p1, p2);
+  const tube = new THREE.Mesh(new THREE.TubeGeometry(curve, 12, 0.04, 7, false), branchMat);
+  tube.castShadow = true;
+  crown.add(tube);
+  const sideAxis = new THREE.Vector3(-Math.sin(ang), 0, Math.cos(ang));
+
+  bunch.forEach((spot, k) => {
+    const home = curve.getPoint(spot.t);
+    home.addScaledVector(sideAxis, spot.side * 0.09);
+    home.x += Math.cos(ang) * spot.out;
+    home.z += Math.sin(ang) * spot.out;
+    home.y -= spot.drop;
+    const toward = Math.cos(ang) * PLATE_X + Math.sin(ang) * PLATE_Z;
+    const fruit = makeFruit(home, fruits.length, toward > 0.25 && k >= 2);
+    fruit.releaseAt = HOLD_END + 0.04 + k * 0.035 + b * 0.016;
+    fruit.growDelay = k * 0.028 + (b % 3) * 0.018;
+    fruits.push(fruit);
+    fruitAnchor.add(fruit.pivot);
+  });
+}
+
+const petalGeo = petalShape();
+const leafGeo = leafShape(1);
+const dropGeo = new THREE.SphereGeometry(0.034, 10, 8);
+const particles = [];
+for (let i = 0; i < 24; i++) particles.push(makeBit("petal", petalGeo));
+for (let i = 0; i < 16; i++) particles.push(makeBit("leaf", leafGeo));
+for (let i = 0; i < 28; i++) particles.push(makeBit("drop", dropGeo));
+
+let paletteIndex = 0;
+let actTime = 0;
+let regrew = false;
+let emitted = false;
+let theta = 0.78;
+let phi = 1.05;
+let radius = 5.85;
+let dragging = false;
+let moved = 0;
+let lastX = 0;
+let lastY = 0;
+const crownBase = new THREE.Vector3();
+
+applyPalette(0);
+placeCamera();
+renderer.render(scene, camera);
+
+function stepScene(dt, time) {
+  actTime += dt;
+  if (actTime >= LOOP_AT) {
+    actTime = 0.42;
+    regrew = false;
+    emitted = false;
+    slotCursor = 0;
+  }
+  if (!regrew && actTime >= REGROW_AT) {
+    regrew = true;
+    paletteIndex = (paletteIndex + 1) % PALETTES.length;
+    applyPalette(paletteIndex);
+    slotCursor = 0;
+    for (const fruit of fruits) resetFruit(fruit);
+    for (const bit of particles) {
+      bit.life = Math.min(bit.life, 0.35);
+    }
+  }
+
+  const shaking = actTime >= HOLD_END;
+  const shakeT = shaking ? actTime - HOLD_END : 0;
+  const amp = shaking ? shakeSignal(shakeT) : 0;
+  const idle = Math.sin(time * 1.35) * 0.012;
+
+  tree.rotation.z = idle + amp * 0.045;
+  tree.rotation.x = Math.sin(time * 1.05) * 0.008 + amp * 0.03;
+  crown.rotation.z = amp * 0.24;
+  crown.rotation.x = amp * 0.18;
+  crown.scale.set(1 + amp * 0.045, 1 - amp * 0.07, 1 + amp * 0.045);
+
+  crown.getWorldPosition(crownBase);
+  spark.position.copy(crownBase);
+  spark.intensity = shaking && shakeT < 1.25 ? 5.5 * Math.exp(-3.1 * shakeT) : 0;
+
+  if (!emitted && actTime >= HOLD_END && actTime < HOLD_END + 0.18) {
+    emitted = true;
+    burst(crownBase);
+  }
+
+  for (const fruit of fruits) updateFruit(fruit, dt, time);
+  for (const bit of particles) updateBit(bit, dt, time);
+
+  if (!dragging) theta += dt * 0.15;
+  placeCamera();
+  renderer.render(scene, camera);
+}
+
+const clock = new THREE.Clock();
+clock.getDelta();
+renderer.setAnimationLoop(() => {
+  stepScene(Math.min(clock.getDelta(), 0.033), clock.elapsedTime);
+});
+
+window.addEventListener("resize", () => {
+  camera.aspect = window.innerWidth / Math.max(1, window.innerHeight);
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+
+renderer.domElement.addEventListener("pointerdown", (event) => {
+  dragging = true;
+  moved = 0;
+  lastX = event.clientX;
+  lastY = event.clientY;
+});
+renderer.domElement.addEventListener("pointermove", (event) => {
+  if (!dragging) return;
+  const dx = event.clientX - lastX;
+  const dy = event.clientY - lastY;
+  moved += Math.abs(dx) + Math.abs(dy);
+  lastX = event.clientX;
+  lastY = event.clientY;
+  theta -= dx * 0.0052;
+  phi = clamp(phi - dy * 0.0036, 0.46, 1.26);
+});
+window.addEventListener("pointerup", () => {
+  if (!dragging) return;
+  dragging = false;
+  if (moved < 6 && actTime < HOLD_END) actTime = HOLD_END;
+});
+renderer.domElement.addEventListener("wheel", (event) => {
+  event.preventDefault();
+  const dir = event.deltaY > 0 ? 1 : -1;
+  radius = clamp(radius * (1 + dir * 0.07), 3.7, 11.2);
+}, { passive: false });
+
+function placeCamera() {
+  const sp = Math.sin(phi);
+  camera.position.set(
+    lookAt.x + radius * sp * Math.sin(theta),
+    lookAt.y + radius * Math.cos(phi),
+    lookAt.z + radius * sp * Math.cos(theta)
+  );
+  camera.lookAt(lookAt);
+  camera.aspect = window.innerWidth / Math.max(1, window.innerHeight);
+  camera.updateProjectionMatrix();
+}
+
+function updateFruit(fruit, dt, time) {
+  if (fruit.state === "hung" && !fruit.released && actTime >= fruit.releaseAt && actTime < CLEAR_AT) {
+    fruit.released = true;
+    releaseFruit(fruit);
+  }
+
+  if (fruit.state === "fall") stepFall(fruit, dt);
+  else if (fruit.state === "hop") stepHop(fruit, dt);
+  else if (fruit.state === "plate") {
+    fruit.x += (fruit.toX - fruit.x) * Math.min(1, dt * 4);
+    fruit.z += (fruit.toZ - fruit.z) * Math.min(1, dt * 4);
+    fruit.y += (fruit.toY - fruit.y) * Math.min(1, dt * 4);
+    fruit.pivot.position.set(fruit.x, fruit.y, fruit.z);
+  } else {
+    const bob = Math.sin(time * 2.15 + fruit.phase) * 0.02;
+    const swing = (actTime >= HOLD_END && actTime < CLEAR_AT ? shakeSignal(actTime - HOLD_END) : 0) * 0.45;
+    fruit.pivot.position.set(fruit.home.x, fruit.home.y + bob, fruit.home.z);
+    fruit.pivot.rotation.z = Math.sin(time * 1.6 + fruit.phase) * 0.07 + swing;
+    fruit.pivot.rotation.x = swing * 0.65;
+  }
+
+  if (fruit.state === "fall" || fruit.state === "hop" || fruit.state === "plate") {
+    fruit.sv += (1 - fruit.sy) * 72 * dt;
+    fruit.sv *= Math.exp(-8.2 * dt);
+    fruit.sy = clamp(fruit.sy + fruit.sv * dt, 0.55, 1.3);
+    if (fruit.state === "fall" && Math.hypot(fruit.vx, fruit.vz) > 0.05) {
+      const axis = new THREE.Vector3(-fruit.vz, 0, fruit.vx).normalize();
+      const q = new THREE.Quaternion().setFromAxisAngle(axis, Math.hypot(fruit.vx, fruit.vz) / (0.13 * fruit.base) * dt);
+      fruit.pivot.quaternion.premultiply(q);
+    }
+  } else {
+    fruit.sy += (1 - fruit.sy) * Math.min(1, dt * 6);
+  }
+
+  let sy = fruit.sy;
+  if (fruit.state === "fall" && fruit.vy < -0.9) {
+    sy = clamp(sy * (1 + (-fruit.vy - 0.9) * 0.05), 0.55, 1.35);
+  }
+  const base = fruit.base;
+  const wide = base / Math.sqrt(sy);
+  fruit.body.scale.set(wide, base * sy, wide);
+
+  let appear = 1;
+  if (actTime >= CLEAR_AT && actTime < REGROW_AT) {
+    const u = (actTime - CLEAR_AT) / (REGROW_AT - CLEAR_AT);
+    appear = Math.max(0.001, 1 - u * u);
+  } else if (regrew && actTime >= REGROW_AT) {
+    const u = (actTime - REGROW_AT - fruit.growDelay) / 0.58;
+    if (u <= 0) appear = 0.001;
+    else if (u >= 1) appear = 1;
+    else appear = Math.max(0.001, backOut(u));
+  }
+  fruit.pivot.scale.setScalar(appear);
+}
+
+function stepFall(fruit, dt) {
+  fruit.vy -= 9.4 * dt;
+  const dxm = fruit.x;
+  const dzm = fruit.z;
+  const hL = groundY(dxm - 0.06, dzm);
+  const hR = groundY(dxm + 0.06, dzm);
+  const hD = groundY(dxm, dzm - 0.06);
+  const hU = groundY(dxm, dzm + 0.06);
+  fruit.vx += (hL - hR) * 7.5 * dt;
+  fruit.vz += (hD - hU) * 7.5 * dt;
+
+  const pdx = PLATE_X - fruit.x;
+  const pdz = PLATE_Z - fruit.z;
+  const pd = Math.hypot(pdx, pdz) || 0.0001;
+  if (fruit.wantsPlate && fruit.bounces >= 1) {
+    fruit.vx += (pdx / pd) * 3.15 * dt;
+    fruit.vz += (pdz / pd) * 3.15 * dt;
+    const sp = Math.hypot(fruit.vx, fruit.vz);
+    if (sp > 1.28) {
+      fruit.vx = fruit.vx / sp * 1.28;
+      fruit.vz = fruit.vz / sp * 1.28;
+    }
+  } else {
+    fruit.vx *= Math.exp(-0.55 * dt);
+    fruit.vz *= Math.exp(-0.55 * dt);
+  }
+
+  fruit.x += fruit.vx * dt;
+  fruit.y += fruit.vy * dt;
+  fruit.z += fruit.vz * dt;
+
+  if (!fruit.wantsPlate) pushOutOfPlate(fruit);
+
+  const rad = 0.115 * fruit.base;
+  const floor = supportY(fruit.x, fruit.z, fruit) + rad;
+  fruit.onGround = false;
+  if (fruit.y <= floor) {
+    const impact = Math.max(0, -fruit.vy);
+    fruit.y = floor;
+    if (fruit.vy < 0) {
+      fruit.vy = impact * (impact > 0.45 ? 0.42 : 0.18);
+      fruit.vx *= 0.86;
+      fruit.vz *= 0.86;
+      if (impact > 0.35) {
+        fruit.sy = clamp(1 - impact * 0.2, 0.6, 0.9);
+        fruit.sv = 1.5;
+        fruit.bounces += 1;
+      }
+    }
+    fruit.onGround = true;
+    if (Math.abs(fruit.vy) < 0.18 && Math.hypot(fruit.vx, fruit.vz) < 0.08) {
+      fruit.vx = 0;
+      fruit.vz = 0;
+      fruit.vy = 0;
+    }
+  }
+
+  if (fruit.wantsPlate && fruit.onGround && fruit.bounces >= 1 && pd < 0.78) {
+    beginHop(fruit);
+  }
+  fruit.pivot.position.set(fruit.x, fruit.y, fruit.z);
+}
+
+function stepHop(fruit, dt) {
+  fruit.hopT += dt / 0.46;
+  const t = Math.min(1, fruit.hopT);
+  const e = t * t * (3 - 2 * t);
+  fruit.x = fruit.fromX + (fruit.toX - fruit.fromX) * e;
+  fruit.z = fruit.fromZ + (fruit.toZ - fruit.fromZ) * e;
+  fruit.y = fruit.fromY + (fruit.toY - fruit.fromY) * e + Math.sin(Math.PI * t) * 0.3;
+  fruit.pivot.position.set(fruit.x, fruit.y, fruit.z);
+  if (t >= 1) {
+    fruit.state = "plate";
+    fruit.y = fruit.toY;
+    fruit.sy = 0.68;
+    fruit.sv = 0;
+    fruit.pivot.position.set(fruit.x, fruit.y, fruit.z);
+  }
+}
+
+function beginHop(fruit) {
+  const slot = slots[slotCursor % slots.length];
+  slotCursor += 1;
+  fruit.state = "hop";
+  fruit.hopT = 0;
+  fruit.fromX = fruit.x;
+  fruit.fromY = fruit.y;
+  fruit.fromZ = fruit.z;
+  fruit.toX = PLATE_X + slot.x;
+  fruit.toY = 0.125 + slot.lift;
+  fruit.toZ = PLATE_Z + slot.z;
+}
+
+function pushOutOfPlate(fruit) {
+  const dx = fruit.x - PLATE_X;
+  const dz = fruit.z - PLATE_Z;
+  const d = Math.hypot(dx, dz);
+  if (d < 0.66 && d > 0.0001 && groundY(fruit.x, fruit.z) < 0.1) {
+    const n = 0.68 / d;
+    fruit.x = PLATE_X + dx * n;
+    fruit.z = PLATE_Z + dz * n;
+    const nx = dx / d;
+    const nz = dz / d;
+    const vn = fruit.vx * nx + fruit.vz * nz;
+    if (vn < 0) {
+      fruit.vx -= 1.5 * vn * nx;
+      fruit.vz -= 1.5 * vn * nz;
+    }
+  }
+}
+
+function releaseFruit(fruit) {
+  scene.attach(fruit.pivot);
+  fruit.state = "fall";
+  fruit.x = fruit.pivot.position.x;
+  fruit.y = fruit.pivot.position.y;
+  fruit.z = fruit.pivot.position.z;
+  const outward = Math.hypot(fruit.x, fruit.z) || 1;
+  fruit.vx = (fruit.x / outward) * 0.45 + (Math.random() - 0.5) * 0.25;
+  fruit.vz = (fruit.z / outward) * 0.45 + (Math.random() - 0.5) * 0.25;
+  fruit.vy = -0.15 - Math.random() * 0.35;
+  if (fruit.wantsPlate) fruit.vx += PLATE_X > 0 ? 0.25 : -0.25;
+  fruit.bounces = 0;
+  fruit.onGround = false;
+  fruit.sy = 1;
+  fruit.sv = 0;
+}
+
+function resetFruit(fruit) {
+  fruitAnchor.attach(fruit.pivot);
+  fruit.state = "hung";
+  fruit.released = false;
+  fruit.bounces = 0;
+  fruit.sy = 1;
+  fruit.sv = 0;
+  fruit.vx = fruit.vy = fruit.vz = 0;
+  fruit.pivot.position.copy(fruit.home);
+  fruit.pivot.quaternion.identity();
+  fruit.pivot.rotation.set(0, 0, 0);
+  fruit.pivot.scale.setScalar(0.001);
+  fruit.body.scale.setScalar(fruit.base);
+}
+
+function makeFruit(home, index, wantsPlate) {
+  const mat = new THREE.MeshPhysicalMaterial({
+    color: PALETTES[0].fruit,
+    roughness: 0.16,
+    metalness: 0,
+    clearcoat: 0.9,
+    clearcoatRoughness: 0.12,
+    transmission: 0.66,
+    thickness: 0.48,
+    ior: 1.4,
+    attenuationColor: new THREE.Color(PALETTES[0].deep),
+    attenuationDistance: 0.26,
+    emissive: new THREE.Color(PALETTES[0].fruit),
+    emissiveIntensity: 0.05,
+    envMapIntensity: 1,
+  });
+  const pivot = new THREE.Group();
+  const body = new THREE.Mesh(fruitGeo, mat);
+  body.castShadow = true;
+  body.receiveShadow = true;
+  const core = new THREE.Mesh(coreGeo, coreMat);
+  body.add(core);
+  const stem = new THREE.Mesh(stemGeo, stemMat);
+  stem.position.y = 0.145;
+  const capLeaf = new THREE.Mesh(capGeo, capLeafMat);
+  capLeaf.position.set(0.03, 0.16, 0);
+  capLeaf.rotation.z = -0.9;
+  capLeaf.scale.setScalar(0.55);
+  pivot.add(body, stem, capLeaf);
+  pivot.position.copy(home);
+  const base = 0.86 + (index % 5) * 0.055;
+  return {
+    pivot, body, mat, home: home.clone(), wantsPlate, base,
+    phase: index * 0.73,
+    hue: ((index % 7) - 3) * 0.012,
+    light: ((index % 5) - 2) * 0.025,
+    state: "hung",
+    released: false,
+    x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0,
+    sy: 1, sv: 0, bounces: 0, onGround: false,
+    releaseAt: 0, growDelay: 0, hopT: 0,
+    fromX: 0, fromY: 0, fromZ: 0, toX: 0, toY: 0, toZ: 0,
+  };
+}
+
+function applyPalette(index) {
+  const pal = PALETTES[index];
+  for (const fruit of fruits) {
+    fruit.mat.color.set(pal.fruit);
+    fruit.mat.color.offsetHSL(fruit.hue, 0, fruit.light);
+    fruit.mat.attenuationColor.set(pal.deep);
+    fruit.mat.emissive.set(pal.fruit);
+  }
+  coreMat.color.set(pal.core);
+  coreMat.emissive.set(pal.deep);
+  bowlInnerMat.color.set(pal.bowl);
+  spark.color.set(pal.spark);
+  for (const mat of blossomMats) mat.color.set(pal.blossom);
+}
+
+function burst(origin) {
+  const pal = PALETTES[paletteIndex];
+  let petals = 0;
+  let leaves = 0;
+  let drops = 0;
+  for (const bit of particles) {
+    if (bit.life > 0) continue;
+    if (bit.kind === "petal" && petals >= 22) continue;
+    if (bit.kind === "leaf" && leaves >= 14) continue;
+    if (bit.kind === "drop" && drops >= 26) continue;
+    const ang = Math.random() * Math.PI * 2;
+    const rad = 0.15 + Math.random() * 0.75;
+    bit.mesh.position.set(
+      origin.x + Math.cos(ang) * rad,
+      origin.y + (Math.random() - 0.35) * 0.45,
+      origin.z + Math.sin(ang) * rad
+    );
+    const speed = bit.kind === "drop" ? 1.3 + Math.random() * 1.5 : 0.8 + Math.random() * 1.5;
+    bit.vx = Math.cos(ang) * speed + 0.25;
+    bit.vz = Math.sin(ang) * speed + 0.12;
+    bit.vy = (bit.kind === "drop" ? 1.2 : 1.55) + Math.random() * 1.5;
+    bit.life = bit.kind === "drop" ? 1.15 + Math.random() * 0.45 : 2.4 + Math.random() * 1.1;
+    bit.age = 0;
+    bit.settled = false;
+    bit.spin.set((Math.random() - 0.5) * 7, (Math.random() - 0.5) * 6, (Math.random() - 0.5) * 8);
+    bit.baseScale = bit.kind === "drop" ? 0.7 + Math.random() * 0.8 : 0.75 + Math.random() * 0.7;
+    bit.flutter = Math.random() * Math.PI * 2;
+    if (bit.kind === "petal") bit.mat.color.set(pal.petal[petals % pal.petal.length]);
+    if (bit.kind === "leaf") bit.mat.color.set(leafColors[(leaves + 1) % leafColors.length]);
+    if (bit.kind === "drop") {
+      bit.mat.color.set(pal.drop);
+      bit.mat.emissive.set(pal.core);
+    }
+    bit.mesh.visible = true;
+    bit.mesh.rotation.set(Math.random() * 3, Math.random() * 3, Math.random() * 3);
+    if (bit.kind === "petal") petals += 1;
+    if (bit.kind === "leaf") leaves += 1;
+    if (bit.kind === "drop") drops += 1;
+  }
+}
+
+function updateBit(bit, dt, time) {
+  if (bit.life <= 0) {
+    bit.mesh.visible = false;
+    return;
+  }
+  bit.life -= dt;
+  bit.age += dt;
+  if (!bit.settled) {
+    const g = bit.kind === "drop" ? 4.8 : bit.kind === "leaf" ? 1.05 : 1.35;
+    bit.vy -= g * dt;
+    if (bit.kind !== "drop") {
+      bit.vx += Math.sin(time * 5 + bit.flutter) * 0.85 * dt;
+      bit.vz += Math.cos(time * 4.2 + bit.flutter) * 0.55 * dt;
+      bit.vx += 0.28 * dt;
+    }
+    bit.mesh.position.x += bit.vx * dt;
+    bit.mesh.position.y += bit.vy * dt;
+    bit.mesh.position.z += bit.vz * dt;
+    const gy = groundY(bit.mesh.position.x, bit.mesh.position.z) + 0.02;
+    if (bit.mesh.position.y <= gy) {
+      bit.mesh.position.y = gy;
+      if (bit.kind === "drop") {
+        bit.life = Math.min(bit.life, 0.22);
+        bit.vy = 0.4;
+      } else {
+        bit.settled = true;
+        bit.vy = 0;
+        bit.vx *= 0.4;
+        bit.vz *= 0.4;
+        bit.mesh.rotation.x = -Math.PI / 2 + (Math.random() - 0.5) * 0.3;
+      }
+    }
+  }
+  if (!bit.settled) {
+    bit.mesh.rotation.x += bit.spin.x * dt;
+    bit.mesh.rotation.y += bit.spin.y * dt;
+    bit.mesh.rotation.z += bit.spin.z * dt;
+  }
+  const fade = clamp(bit.life / 0.35, 0, 1);
+  const pop = clamp(bit.age / 0.08, 0, 1);
+  bit.mat.opacity = fade * (bit.kind === "drop" ? 0.8 : 0.95);
+  bit.mesh.scale.setScalar(bit.baseScale * pop * (0.65 + 0.35 * fade));
+  if (bit.life <= 0) bit.mesh.visible = false;
+}
+
+function makeBit(kind, geo) {
+  let mat;
+  if (kind === "drop") {
+    mat = new THREE.MeshPhysicalMaterial({
+      color: 0xfff7fb,
+      emissive: 0xffd6e4,
+      emissiveIntensity: 0.35,
+      roughness: 0.05,
+      metalness: 0,
+      transmission: 0.92,
+      thickness: 0.08,
+      clearcoat: 1,
+      clearcoatRoughness: 0.04,
+      ior: 1.33,
+      transparent: true,
+      opacity: 0.8,
+      depthWrite: false,
+    });
+  } else {
+    mat = new THREE.MeshStandardMaterial({
+      color: kind === "leaf" ? 0x6aaa44 : 0xffc2d1,
+      roughness: 0.62,
+      metalness: 0,
+      side: THREE.DoubleSide,
+      transparent: true,
+      opacity: 1,
+      depthWrite: false,
+    });
+  }
+  const mesh = new THREE.Mesh(geo, mat);
+  mesh.visible = false;
+  mesh.renderOrder = 3;
+  scene.add(mesh);
+  return {
+    mesh, mat, kind, life: 0, age: 0, vx: 0, vy: 0, vz: 0,
+    spin: new THREE.Vector3(), settled: false, baseScale: 1, flutter: 0,
+  };
+}
+
+function groundY(x, z) {
+  const r = Math.hypot(x, z);
+  if (r >= MOUND_R) return 0;
+  const ny = Math.sqrt(Math.max(0, 1 - (r / MOUND_R) ** 2));
+  return 0.012 + ny * MOUND_R * MOUND_S;
+}
+
+function supportY(x, z, fruit) {
+  const d = Math.hypot(x - PLATE_X, z - PLATE_Z);
+  if (d < 0.42 && fruit.wantsPlate) return 0.07;
+  return groundY(x, z);
+}
+
+function makeSlots(n) {
+  const list = [];
+  for (let i = 0; i < n; i++) {
+    const ang = i * 2.399963;
+    const rad = 0.05 + (i % 4) * 0.07;
+    list.push({
+      x: Math.cos(ang) * rad,
+      z: Math.sin(ang) * rad,
+      lift: (i % 3) * 0.012,
+    });
+  }
+  return list;
+}
+
+function pinchedSphere(radius, seed) {
+  const geo = new THREE.SphereGeometry(radius, 18, 14);
+  const pos = geo.attributes.position;
+  for (let i = 0; i < pos.count; i++) {
+    let x = pos.getX(i);
+    let y = pos.getY(i);
+    let z = pos.getZ(i);
+    const n = Math.sin(x * 3.2 + seed) * Math.cos(y * 4.1 + seed * 1.3) * Math.sin(z * 3.6 + seed * 0.7);
+    const k = 1 + n * 0.16;
+    pos.setXYZ(i, x * k, y * k * (1 + 0.05 * Math.sin(seed + y * 2)), z * k);
+  }
+  geo.computeVertexNormals();
+  return geo;
+}
+
+function makeFruitGeo() {
+  const geo = new THREE.SphereGeometry(0.132, 28, 22);
+  const pos = geo.attributes.position;
+  for (let i = 0; i < pos.count; i++) {
+    let x = pos.getX(i);
+    let y = pos.getY(i);
+    let z = pos.getZ(i);
+    y *= 0.94;
+    const cleft = Math.exp(-((x * 9) ** 2)) * Math.max(0, y / 0.132) * 0.03;
+    z -= cleft;
+    const n = Math.sin(x * 18 + y * 11) * Math.cos(z * 16) * 0.008;
+    pos.setXYZ(i, x + n, y + n * 0.4, z + n);
+  }
+  geo.computeVertexNormals();
+  return geo;
+}
+
+function petalShape() {
+  const s = new THREE.Shape();
+  s.moveTo(0, 0);
+  s.bezierCurveTo(0.055, 0.03, 0.08, 0.1, 0.02, 0.17);
+  s.bezierCurveTo(0.0, 0.19, -0.02, 0.17, -0.02, 0.15);
+  s.bezierCurveTo(-0.07, 0.08, -0.05, 0.02, 0, 0);
+  return new THREE.ShapeGeometry(s, 6);
+}
+
+function leafShape(scale) {
+  const s = new THREE.Shape();
+  s.moveTo(0, 0);
+  s.bezierCurveTo(0.06 * scale, 0.04 * scale, 0.07 * scale, 0.14 * scale, 0.01 * scale, 0.24 * scale);
+  s.bezierCurveTo(-0.01 * scale, 0.16 * scale, -0.025 * scale, 0.06 * scale, 0, 0);
+  return new THREE.ShapeGeometry(s, 5);
+}
+
+function contactTexture(alpha) {
+  const size = 128;
+  const canvas = document.createElement("canvas");
+  canvas.width = size;
+  canvas.height = size;
+  const g = canvas.getContext("2d");
+  const grd = g.createRadialGradient(64, 64, 8, 64, 64, 64);
+  const a = alpha == null ? 0.34 : alpha;
+  grd.addColorStop(0, `rgba(92, 48, 28, ${a})`);
+  grd.addColorStop(0.5, `rgba(92, 48, 28, ${a * 0.35})`);
+  grd.addColorStop(1, "rgba(92, 48, 28, 0)");
+  g.fillStyle = grd;
+  g.fillRect(0, 0, size, size);
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+function makeStudioEnv(gl) {
+  const envScene = new THREE.Scene();
+  envScene.add(new THREE.Mesh(
+    new THREE.SphereGeometry(6, 20, 14),
+    new THREE.MeshBasicMaterial({ color: 0xfff2e6, side: THREE.BackSide })
+  ));
+  const addBall = (color, x, y, z, r) => {
+    const mesh = new THREE.Mesh(
+      new THREE.SphereGeometry(r, 12, 10),
+      new THREE.MeshBasicMaterial({ color })
+    );
+    mesh.position.set(x, y, z);
+    envScene.add(mesh);
+  };
+  addBall(0xffffff, 2.4, 2.6, 1.4, 0.7);
+  addBall(0xffd8be, -2.2, 1.4, -1.2, 0.85);
+  addBall(0xe7f0c8, -1.2, 2.8, 2.2, 0.45);
+  const pmrem = new THREE.PMREMGenerator(gl);
+  const tex = pmrem.fromScene(envScene, 0.035).texture;
+  pmrem.dispose();
+  return tex;
+}
+
+function shakeSignal(t) {
+  if (t < 0) return 0;
+  const env = Math.exp(-3.25 * t);
+  return (Math.sin(t * 16.8) * 0.78 + Math.sin(t * 23.4 + 0.7) * 0.22) * env;
+}
+
+function backOut(t) {
+  const c1 = 1.70158;
+  const c3 = c1 + 1;
+  return 1 + c3 * (t - 1) ** 3 + c1 * (t - 1) ** 2;
+}
+
+function clamp(v, a, b) {
+  return Math.max(a, Math.min(b, v));
+}
+</script>
+</body>
+</html>

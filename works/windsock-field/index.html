@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="icon" href="data:,">
+<title>风向袋机场</title>
+<style>
+:root{--bg:#eeeae2;--panel:#f8f5ef;--ink:#252b2b;--muted:#737873;--line:#d4d2c9;--accent:#d85f4b;--accent2:#357a73;--soft:#e3ded3;--shadow:#c9c4b9;--board:#172b2d;--boardInk:#d9edb0}
+html[data-theme="dark"]{--bg:#151b1d;--panel:#1d2527;--ink:#edf0e8;--muted:#97a39e;--line:#354244;--accent:#f07960;--accent2:#74b9a9;--soft:#273234;--shadow:#0d1213;--board:#0c1517;--boardInk:#cceca0}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;transition:background .3s,color .3s}button,input{font:inherit}button{color:inherit}.wrap{max-width:1500px;margin:auto;padding:32px}.top{display:flex;justify-content:space-between;align-items:flex-end;gap:24px;margin-bottom:24px}.eyebrow{font:700 11px/1.2 ui-monospace,SFMono-Regular,Consolas,monospace;letter-spacing:.19em;text-transform:uppercase;color:var(--accent2);margin-bottom:9px}.top h1{font-size:clamp(32px,4vw,52px);letter-spacing:-.045em;line-height:.98;margin:0 0 10px;font-weight:800}.top p{margin:0;color:var(--muted);max-width:670px;font-size:14px;line-height:1.55}.top-actions{display:flex;gap:8px;flex:none}.icon-btn,.small-btn,.view-btn{border:1px solid var(--line);background:var(--panel);padding:8px 11px;border-radius:7px;cursor:pointer;font-size:12px;font-weight:650}.icon-btn:hover,.small-btn:hover,.view-btn:hover{border-color:var(--accent2)}.layout{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:20px;align-items:start}.main{min-width:0}.board{background:var(--board);color:var(--boardInk);border-radius:11px 11px 0 0;padding:13px 16px 11px;font-family:ui-monospace,SFMono-Regular,Consolas,monospace;box-shadow:0 5px 0 var(--shadow)}.board-row{display:grid;grid-template-columns:1fr auto 1fr;gap:16px;align-items:center;font-size:11px;letter-spacing:.1em}.board-row>div:last-child{text-align:right}.clock{font-size:18px;font-weight:800;letter-spacing:.05em;color:#fff}.ticker{overflow:hidden;white-space:nowrap;border-top:1px solid #ffffff1c;border-bottom:1px solid #ffffff1c;margin:9px 0 7px;padding:5px 0;font-size:10px;color:#9ebdb3}.ticker span{display:inline-block;animation:ticker 22s linear infinite}@keyframes ticker{from{transform:translateX(80%)}to{transform:translateX(-100%)}}.windline{font-size:11px;font-weight:700;letter-spacing:.07em;display:flex;justify-content:space-between}.live{color:#ff967d}.scene-shell{position:relative;background:#b8d4d1;border:1px solid var(--line);border-top:0;overflow:hidden;aspect-ratio:8/5;border-radius:0 0 11px 11px;box-shadow:0 5px 0 var(--shadow);cursor:grab}.scene-shell:active{cursor:grabbing}#scene{display:block;width:100%;height:100%;image-rendering:pixelated;touch-action:none}.scene-badge{position:absolute;top:12px;left:12px;pointer-events:none;background:#172b2ddd;color:#eaf3df;border:1px solid #ffffff22;border-radius:5px;padding:6px 8px;font:700 9px ui-monospace,monospace;letter-spacing:.12em}.scene-help{position:absolute;right:12px;bottom:11px;pointer-events:none;background:#f8f5efdb;color:#34403e;border-radius:5px;padding:6px 8px;font:600 10px ui-monospace,monospace}.caption{display:flex;justify-content:space-between;color:var(--muted);font:10px ui-monospace,monospace;margin:12px 2px 0}.sidebar{display:flex;flex-direction:column;gap:12px}.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px;box-shadow:0 3px 0 var(--shadow)}.panel h2{font:800 10.5px ui-monospace,monospace;letter-spacing:.06em;margin:0 0 12px;display:flex;justify-content:space-between;align-items:center}.panel h2 span{color:var(--muted);font-weight:500;letter-spacing:0;text-transform:none}.seg{display:flex;gap:5px;margin-bottom:8px}.seg:last-child{margin-bottom:0}.seg button{flex:1;border:1px solid var(--line);background:transparent;padding:6px 4px;border-radius:5px;font-size:11px;cursor:pointer}.seg button.active{background:var(--ink);color:var(--panel);border-color:var(--ink)}.meter{height:5px;background:var(--soft);border-radius:4px;overflow:hidden;margin-top:10px}.meter i{display:block;height:100%;width:0;background:var(--accent2);transition:width .2s}.meter-label{display:flex;justify-content:space-between;margin-top:5px;color:var(--muted);font:9px ui-monospace,monospace}.wind-read{display:flex;justify-content:space-between;align-items:center;background:var(--soft);border-radius:6px;padding:9px;margin-top:9px;font:11px ui-monospace,monospace}.wind-arrow{font-size:23px;color:var(--accent);display:inline-block;transition:transform 1s}.traffic-list{display:flex;flex-direction:column;gap:6px;margin-bottom:10px}.plane-row{display:grid;grid-template-columns:8px 52px 1fr;align-items:center;gap:7px;padding:6px 7px;background:var(--soft);border-radius:5px;cursor:pointer;font-size:10px}.plane-row:hover{outline:1px solid var(--accent2)}.dot{width:6px;height:6px;border-radius:1px;background:var(--accent2)}.plane-name{font-weight:750}.plane-state{font:9.5px ui-monospace,monospace;color:var(--muted);text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.traffic-actions{display:grid;grid-template-columns:1fr auto;gap:6px}.primary{border:0;background:var(--accent);color:white;padding:7px 10px;border-radius:5px;cursor:pointer;font-size:11px;font-weight:750}.radio{background:#152526;color:#b9d9c9;border-color:#2b4140;height:172px;overflow:hidden;padding:10px;font:9.5px/1.7 ui-monospace,SFMono-Regular,Consolas,monospace;display:flex;flex-direction:column;justify-content:flex-end;gap:3px}.radio div{animation:radioIn .25s ease}.radio b{color:#e7efba;font-weight:700}@keyframes radioIn{from{opacity:0;transform:translateY(4px)}}.view-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px}.view-btn{padding:7px 5px}.view-btn.active{background:var(--accent2);color:white;border-color:var(--accent2)}.toggle-line{display:flex;justify-content:space-between;align-items:center;margin-top:10px;font-size:11px}.toggle-line input{accent-color:var(--accent2)}input[type=range]{width:100%;accent-color:var(--accent2);margin:8px 0 0}.details summary{cursor:pointer;font:800 10px ui-monospace,monospace;letter-spacing:.12em;text-transform:uppercase}.details p,.details li{font-size:11px;line-height:1.55;color:var(--muted)}.details ul{padding-left:17px;margin-bottom:0}.footer{font:10px ui-monospace,monospace;color:var(--muted);margin-top:24px;display:flex;justify-content:space-between}.toast{position:fixed;left:50%;top:18px;transform:translate(-50%,-16px);background:var(--ink);color:var(--panel);padding:10px 16px;border-radius:7px;font-size:12px;font-weight:600;line-height:1.4;box-shadow:0 6px 22px #0000002e;opacity:0;transition:.22s ease;pointer-events:none;z-index:60;max-width:calc(100vw - 32px);text-align:center}.toast.show{opacity:1;transform:translate(-50%,0)}
+@media(max-width:1050px){.wrap{padding:22px}.layout{grid-template-columns:minmax(0,1fr) 290px}.top p{max-width:540px}}
+@media(max-width:780px){.wrap{padding:16px}.top{align-items:flex-start}.top-actions{padding-top:2px}.top h1{font-size:36px}.layout{grid-template-columns:1fr}.sidebar{display:grid;grid-template-columns:1fr 1fr}.panel.radio-panel,.panel.details{grid-column:1/-1}.scene-help{display:none}.footer{gap:10px;flex-direction:column}}
+@media(max-width:480px){.sidebar{display:flex}.top{gap:10px}.top p{font-size:12px}.top-actions .icon-btn{padding:7px}.board-row{gap:7px;font-size:9px}.clock{font-size:14px}.wrap{padding:16px}}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
+</head>
+<body>
+<div class="wrap">
+<header class="top"><div><div class="eyebrow">像素微缩 · 机场</div><h1>风向袋机场</h1><p>浮空小岛上的一座迷你机场。四架飞机、一条跑道，还有一位总爱发表意见的塔台管制员。</p></div><div class="top-actions"><button class="icon-btn" id="themeBtn" title="切换界面主题">◐ 深色界面</button></div></header>
+<div class="layout">
+<main class="main">
+<section class="board" aria-label="Flight information"><div class="board-row"><div>离港 <span id="dep">麻雀 · 跑道 27</span></div><div class="clock" id="clock">06:42:00</div><div>进场 <span id="arr">红隼 · 登机中</span></div></div><div class="ticker"><span id="ticker">塔台：欢迎来到风向袋机场 · 注意侧风 · 单车道滑行道生效 · </span></div><div class="windline"><span id="windBoard">风 270° 8 节 · 跑道 27</span><span class="live">● 实时运行</span></div></section>
+<div class="scene-shell" id="sceneShell"><canvas id="scene"></canvas><div class="scene-badge" id="renderBadge">480 × 300 · 64 色</div><div class="scene-help">拖动环绕 · 滚轮缩放 · 点击飞机</div></div>
+<div class="caption"><span>每个表面都是盒体，每次飞行都是物理。</span><span id="fps">60 FPS</span></div>
+</main>
+<aside class="sidebar">
+<section class="panel"><h2>时间与天气 <span id="weatherRead">干燥</span></h2><div class="seg" id="timeSeg"><button data-time="day" class="active">白天</button><button data-time="dusk">黄昏</button><button data-time="night">夜晚</button></div><div class="seg" id="weatherSeg"><button data-weather="dry" class="active">干燥</button><button data-weather="rain">降雨</button></div><div class="meter"><i id="wetBar"></i></div><div class="meter-label"><span>跑道湿滑度</span><span id="wetText">0%</span></div></section>
+<section class="panel"><h2>风向 <span>点击风向袋</span></h2><div class="seg" id="windSeg"><button data-wind="west">来自西侧</button><button data-wind="east">来自东侧</button><button data-wind="shift" class="active">风向变化</button></div><div class="wind-read"><div><span class="wind-arrow" id="windArrow">→</span> <b id="windSpeed">8 节</b><br><span id="windDeg" style="color:var(--muted)">270° · 跑道 27</span></div><span id="sockRead">稳定</span></div></section>
+<section class="panel"><h2>航班 <span id="trafficCount">4 架</span></h2><div class="traffic-list" id="trafficList"></div><div class="traffic-actions"><button class="primary" id="sendBtn">放行一架</button><button class="small-btn" id="pauseBtn">暂停</button></div></section>
+<section class="panel radio-panel"><h2>无线电 <span>实时 118.7</span></h2><div class="radio" id="radio"><div><b>塔台</b> — 风向袋机场，跑道 27，风向 270，风速 8 节。</div><div><b>麻雀</b> — 请求本场航线，两次连续起落。</div><div><b>塔台</b> — 可以起飞，注意熊蜂。</div></div></section>
+<section class="panel"><h2>视图 <span>正交</span></h2><div class="view-grid"><button class="view-btn" id="rotL">↶ 向左旋转</button><button class="view-btn" id="rotR">向右旋转 ↷</button><button class="view-btn active" id="pixelBtn">像素画</button><button class="view-btn" id="rawBtn">原生 3D · MSAA</button></div><div class="toggle-line"><span>像素尺寸</span><b id="pixelRead">1×</b></div><input id="pixelSize" type="range" min="1" max="4" value="1" step="1"><div class="toggle-line"><label for="paletteToggle">64 色 OKLab 调色板</label><input id="paletteToggle" type="checkbox" checked></div><div class="toggle-line"><label for="ditherToggle">Bayer 抖动</label><input id="ditherToggle" type="checkbox" checked></div><div class="toggle-line"><label for="outlineToggle">深度描边</label><input id="outlineToggle" type="checkbox" checked></div></section>
+<details class="panel details"><summary>画面是怎么画出来的</summary><p>整个世界完全由盒体搭建，经正交相机渲染。像素画先画到约 480 × 300，再用 <code>texelFetch</code> 逐像素取样放大。</p><ul><li>深度不连续处绘制墨线描边。</li><li>在 OKLab 空间对固定 64 色调色板做最近色匹配。</li><li>4 × 4 Bayer 矩阵提供可选的有序抖动。</li><li>原生 3D 跳过后期处理，直接使用硬件 MSAA。</li><li>雨水会逐渐积成反光水洼，其镜像来自第二次场景渲染。</li></ul></details>
+</aside></div>
+<footer class="footer"><span>风向袋机场 / 当地时间 <span id="localTime">06:42</span></span><span>无品牌 · 无外部素材 · 只有几何与天气</span></footer>
+</div><div class="toast" id="toast"></div>
+<script type="module">
+import * as THREE from 'three';
+
+// ---------- Renderer and the low-resolution pipeline ----------
+const canvas=document.getElementById('scene'),shell=document.getElementById('sceneShell');
+const renderer=new THREE.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'});
+renderer.setPixelRatio(1);renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+const scene=new THREE.Scene();scene.background=new THREE.Color('#b8d4d1');
+const camera=new THREE.OrthographicCamera(-70,70,43.75,-43.75,.1,500);
+let camYaw=.72,camZoom=1,camTarget=new THREE.Vector3(0,2,0);
+function placeCamera(){camera.position.set(Math.sin(camYaw)*115,92,Math.cos(camYaw)*115);camera.lookAt(camTarget);camera.updateProjectionMatrix()}placeCamera();
+const hemi=new THREE.HemisphereLight('#e8fbf4','#8d967e',3.15);scene.add(hemi);
+const sun=new THREE.DirectionalLight('#fff4d8',3.35);sun.position.set(-55,90,40);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);sun.shadow.camera.left=-75;sun.shadow.camera.right=75;sun.shadow.camera.top=65;sun.shadow.camera.bottom=-65;sun.shadow.bias=-.001;scene.add(sun);
+let rt,reflectionRT,postScene,postCam,postMat,baseW=480,baseH=300,pixelScale=1,pixelMode=true;
+function makeTargets(){if(rt)rt.dispose();const w=Math.round(baseW/pixelScale),h=Math.round(baseH/pixelScale);rt=new THREE.WebGLRenderTarget(w,h,{minFilter:THREE.NearestFilter,magFilter:THREE.NearestFilter,depthBuffer:true});rt.texture.colorSpace=THREE.SRGBColorSpace;rt.depthTexture=new THREE.DepthTexture(w,h,THREE.UnsignedIntType);rt.depthTexture.format=THREE.DepthFormat;if(!reflectionRT)reflectionRT=new THREE.WebGLRenderTarget(baseW,baseH,{minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter});if(postMat){postMat.uniforms.tDiffuse.value=rt.texture;postMat.uniforms.tDepth.value=rt.depthTexture;postMat.uniforms.resolution.value.set(w,h)}document.getElementById('renderBadge').textContent=pixelMode?`${w} × ${h} · 64 色`:'原生 3D · 硬件 MSAA'}
+const baseColors=['#1d3436','#3d5455','#728279','#b6c3a8','#efe7d0','#fbf4de','#d85f4b','#f2a273','#e2bd52','#8aa85c','#477f6c','#6bb0aa','#86c2c9','#4d7d92','#6d5c77','#ad7480'];
+const palette=[];for(const c of baseColors){const col=new THREE.Color(c).convertLinearToSRGB();for(const k of [.55,.78,1,1.2])palette.push(new THREE.Vector3(Math.min(1,col.r*k),Math.min(1,col.g*k),Math.min(1,col.b*k)))}
+function initPost(){postScene=new THREE.Scene();postCam=new THREE.OrthographicCamera(-1,1,1,-1,0,1);postMat=new THREE.ShaderMaterial({depthTest:false,depthWrite:false,uniforms:{tDiffuse:{value:null},tDepth:{value:null},resolution:{value:new THREE.Vector2()},palette:{value:palette},usePalette:{value:1},useDither:{value:1},useOutline:{value:1},nightFactor:{value:0}},vertexShader:`varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}`,fragmentShader:`
+precision highp float;varying vec2 vUv;uniform sampler2D tDiffuse;uniform sampler2D tDepth;uniform vec2 resolution;uniform vec3 palette[64];uniform float usePalette,useDither,useOutline,nightFactor;
+vec3 toLinear(vec3 c){return mix(c/12.92,pow((c+.055)/1.055,vec3(2.4)),step(vec3(.04045),c));}
+vec3 oklab(vec3 c){c=toLinear(c);float l=dot(c,vec3(.4122214708,.5363325363,.0514459929));float m=dot(c,vec3(.2119034982,.6806995451,.1073969566));float s=dot(c,vec3(.0883024619,.2817188376,.6299787005));l=pow(max(l,0.),.333333);m=pow(max(m,0.),.333333);s=pow(max(s,0.),.333333);return vec3(.2104542553*l+.793617785*m-.0040720468*s,1.9779984951*l-2.428592205*m+.4505937099*s,.0259040371*l+.7827717662*m-.808675766*s);}
+float bayer(vec2 p){ivec2 i=ivec2(mod(p,4.));int x=i.x,y=i.y;int idx=y*4+x;float m[16];m[0]=0.;m[1]=8.;m[2]=2.;m[3]=10.;m[4]=12.;m[5]=4.;m[6]=14.;m[7]=6.;m[8]=3.;m[9]=11.;m[10]=1.;m[11]=9.;m[12]=15.;m[13]=7.;m[14]=13.;m[15]=5.;return m[idx]/16.-.5;}
+void main(){ivec2 p=ivec2(vUv*resolution);vec3 c=texelFetch(tDiffuse,p,0).rgb;c=min(c*(1.+nightFactor*.7),vec3(1.));float d=texelFetch(tDepth,p,0).r;float dx=abs(d-texelFetch(tDepth,ivec2(min(p.x+1,int(resolution.x)-1),p.y),0).r);float dy=abs(d-texelFetch(tDepth,ivec2(p.x,min(p.y+1,int(resolution.y)-1)),0).r);if(usePalette>.5){vec3 lab=oklab(c);if(useDither>.5)lab+=bayer(gl_FragCoord.xy)*.035;float best=1e9;vec3 chosen=c;for(int i=0;i<64;i++){vec3 q=oklab(palette[i])-lab;float dist=dot(q,q);if(dist<best){best=dist;chosen=palette[i];}}c=chosen;}if(useOutline>.5&&(dx+dy)>.0014&&d<.999){float lum=dot(c,vec3(.2126,.7152,.0722));c=mix(c,vec3(.055,.085,.08),.82*smoothstep(.025,.22,lum));}gl_FragColor=vec4(c,1.);}`});postScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2,2),postMat));makeTargets()}
+
+// ---------- Box-only modelling helpers ----------
+const mats={},boxGeo=new THREE.BoxGeometry(1,1,1);
+function mat(name,color,opts={}){if(!mats[name])mats[name]=new THREE.MeshStandardMaterial({color,roughness:.78,metalness:0,...opts});return mats[name]}
+const M={grass:mat('grass','#8aa85c'),grass2:mat('grass2','#789755'),soil:mat('soil','#7c7359'),rock:mat('rock','#67736a'),concrete:mat('concrete','#b9baa9'),runway:mat('runway','#5c6963'),taxi:mat('taxi','#848c80'),white:mat('white','#f2ecd9'),yellow:mat('yellow','#e2bd52'),red:mat('red','#d85f4b'),dark:mat('dark','#2b3f41'),glass:mat('glass','#6babb0',{roughness:.25,metalness:.15,emissive:'#2d6868',emissiveIntensity:0}),wood:mat('wood','#8f7657'),leaf:mat('leaf','#477f6c'),leaf2:mat('leaf2','#7c9c5a'),black:mat('black','#253031'),water:mat('water','#4f7f85'),blue:mat('blue','#4d7d92'),orange:mat('orange','#ef9a68'),pink:mat('pink','#a56c76')};
+function box(parent,x,y,z,w,h,d,material=M.white,cast=true){const o=new THREE.Mesh(boxGeo,material);o.position.set(x,y,z);o.scale.set(w,h,d);o.castShadow=cast;o.receiveShadow=true;parent.add(o);return o}
+function group(parent,x=0,y=0,z=0){const g=new THREE.Group();g.position.set(x,y,z);parent.add(g);return g}
+function textTexture(text,bg='#243638',fg='#eee8d4',size=54){const c=document.createElement('canvas');c.width=256;c.height=128;const x=c.getContext('2d');x.fillStyle=bg;x.fillRect(0,0,256,128);x.fillStyle=fg;x.font=`900 ${size}px monospace`;x.textAlign='center';x.textBaseline='middle';x.fillText(text,128,68);const t=new THREE.CanvasTexture(c);t.magFilter=THREE.NearestFilter;t.minFilter=THREE.NearestFilter;t.colorSpace=THREE.SRGBColorSpace;return t}
+function groundLabel(parent,text,x,z,w,d,rot=0,bg='#4a5553',fg='#eee8d4'){const side=mat('labelSide'+bg,bg),top=new THREE.MeshStandardMaterial({map:textTexture(text,bg,fg),roughness:.85});const o=new THREE.Mesh(new THREE.BoxGeometry(w,.045,d),[side,side,top,side,side,side]);o.position.set(x,.31,z);o.rotation.y=rot;o.receiveShadow=true;parent.add(o);return o}
+function sign(parent,text,x,y,z,w=5,rot=0,bg='#243638'){const tex=textTexture(text,bg,'#eee8d4',48),front=new THREE.MeshStandardMaterial({map:tex,roughness:.8});const o=new THREE.Mesh(new THREE.BoxGeometry(w,w/2,.12),[M.dark,M.dark,M.dark,M.dark,front,M.dark]);o.position.set(x,y,z);o.rotation.y=rot;parent.add(o);return o}
+const world=group(scene),airport=group(world),lamps=[],approachLamps=[],thresholdBars=[],puddles=[],nightMaterials=[];
+function lamp(x,y,z,color='#f1d77c',kind='edge'){const material=new THREE.MeshStandardMaterial({color,emissive:color,emissiveIntensity:.25});const o=box(airport,x,y,z,.32,.28,.32,material,false);lamps.push(o);nightMaterials.push(material);if(kind==='approach')approachLamps.push(o);return o}
+// Pixel-stepped rounded island: three nested slabs union into a chamfered rectangle, so only the corners step.
+const islandSlabs=[[116,48],[108,56],[96,64]];
+islandSlabs.forEach(([w,d],i)=>{box(airport,0,-1.95+i*.003,0,w,4,d,M.soil);box(airport,0,-.42+i*.003,0,w,.95,d,M.grass,false)});
+box(airport,0,-4.2,0,90,1.2,58,M.rock);box(airport,0,-5.3,0,76,1.1,48,M.rock);box(airport,0,-6.3,0,54,1,34,M.rock);
+// Cliff strata are strictly inset on both axes, so nothing pokes past the grass cap.
+box(airport,0,-3.1,0,96,1,44,M.rock);box(airport,0,-4.5,0,82,1,36,M.soil);box(airport,0,-5.7,0,62,1,26,M.rock);
+// Runway 09/27 and markings.
+box(airport,0,.16,18,92,.28,9,M.runway);for(let x=-40;x<=40;x+=8)box(airport,x,.32,18,4,.05,.34,M.white,false);
+for(const x of [-40,40])for(let z=15;z<=21;z+=1.5)box(airport,x,.325,z,5,.055,.48,M.white,false);
+groundLabel(airport,'09',-32,18,6,4,Math.PI/2);groundLabel(airport,'27',32,18,6,4,-Math.PI/2);
+for(const x of [-24,24])for(const z of [15.5,20.5])box(airport,x,.33,z,5,.05,.8,M.white,false);
+for(let x=-44;x<=44;x+=4){lamp(x,.48,12.9);lamp(x,.48,23.1)}
+for(const end of [-1,1]){for(let i=0;i<6;i++){const x=end*(46+i*1.8);box(airport,x,.35,18,.18,.5,.18,M.dark);const l=lamp(x,.75,18,'#efcf83','approach');l.userData.seq=i+(end===1?6:0)}for(const z of [14.2,21.8]){const b=box(airport,end*42.8,.38,z,1,.08,.55,new THREE.MeshStandardMaterial({color:'#78b77c',emissive:'#78b77c',emissiveIntensity:1}));thresholdBars.push({mesh:b,end})}}
+// PAPI, boxes only.
+for(let i=0;i<4;i++){box(airport,-28+i*.9,.58,12.1,.65,.55,.65,M.white);const p=lamp(-28+i*.9,.92,11.9,i<2?'#f5eee0':'#e86854');p.userData.papi=true}
+// Parallel single-lane taxiway and four connectors.
+box(airport,0,.14,8,94,.24,3.4,M.taxi);box(airport,0,.29,8,91,.04,.14,M.yellow,false);
+const connectors=[-36,-12,12,36];for(const x of connectors){box(airport,x,.14,13,3.4,.24,10,M.taxi);box(airport,x,.29,12.7,.14,.04,9,M.yellow,false);box(airport,x,.34,13.8,3.1,.05,.25,M.yellow,false);box(airport,x,.34,14.35,3.1,.05,.25,M.yellow,false)}
+// Apron, nose-in stands and service road.
+box(airport,0,.12,2.5,66,.22,11,M.concrete);for(const [i,x] of [-20,0,20].entries()){box(airport,x,.27,2.5,.18,.04,8,M.yellow,false);box(airport,x-5,.27,0,10,.04,.16,M.white,false);groundLabel(airport,'A'+(i+1),x,5,2.6,1.7,0,'#a9aa9b','#243638')}
+box(airport,0,.12,-8,78,.22,3,M.taxi);for(let x=-36;x<38;x+=6)box(airport,x,.26,-8,3,.035,.13,M.white,false);
+// Terminal, curtain glazing, canopy, lit interiors.
+const terminal=group(airport,5,0,-17);box(terminal,0,3,0,28,6,8,M.white);box(terminal,0,6.25,0,30,.5,9,M.dark);box(terminal,0,2.5,4.08,26,4.3,.18,M.glass);for(let x=-12;x<=12;x+=3)box(terminal,x,2.5,4.25,.12,4.5,.16,M.dark);box(terminal,0,4.8,6,23,.35,4,M.orange);for(const x of [-10,10])box(terminal,x,2.4,7,.25,4.8,.25,M.dark);box(terminal,0,1.5,4.3,2.2,3,.25,M.dark);groundLabel(airport,'TERMINAL',5,-10,12,2.3,0,'#7e9b55','#243638');
+const terminalGlow=new THREE.PointLight('#ffd794',0,28,2);terminalGlow.position.set(5,5,-10);scene.add(terminalGlow);
+// Tower and rotating beacon.
+const tower=group(airport,-28,0,-16);box(tower,0,4,0,5,8,5,M.white);box(tower,0,8.2,0,7,1,7,M.dark);box(tower,0,10,0,6.4,3,6.4,M.glass);for(const x of [-2.7,2.7])for(const z of [-2.7,2.7])box(tower,x,10,z,.18,3,.18,M.dark);box(tower,0,11.8,0,7.4,.5,7.4,M.dark);const beacon=group(tower,0,12.7,0);box(beacon,0,0,0,.7,.6,.7,M.white);const beaconLamp=box(beacon,1,0,0,1.5,.25,.35,new THREE.MeshStandardMaterial({color:'#f4df91',emissive:'#f4df91',emissiveIntensity:2}));box(beacon,-1,0,0,1.5,.25,.35,new THREE.MeshStandardMaterial({color:'#78b7aa',emissive:'#78b7aa',emissiveIntensity:2}));sign(airport,'WF',-28,6.5,-13.35,3);
+const towerLight=new THREE.PointLight('#b8e9df',0,20,2);towerLight.position.set(-28,10,-16);scene.add(towerLight);
+// Stepped arch hangar.
+const hangar=group(airport,34,0,-20);box(hangar,0,3,0,18,6,12,M.blue);for(let i=0;i<5;i++)box(hangar,0,6+i*.65,0,18-i*2.8,.8,12,M.blue);box(hangar,0,3,6.05,13,5.5,.18,M.dark);for(let x=-5;x<=5;x+=2.5)box(hangar,x,3,6.18,.12,5,.12,M.white);sign(hangar,'HANGAR',0,6.2,6.3,7);
+// Fuel depot with stepped box tanks and pipework.
+const fuelDepot=group(airport,47,0,-3);for(const z of [-5,2]){box(fuelDepot,0,1.6,z,5,3.2,5,M.white);box(fuelDepot,0,3.45,z,4,.5,4,M.white);box(fuelDepot,0,3.85,z,2.5,.3,2.5,M.red)}box(fuelDepot,-3,.7,-1.5,.35,.35,12,M.dark);box(fuelDepot,0,.3,-1.5,12,.25,14,M.concrete);sign(fuelDepot,'FUEL',0,2.3,5.6,4);
+// Helipad and H marking.
+box(airport,-43,.15,-1,12,.28,12,M.concrete);box(airport,-45,.32,-1,1,.05,6,M.white,false);box(airport,-41,.32,-1,1,.05,6,M.white,false);box(airport,-43,.32,-1,4,.05,1,M.white,false);for(const x of [-48,-38])for(const z of [-6,4])lamp(x,.45,z,'#6cb9a9');
+// Parking, cars and shelter.
+box(airport,21,.12,-30,29,.22,6,M.taxi);for(let x=9;x<=33;x+=4)box(airport,x,.26,-30,.12,.04,5,M.white,false);for(let i=0;i<6;i++){const c=group(airport,11+i*4,.55,-30);box(c,0,0,0,2.4,.65,1.35,i%2?M.orange:M.blue);box(c,-.2,.52,0,1.3,.45,1.2,M.glass)}
+// Fence and spectators.
+for(let x=-47;x<=47;x+=3){box(airport,x,1.05,28,.16,2,.16,M.wood);box(airport,x,1.2,28,3,.12,.12,M.wood);box(airport,x,.6,28,3,.12,.12,M.wood)}
+const spectators=[];for(let i=0;i<15;i++){const p=group(airport,-25+i*3.5,0,26.2);box(p,0,.75,0,.55,1.1,.45,i%3===0?M.orange:i%3===1?M.blue:M.pink);box(p,0,1.55,0,.5,.5,.5,mat('skin','#d7b28c'));box(p,-.16,.2,0,.17,.5,.2,M.dark);box(p,.16,.2,0,.17,.5,.2,M.dark);spectators.push(p)}
+// Trees made from stacked square foliage.
+for(const [x,z,s] of [[-51,-20,1],[-45,-26,1.2],[-35,-29,.8],[-12,-29,1.1],[42,25,.9],[51,18,1.2],[50,-24,1],[-52,8,.8],[39,-30,.9]]){const t=group(airport,x,0,z);box(t,0,1.5,0,.8,3,.8,M.wood);box(t,0,3.5,0,4*s,2.3,4*s,M.leaf);box(t,.4,5,0,3*s,1.5,3*s,M.leaf2);box(t,-.5,6,0,1.8*s,1,1.8*s,M.leaf)}
+// Windsock, articulated tapering box segments and chain.
+const windsock=group(airport,-51,0,8);windsock.userData.windsock=true;box(windsock,0,4,0,.22,8,.22,M.white);box(windsock,0,8,0,.8,.25,.8,M.dark);for(let i=0;i<4;i++)box(windsock,.18+i*.18,7.7-i*.2,0,.1,.1,.1,M.dark);const sockRoot=group(windsock,.5,7.8,0),sockSegments=[];for(let i=0;i<6;i++){const s=box(sockRoot,0,0,0,1.25-i*.11,.72-i*.07,.72-i*.07,i%2?M.white:M.orange);s.userData.windsock=true;sockSegments.push(s)}
+// Apron flood lights.
+for(const x of [-28,28]){box(airport,x,4.5,-6,.22,9,.22,M.dark);const f=box(airport,x,9,-6,1.3,.6,.8,new THREE.MeshStandardMaterial({color:'#f3dfae',emissive:'#f3dfae',emissiveIntensity:.2}));nightMaterials.push(f.material);const pt=new THREE.PointLight('#ffe5ae',0,25,2);pt.position.set(x,8,-4);scene.add(pt);f.userData.light=pt}
+
+// ---------- Weather, puddles and box particles ----------
+const rainGroup=group(scene),rainDrops=[];const rainMat=new THREE.MeshBasicMaterial({color:'#c5e3e3',transparent:true,opacity:.48});for(let i=0;i<180;i++){const d=box(rainGroup,(Math.random()-.5)*120,Math.random()*65,(Math.random()-.5)*70,.055,.7+Math.random(),.055,rainMat,false);rainDrops.push(d)}rainGroup.visible=false;
+const puddleGroup=group(scene);const puddleMat=new THREE.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{tReflection:{value:null},resolution:{value:new THREE.Vector2(baseW,baseH)},wet:{value:0}},vertexShader:`varying vec3 vWorld;void main(){vWorld=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,fragmentShader:`uniform sampler2D tReflection;uniform vec2 resolution;uniform float wet;varying vec3 vWorld;void main(){vec2 uv=gl_FragCoord.xy/resolution;vec3 r=texture2D(tReflection,uv).rgb;vec3 c=mix(vec3(.20,.32,.32),r,.55);gl_FragColor=vec4(c,.28+wet*.4);}`});
+for(const [x,z,w,d] of [[-12,19,9,2],[17,8,7,1.5],[-3,2,8,3],[35,18,6,2],[-40,18,5,1.4]]){const p=box(puddleGroup,x,.345,z,w,.025,d,puddleMat,false);p.scale.x=.01;p.scale.z=.01;p.userData.full=[w,d];puddles.push(p)}
+const particles=[];function spawnParticle(pos,color='#dce6d9',smoke=false){if(particles.length>240)return;const m=new THREE.MeshBasicMaterial({color,transparent:true,opacity:smoke?.65:.8});const o=box(scene,pos.x,pos.y,pos.z,smoke?.5:.14,smoke?.5:.14,smoke?.5:.14,m,false);particles.push({o,life:smoke?2.8:.65,vel:new THREE.Vector3((Math.random()-.5)*(smoke?.2:2),smoke?.35:2+Math.random()*2,(Math.random()-.5)*(smoke?.2:2)),smoke})}
+
+// ---------- Aircraft construction ----------
+const planes=[];function aircraftBase(name,color){const g=group(scene);g.userData.planeName=name;box(g,0,0,0,4.8,.75,.85,color);box(g,2.25,.05,0,.65,.65,.7,M.glass);box(g,-2.1,.35,0,.8,.55,.65,color);box(g,-2.05,.85,0,.55,1.15,.18,color);box(g,-1.95,.35,0,.65,.16,2.5,color);return g}
+function addGear(g,retract=false){const gear=group(g);for(const [x,z] of [[1,-.65],[1,.65],[-1.4,0]]){box(gear,x,-.7,z,.15,.8,.15,M.dark);box(gear,x,-1.05,z,.35,.35,.22,M.black)}gear.userData.retract=retract;return gear}
+function addNav(g){const red=new THREE.MeshStandardMaterial({color:'#ed6559',emissive:'#ed6559',emissiveIntensity:1}),green=new THREE.MeshStandardMaterial({color:'#75c59b',emissive:'#75c59b',emissiveIntensity:1});const a=box(g,0,0,-3.1,.25,.2,.25,red,false),b=box(g,0,0,3.1,.25,.2,.25,green,false),s=box(g,-2,.4,0,.3,.25,.3,M.white,false);return{red:a,green:b,strobe:s}}
+function makeSparrow(){const g=aircraftBase('Sparrow',M.orange);box(g,.25,.75,0,1.15,.18,6.5,M.white);box(g,.6,.3,-.55,.18,1,.18,M.dark);box(g,.6,.3,.55,.18,1,.18,M.dark);const prop=group(g,2.65,0,0);box(prop,0,0,0,.08,2.2,.13,M.dark);box(prop,0,0,0,.08,.13,2.2,M.dark);const gear=addGear(g);return{g,prop,gear,nav:addNav(g),wing:3.5}}
+function makeKestrel(){const g=aircraftBase('Kestrel',M.blue);g.scale.set(1.18,1.05,1.12);box(g,0,.35,0,1.4,.18,7,M.white);for(const z of [-2,2]){box(g,.6,.1,z,1.8,.65,.65,M.blue);const p=group(g,1.55,.1,z);box(p,0,0,0,.08,1.8,.12,M.dark)}const gear=addGear(g,true);return{g,gear,nav:addNav(g),wing:4.3}}
+function makeBumblebee(){const g=aircraftBase('Bumblebee',M.yellow);g.scale.set(.85,.85,.85);box(g,.2,.9,0,1.2,.16,6.2,M.yellow);box(g,.2,-.25,0,1.2,.16,6.2,M.yellow);for(const z of [-2.4,2.4]){box(g,.2,.3,z,.14,1.2,.14,M.dark);box(g,-.3,.3,z,.14,1.2,.14,M.dark)}const prop=group(g,2.65,0,0);box(prop,0,0,0,.08,2.2,.13,M.dark);box(prop,0,0,0,.08,.13,2.2,M.dark);const gear=addGear(g);return{g,prop,gear,nav:addNav(g),wing:3}}
+function makeRotor(){const g=group(scene);box(g,0,0,0,3.8,1.6,1.8,M.red);box(g,1.45,.15,0,1.2,1.25,1.6,M.glass);box(g,-3,.2,0,3.2,.5,.5,M.red);box(g,-4.4,.9,0,.4,1.8,.2,M.red);const rotor=group(g,0,1.3,0);box(rotor,0,0,0,10,.09,.18,M.dark);box(rotor,0,0,0,.18,.09,10,M.dark);const tailRotor=group(g,-4.5,.9,.15);box(tailRotor,0,0,0,.1,1.8,.12,M.dark);for(const z of [-1,1]){box(g,0,-1.1,z,3.7,.15,.15,M.dark);box(g,-.8,-.65,z,.15,.9,.15,M.dark)}return{g,rotor,tailRotor,gear:null,nav:addNav(g),wing:2.2,heli:true}}
+const configs=[
+{name:'Sparrow',model:makeSparrow,mass:850,power:125000,S:16,cd:.034,vr:24,cruise:20,approach:16,color:'#ef9a68'},
+{name:'Kestrel',model:makeKestrel,mass:2100,power:380000,S:28,cd:.038,vr:30,cruise:23,approach:19,color:'#79a9c0'},
+{name:'Bumblebee',model:makeBumblebee,mass:720,power:145000,S:22,cd:.044,vr:22,cruise:20,approach:16,color:'#d9b44a'},
+{name:'Rotor 5',model:makeRotor,mass:1200,power:1,S:1,cd:.1,vr:0,cruise:22,approach:0,color:'#d85f4b'}];
+let activeRunway='27',runwayLock=null,simTime=0,paused=false,envMix=0;
+function runwayDir(){return activeRunway==='09'?1:-1}
+class Aircraft{
+ constructor(c,index){Object.assign(this,c);this.model=this.model();this.g=this.model.g;this.g.userData.aircraft=this;this.g.traverse(o=>o.userData.aircraft=this);this.pos=new THREE.Vector3();this.vel=new THREE.Vector3();this.heading=Math.PI;this.speed=0;this.vs=0;this.pitch=0;this.bank=0;this.roll=0;this.throttle=0;this.state='parked';this.stage='parked';this.status='PARKED';this.index=index;this.landings=0;this.mission=0;this.stateTime=0;this.stuckTime=0;this.lastPos=new THREE.Vector3();this.taxiPath=[];this.taxiIndex=0;this.reserved=null;this.connector=null;this.needsFuel=false;this.fueled=true;this.lowPass=false;this.gearDown=true;this.loopAngle=0;this.loops=0;this.targetSpeed=0;this.holdDir=runwayDir();this.parkedStand=index<3?[-20,0,20][index]:-43;this.resetInitial();planes.push(this)}
+ resetInitial(){if(this.name==='Sparrow'){this.pos.set(42,1.12,18);this.heading=Math.PI;this.beginTakeoff(true)}else if(this.name==='Kestrel'){this.pos.set(0,1.12,0);this.heading=-Math.PI/2;this.state='boarding';this.status='BOARDING 3 PAX';this.stateTime=-4}else if(this.name==='Bumblebee'){this.pos.set(-36,1.12,8);this.heading=0;this.state='holding';this.status='HOLD SHORT';this.holdDir=-1}else{this.pos.set(-43,1.4,-1);this.state='rotorIdle';this.status='HELIPAD';this.stateTime=-7}this.sync()}
+ say(msg){radio(this.name,msg)}
+ releaseRunway(){if(runwayLock===this)runwayLock=null}
+ // 航点是否已越过：用"到航点的矢量"与当前航向的点积判断，配合垂直于航线的偏移容差。
+ waypointPassed(target){const dx=target.x-this.pos.x,dz=target.z-this.pos.z;const dist=Math.hypot(dx,dz);if(dist>70)return false;const along=dx*Math.cos(this.heading)+dz*Math.sin(this.heading);return along<2}
+ // 航段完成判定：按"沿航段方向已飞过的距离"判断，几何上与航线严格一致。
+ legComplete(state,target){
+   const d=this.holdDir||runwayDir();
+   if(state==='crosswind')return this.pos.z<=-34+8;
+   if(state==='downwind')return d===1?this.pos.x<=-105+8:this.pos.x>=105-8;
+   if(state==='base')return this.pos.z>=18-8;
+   if(state==='goAround')return this.pos.z<=-34+8;
+   if(state==='lowpass')return d===1?this.pos.x<=-105+8:this.pos.x>=105-8;
+   return Math.hypot(this.pos.x-target.x,this.pos.z-target.z)<20;
+ }
+ setState(s,status){this.state=s;this.status=status||s.toUpperCase();this.stateTime=0}
+ beginTakeoff(initial=false){const d=runwayDir();this.holdDir=d;this.pos.set(-d*42,1.12,18);this.heading=d===1?0:Math.PI;this.speed=0;this.pitch=0;this.bank=0;this.throttle=1;runwayLock=this;this.setState('takeoff','GROUND ROLL');if(!initial)this.say(`跑道 ${activeRunway}，开始起飞滑跑。`)}
+ request(){if(this.state==='parked'||this.state==='rotorIdle'){if(this.name==='Rotor 5'){this.setState('rotorTakeoff','LIFTING');this.say('垂直起飞，绕场一圈。')}else this.planTaxiOut()}else if(['upwind','crosswind','downwind','base','final','cruise'].includes(this.state)){this.lowPass=true;this.say('请求低空通场。');radio('TOWER',`${zhName(this.name)}，可以低空通场，不得低于 3 米。`)}else toast(`${zhName(this.name)}${zhStatus(this.status)}`)}
+ planTaxiOut(){if(!this.fueled){toast(`${zhName(this.name)}正在等待加油`);return}const d=runwayDir();this.holdDir=d;this.taxiPath=[[this.parkedStand,8],[-d*36,8],[-d*36,14.8]];this.taxiIndex=0;this.setState('taxiOut','TAXI OUT');this.say(`滑行至跑道 ${activeRunway} 等待点。`)}
+ planTaxiIn(){const d=this.holdDir;const ahead=connectors.filter(x=>d===1?x>this.pos.x+1:x<this.pos.x-1).sort((a,b)=>d===1?a-b:b-a);const free=ahead.find(x=>!planes.some(p=>p!==this&&p.connector===x));const cx=free??ahead[0]??connectors.reduce((a,b)=>Math.abs(b-this.pos.x)<Math.abs(a-this.pos.x)?b:a);this.connector=cx;this.taxiPath=[[cx,18],[cx,8],[this.parkedStand,8],[this.parkedStand,0]];this.taxiIndex=0;this.setState('taxiIn','TAXI IN · PRIORITY');this.heading=d===1?0:Math.PI}
+ update(dt){this.stateTime+=dt;if(this.model.prop)this.model.prop.rotation.x+=dt*(4+this.speed*.8);if(this.model.rotor){this.model.rotor.rotation.y+=dt*15;this.model.tailRotor.rotation.x+=dt*19}if(this.model.gear?.userData.retract){const target=(this.pos.y>7&&!['final','landing','takeoff'].includes(this.state))?0:1;this.model.gear.scale.y+=(target-this.model.gear.scale.y)*dt*3;this.gearDown=target>.5}if(this.stateTime>0){if(this.model.heli)this.updateRotor(dt);else if(['takeoff','landing','bounce'].includes(this.state))this.updateGroundFlight(dt);else if(['taxiOut','taxiIn'].includes(this.state))this.updateTaxi(dt);else if(this.state==='holding')this.updateHolding(dt);else if(this.state==='boarding')this.updateBoarding(dt);else if(['parked','rotorIdle'].includes(this.state)){}else this.updateFlight(dt)}this.sync();this.watchdog(dt)}
+ sync(){this.g.position.copy(this.pos);this.g.rotation.order='YXZ';this.g.rotation.set(this.roll,-this.heading,this.pitch);if(this.model.nav){const night=envMix>.35;this.model.nav.red.visible=night;this.model.nav.green.visible=night;this.model.nav.strobe.visible=night&&Math.sin(simTime*9+this.index)>.75}}
+ watchdog(dt){const moving=!['parked','boarding','rotorIdle','holding'].includes(this.state);if(moving&&this.pos.distanceToSquared(this.lastPos)<.0025)this.stuckTime+=dt;else this.stuckTime=0;if(this.stuckTime>90){this.stuckTime=0;if(this.state.startsWith('taxi')){this.pos.x+=Math.sign(this.taxiPath[this.taxiIndex]?.[0]-this.pos.x||1)*3;radio('TOWER',`${zhName(this.name)}，看门狗解除滑行等待，谨慎通过。`)}else{this.speed=Math.max(this.speed,20);this.pos.y=Math.max(this.pos.y,5)}}this.lastPos.copy(this.pos)}
+ updateGroundFlight(dt){const d=this.holdDir;this.heading=d===1?0:Math.PI;this.roll=0;this.bank=0;const rho=1.225,drag=.5*rho*this.speed*this.speed*this.S*this.cd;let accel=(this.throttle*this.power/Math.max(this.speed,8)-drag)/this.mass;
+ if(this.state==='takeoff'){this.throttle=1;this.speed=Math.max(0,this.speed+(accel-1.1)*dt);if(this.speed>this.vr)this.pitch+=(THREE.MathUtils.degToRad(9)-this.pitch)*dt*2;const lift=.5*rho*this.speed*this.speed*this.S*(.35+Math.max(0,this.pitch)*10);if(this.speed>this.vr&&lift>this.mass*9.81){this.vs+=((lift-this.mass*9.81)/this.mass)*dt;this.pos.y+=this.vs*dt;this.status='ROTATE · LIFTOFF';if(this.pos.y>2.2){this.releaseRunway();this.setState('upwind','UPWIND · CLIMB');this.say('已离地。')}}this.pos.x+=d*this.speed*dt;if(Math.abs(this.pos.x)>47&&this.pos.y<2)this.beginTakeoff()}
+ else if(this.state==='bounce'){this.throttle=.25;this.speed+=(-drag/this.mass-.6)*dt;this.vs-=9.81*dt;this.pos.y+=this.vs*dt;this.pos.x+=d*this.speed*dt;if(this.pos.y<=1.12){this.pos.y=1.12;this.vs=0;this.setState('landing','TOUCHDOWN · ROLLOUT')}}
+ else{this.throttle=0;this.speed=Math.max(0,this.speed-(drag/this.mass+2.2)*dt);this.pitch*=Math.max(0,1-dt*5);this.pos.x+=d*this.speed*dt;this.pos.y=1.12;if(wetness>.35&&this.speed>4&&Math.random()<dt*18)spawnParticle(this.pos.clone().add(new THREE.Vector3(-d*2,-.8,0)),'#d5e2db');if(this.stateTime>.08&&this.name==='Sparrow'&&this.landings<=2){this.setState('takeoff','TOUCH & GO · '+this.landings+'/2');this.pitch=THREE.MathUtils.degToRad(8);this.throttle=1;runwayLock=this;this.say(`第 ${this.landings} 次连续起落，加油门。`)}else if(this.speed<3||Math.abs(this.pos.x)>43){this.planTaxiIn();this.releaseRunway();this.say('已从第一个空闲连接口脱离跑道。')}}}
+ updateHolding(){this.speed=0;this.pos.y=1.12;const finalTraffic=planes.some(p=>p!==this&&p.state==='final');if(!runwayLock&&!finalTraffic&&this.stateTime>2){if(this.holdDir!==runwayDir()){this.planTaxiOut();radio('TOWER',`${zhName(this.name)}，跑道已更换，请在等待点重新规划。`)}else this.beginTakeoff()}else this.status=runwayLock?'HOLD · RWY OCCUPIED':'HOLD · FINAL TRAFFIC'}
+ updateBoarding(){if(this.stateTime>12){this.fueled=true;this.planTaxiOut();this.say('三名乘客与行李已登机，可以滑行。')}}
+ updateTaxi(dt){this.pos.y=1.12;this.pitch=0;this.bank=0;const target=this.taxiPath[this.taxiIndex];if(!target){this.connector=null;this.reserved=null;if(this.state==='taxiOut'){this.setState('holding','HOLD SHORT');this.holdDir=this.taxiPath.length?Math.sign(this.pos.x||1)*-1:runwayDir();this.holdDir=this.pos.x<0?1:-1}else{this.setState('parked','PARKED · NEEDS FUEL');this.heading=-Math.PI/2;this.needsFuel=true;this.fueled=false;this.onArrival()}return}const dx=target[0]-this.pos.x,dz=target[1]-this.pos.z,dist=Math.hypot(dx,dz);if(dist<.6){this.taxiIndex++;return}const desired=Math.atan2(dz,dx);this.heading+=angleDiff(desired,this.heading)*Math.min(1,dt*3);const range=[Math.min(this.pos.x,target[0])-this.model.wing,Math.max(this.pos.x,target[0])+this.model.wing];this.reserved=range;let allowed=taxiClear(this,range);/* 车辆主动避让飞机；飞机不再把车当障碍，避免互相等待 */this.targetSpeed=allowed?Math.min(4,dist):0;this.speed+=(this.targetSpeed-this.speed)*Math.min(1,dt*2.5);this.waitTick=allowed?0:(this.waitTick||0)+dt;this.status=allowed?(this.state==='taxiIn'?'TAXI IN · PRIORITY':'TAXI · RESERVED'):'TAXI HOLD · LANE BUSY';this.pos.x+=Math.cos(this.heading)*this.speed*dt;this.pos.z+=Math.sin(this.heading)*this.speed*dt;if(wetness>.35&&this.speed>1&&Math.random()<dt*7)spawnParticle(this.pos.clone().add(new THREE.Vector3(0,-.7,0)),'#d5e2db');if(this.taxiIndex>=2)this.connector=null}
+ onArrival(){if(this.name==='Kestrel'){this.status='DEPLANING 3 PAX';startPassengers(false);this.say('已入位，三名乘客与行李送往航站楼。')}else radio('GROUND',`${zhName(this.name)}，引导员已接手，加油车已派出。`)}
+ updateFlight(dt){
+  if(this.state==='boarding'||this.state==='parked')return;
+  const d=this.holdDir||runwayDir(),rho=1.225,cruise=this.cruise;
+
+  // 离场：飞出画面，计时后从画面外重新进入顺风段
+  if(this.state==='away'){this.throttle=.7;if(this.stateTime>13){this.pos.set(-d*110,38,-40);this.heading=d===1?0:Math.PI;this.setState('downwind','RETURN · DOWNWIND');this.legTime=0;this.say('返场，加入顺风段。')}return}
+
+  // 特技：筋斗
+  if(this.state==='loop'){this.throttle=1;const radius=9,omega=this.speed/radius;this.loopAngle+=omega*dt;this.pitch=this.loopAngle;this.pos.x+=Math.cos(this.heading)*this.speed*Math.cos(this.loopAngle)*dt;this.pos.z+=Math.sin(this.heading)*this.speed*Math.cos(this.loopAngle)*dt;this.pos.y+=this.speed*Math.sin(this.loopAngle)*dt;this.status=`LOOP ${this.loops+1}/2 · SMOKE ON`;spawnParticle(this.pos.clone(),'#e9e4d7',true);if(this.loopAngle>=Math.PI*2){this.loops++;this.loopAngle=0;this.pitch=0;if(this.loops>=2){this.setState('roll','AILERON ROLL');this.roll=0}else this.pos.y=Math.max(this.pos.y,12)}return}
+
+  // 特技：横滚
+  if(this.state==='roll'){this.throttle=.8;this.roll+=dt*3.8;this.pos.x+=Math.cos(this.heading)*this.speed*dt;this.pos.z+=Math.sin(this.heading)*this.speed*dt;this.pos.y=Math.max(12,this.pos.y);this.speed+=((this.power/Math.max(this.speed,10)-.5*rho*this.speed*this.speed*this.S*this.cd)/this.mass)*dt;spawnParticle(this.pos.clone(),'#e9e4d7',true);if(this.roll>=Math.PI*2){this.roll=0;this.setState('upwind','REJOIN · UPWIND');this.legTime=0;this.say('两个筋斗与一个横滚完成，重新加入航线。')}return}
+
+  let target=new THREE.Vector3(),targetSpd=cruise,gammaGoal=0;
+
+  // 烟雾通场（观众线前）
+  if(this.state==='smokePass'){
+    target.set(d*60,11,29);targetSpd=30;this.status='SMOKE PASS · CROWD LINE';
+    spawnParticle(this.pos.clone().add(new THREE.Vector3(-Math.cos(this.heading)*2,0,-Math.sin(this.heading)*2)),'#eee8da',true);
+    if(this.pos.x*d>52){this.setState('loop','LOOP 1/2');this.loopAngle=0;this.loops=0;this.pos.y=Math.max(12,this.pos.y)}
+  }
+  else if(this.state==='final'){
+    const tx=-d*42,distance=Math.abs(this.pos.x-tx);
+    target.set(tx,1.12,18);
+    const headwind=Math.max(0,-windVec.x*Math.cos(this.heading)-windVec.z*Math.sin(this.heading));
+    targetSpd=this.approach+headwind*.5;
+    const along=Math.max(0,(this.pos.x-tx)*d);target.y=Math.min(26,along*.24+1.12);
+    if(distance<30&&!runwayLock){runwayLock=this;this.status='SHORT FINAL · RWY CLEAR'}
+    if(distance<30&&runwayLock&&runwayLock!==this){this.goAround('跑道被占用，复飞。');return}
+    if((d===1&&this.pos.x>52)||(d===-1&&this.pos.x<-52)){this.goAround('错过进近，复飞。');return}
+    if(distance<24&&this.pos.y<6.5&&Math.abs(this.pos.z-18)>26){this.goAround('未对正跑道，复飞。');return}
+    if(distance<24&&this.pos.y<6.5){this.setState('flare','FLARE');this.flareTime=0;this.say('拉平。')}
+  }
+  else if(this.state==='flare'){
+    this.flareTime+=dt;targetSpd=this.approach*.8;target.set(this.pos.x+d*18,1.12,18);gammaGoal=-.06;this.throttle=.12;
+    const headwind=Math.max(0,-windVec.x*Math.cos(this.heading)-windVec.z*Math.sin(this.heading));targetSpd=this.approach*.8+headwind*.3;
+    if(this.flareTime>9){this.goAround('拉平过长，复飞。');return}
+    if(this.pos.y<=1.14){
+      if(Math.abs(this.pos.z-18)>7){this.pos.y=3;this.goAround('偏离跑道，复飞。');return}
+      const impact=Math.abs(this.vs);
+      this.pos.y=1.12;this.vs=0;this.roll=0;this.bank=0;this.heading=d===1?0:Math.PI;
+      this.landings++;this.legTime=0;
+      if(impact>2.4&&Math.random()<.65&&this.name!=='Kestrel'){this.vs=2.1;this.pos.y=1.26;this.setState('bounce','BOUNCE · RECOVER');this.say('轻微弹跳，继续带杆。')}
+      else{this.setState('landing','TOUCHDOWN · DECELERATE');this.say('接地。')}
+      radio('TOWER',`${zhName(this.name)}，跑道 ${activeRunway}，请滑到第一个空闲连接口脱离。`);
+    }
+  }
+  else{
+    // —— 矩形航线：逆风 → 侧风 → 顺风 → 基线，四个角按跑道方向镜像 ——
+    // 基线在跑道延长线外侧，且离跑道头约 100 单位，给五边留出下降距离。
+    // 坐标约定：跑道 27 时 d=-1，着陆朝 -x，跑道头在 x=+42。
+    // 因此基线要落在 +x 侧远处（X4 与 d 反号），才能沿 -x 对正着陆。
+    const X1=d*58, X2=d*58, X3=-d*58, X4=-d*115;
+    if(this.state==='upwind'){
+      target.set(X1,27,18);this.status='UPWIND · CLIMB';
+      if(this.name==='Kestrel'&&this.mission===0){target.set(d*130,48,18)}
+      const done=this.pos.x*d>44;
+      if(done&&this.pos.y>18){
+        if(this.name==='Kestrel'&&this.mission===0){this.mission=1;this.setState('away','DEPARTED · OFF ISLAND');this.say('离场飞出画面，稍后返场。');return}
+        if(this.name==='Bumblebee'&&this.mission===0){this.mission=1;this.setState('smokePass','SMOKE PASS');return}
+        this.setState(this.lowPass?'lowpass':'crosswind',this.lowPass?'LOW PASS':'CROSSWIND');this.legTime=0;return
+      }
+    }
+    else if(this.state==='crosswind'){
+      target.set(X2,30,-26);this.status='CROSSWIND';
+      if(this.pos.z<-20){this.setState('downwind','DOWNWIND');this.legTime=0;return}
+    }
+    else if(this.state==='downwind'){
+      target.set(X3,28,-26);this.status='DOWNWIND';
+      if(this.pos.x*d<-50){this.baseTurn=0;this.setState('base','BASE');this.legTime=0;return}
+    }
+    else if(this.state==='base'){
+      // 基线：飞向跑道头外侧延长线上的一点，对正后交五边；超时也交，由五边自己修
+      target.set(-d*108,12,18);this.status='BASE';targetSpd=this.approach;
+      const runwayHeading=d===1?0:Math.PI;
+      const aligned=Math.abs(angleDiff(runwayHeading,this.heading))<0.75;
+      const nearLine=Math.abs(this.pos.z-18)<40;
+      if((aligned&&nearLine&&this.pos.y<26)||this.stateTime>15){
+        this.setState('final','FINAL');this.legTime=0;this.say(`最后进近，跑道 ${activeRunway}。`);return
+      }
+    }
+    else if(this.state==='goAround'){
+      target.set(X2,30,-26);targetSpd=cruise;this.status='GO AROUND · CLIMB';
+      if(this.pos.z<-20){this.setState('downwind','DOWNWIND');this.legTime=0;return}
+    }
+    else if(this.state==='lowpass'){
+      target.set(d*60,9,18);targetSpd=cruise*.9;this.status='LOW PASS';
+      if(this.pos.x*d>50){this.lowPass=false;this.setState('crosswind','REJOIN · CROSSWIND');this.legTime=0;return}
+    }
+    else{target.set(d*58,27,18)}
+  }
+
+  const to=target.clone().sub(this.pos),dist=to.length();
+  let desired=Math.atan2(to.z,to.x);
+  // 进近：始终对准跑道中心线，横向偏差做比例修正
+  if(this.state==='final'||this.state==='flare'){
+    const runwayHeading=d===1?0:Math.PI;
+    const lateralV=Math.sin(this.heading)*this.speed+windVec.z;   // 侧向速度（+z 为正）
+    // z 偏大(+z)时需朝 -z 修正；d=1 朝 +x 飞，向 -z 转 => heading 变小 => 取负号。
+    const err=(this.pos.z-18);
+    // 强比例修正：偏差 20 单位即约 30° 的航向修正，能明显压回中心线
+    const correction=THREE.MathUtils.clamp(err*.055-lateralV*.05,-.85,.85);
+    desired=runwayHeading+(d===1?-correction:correction);
+  }
+  let turn=angleDiff(desired,this.heading);
+  // 坡度上限 32°，转弯半径约 55 单位，能装进这座岛
+  const bankGoal=THREE.MathUtils.clamp(turn*1.8,-.78,.78);
+  this.bank+=(bankGoal-this.bank)*Math.min(1,dt*2.8);
+  const turnRate=9.81*Math.tan(this.bank)/Math.max(this.speed,12);
+  this.heading+=turnRate*dt;this.roll=this.bank;
+
+  if(this.state!=='flare')gammaGoal=THREE.MathUtils.clamp(Math.atan2(to.y,Math.max(6,Math.hypot(to.x,to.z))),-.26,.16);
+  this.throttle=THREE.MathUtils.clamp(this.throttle+(targetSpd-this.speed)*.02,-.05,1);
+  const Cl=.3+Math.max(0,this.pitch)*3.7,drag=.5*rho*this.speed*this.speed*this.S*(this.cd+.035*Cl*Cl);
+  const thrust=this.throttle*this.power/Math.max(this.speed,10);
+  this.speed=Math.max(9,this.speed+((thrust-drag)/this.mass-9.81*Math.sin(this.pitch))*dt);
+  const gamma=THREE.MathUtils.clamp(gammaGoal,-.14,.16),aoa=THREE.MathUtils.clamp((targetSpd/this.speed-1)*.09+.035,-.025,.14),pitchGoal=gamma+aoa;
+  this.pitch+=(pitchGoal-this.pitch)*Math.min(1,dt*2.8);
+  this.vs=this.speed*Math.sin(this.pitch);
+  this.pos.x+=(Math.cos(this.heading)*this.speed+windVec.x)*dt;
+  this.pos.z+=(Math.sin(this.heading)*this.speed+windVec.z)*dt;
+  this.pos.y+=this.vs*dt;
+  const overRunway=Math.abs(this.pos.z-18)<16&&Math.abs(this.pos.x)<55;
+  if(!overRunway&&this.pos.y<3){this.pos.y=3;this.vs=Math.max(0,this.vs)}
+  if(this.state==='final'){this.status=`FINAL · ${Math.round(this.speed*1.943)} KT · CRAB ${Math.round(Math.abs(turn)*57.3)}°`}
+ }
+ goAround(msg){this.releaseRunway();this.setState('goAround','GO AROUND · CLIMB');this.throttle=1;this.pos.y=Math.max(this.pos.y,3);this.say(msg);radio('TOWER',`${zhName(this.name)}，复飞。从侧风段重新汇入，不要直接切五边。`)}
+ updateRotor(dt){if(this.state==='rotorIdle'){this.speed=0;if(this.mission===0&&this.stateTime>10){this.mission=1;this.setState('rotorTakeoff','LIFTING');this.say('垂直起飞，绕场一圈。')}return}if(this.state==='rotorTakeoff'){this.pos.y+=dt*2.4;this.status='VERTICAL TAKEOFF';if(this.pos.y>14){this.setState('rotorCircuit','CIRCUIT · ACCEL');this.rotorWP=0;this.say('绕场一圈后回直升机坪。')}return}if(this.state==='rotorCircuit'){const wps=[[-43,18,20],[5,22,25],[40,16,0],[5,18,-25],[-43,14,-1]],t=wps[this.rotorWP],target=new THREE.Vector3(t[0],t[1],t[2]);if(this.pos.distanceTo(target)<5){this.rotorWP++;if(this.rotorWP>=wps.length){this.setState('rotorLand','LANDING · HELIPAD');return}}const desired=target.clone().sub(this.pos).normalize().multiplyScalar(18),acc=desired.sub(this.vel).multiplyScalar(.65);this.vel.addScaledVector(acc,dt);this.pos.addScaledVector(this.vel,dt);this.pitch=THREE.MathUtils.clamp(acc.x*.025,-.35,.35);this.roll=THREE.MathUtils.clamp(-acc.z*.025,-.35,.35);this.heading=Math.atan2(this.vel.z,this.vel.x);this.pos.y=Math.max(3,this.pos.y);return}if(this.state==='rotorLand'){const target=new THREE.Vector3(-43,1.4,-1),to=target.clone().sub(this.pos);this.vel.addScaledVector(to.clone().multiplyScalar(.45).sub(this.vel),dt);this.pos.addScaledVector(this.vel,dt);this.pitch=this.vel.x*.015;this.roll=-this.vel.z*.015;if(this.pos.distanceTo(target)<.5){this.pos.copy(target);this.vel.set(0,0,0);this.setState('rotorIdle','HELIPAD · SHUTDOWN');this.needsFuel=true;this.fueled=false;this.onArrival()}}}
+}
+function angleDiff(a,b){return Math.atan2(Math.sin(a-b),Math.cos(a-b))}
+// 界面层的中文状态映射：飞机内部仍用英文状态码，只在显示时翻译。
+const STATUS_ZH=[
+[/^BOARDING 3 PAX/,()=>'登机中 · 3 名乘客'],
+[/^DEPLANING 3 PAX/,()=>'下机中 · 3 名乘客'],
+[/^GROUND ROLL/,()=>'起飞滑跑'],
+[/^ROTATE · LIFTOFF/,()=>'抬轮 · 离地'],
+[/^UPWIND · CLIMB/,()=>'逆风段 · 爬升'],
+[/^UPWIND/,()=>'逆风段'],
+[/^CROSSWIND/,()=>'侧风段'],
+[/^DOWNWIND/,()=>'顺风段'],
+[/^BASE/,()=>'基线段'],
+[/^FINAL · (.+)/,(m,a)=>`最后进近 · ${a}`],
+[/^SHORT FINAL · RWY CLEAR/,()=>'短五边 · 跑道空闲'],
+[/^SHORT FINAL/,()=>'短五边'],
+[/^FLARE/,()=>'拉平'],
+[/^TOUCH & GO · (.+)/,(m,a)=>`连续起落 · ${a}`],
+[/^TOUCHDOWN · DECELERATE/,()=>'接地 · 减速'],
+[/^TOUCHDOWN · ROLLOUT/,()=>'接地 · 滑跑'],
+[/^BOUNCE · RECOVER/,()=>'弹跳 · 修正'],
+[/^GO AROUND · CLIMB/,()=>'复飞 · 爬升'],
+[/^HOLD · RWY OCCUPIED/,()=>'等待 · 跑道被占用'],
+[/^HOLD · FINAL TRAFFIC/,()=>'等待 · 五边有飞机'],
+[/^HOLD SHORT/,()=>'等待点等待'],
+[/^TAXI OUT/,()=>'滑行出位'],
+[/^TAXI IN · PRIORITY/,()=>'滑入 · 进场优先'],
+[/^TAXI · RESERVED/,()=>'滑行 · 已预留'],
+[/^TAXI HOLD · LANE BUSY/,()=>'滑行等待 · 车道占用'],
+[/^PARKED · NEEDS FUEL/,()=>'已停稳 · 待加油'],
+[/^PARKED · READY/,()=>'已停稳 · 可出发'],
+[/^PARKED/,()=>'已停稳'],
+[/^DEPARTED · OFF ISLAND/,()=>'已离场 · 飞离画面'],
+[/^RETURN · DOWNWIND/,()=>'返场 · 顺风段'],
+[/^REJOIN · UPWIND/,()=>'重新汇入 · 逆风段'],
+[/^REJOIN · CROSSWIND/,()=>'重新汇入 · 侧风段'],
+[/^RWY CHANGE · REJOIN/,()=>'换跑道 · 重新汇入'],
+[/^SMOKE PASS · CROWD LINE/,()=>'烟雾通场 · 观众线'],
+[/^SMOKE PASS/,()=>'烟雾通场'],
+[/^LOOP (\d)\/2 · SMOKE ON/,(m,a)=>`筋斗 ${a}/2 · 拉烟`],
+[/^LOOP (\d)\/2/,(m,a)=>`筋斗 ${a}/2`],
+[/^AILERON ROLL/,()=>'横滚'],
+[/^LIFTING/,()=>'垂直起飞'],
+[/^VERTICAL TAKEOFF/,()=>'垂直起飞'],
+[/^CIRCUIT · ACCEL/,()=>'绕场 · 加速'],
+[/^LANDING · HELIPAD/,()=>'降落 · 直升机坪'],
+[/^HELIPAD · SHUTDOWN/,()=>'直升机坪 · 关车'],
+[/^HELIPAD/,()=>'直升机坪'],
+[/^REFUELING · (\d+)%/, (m,a)=>`加油中 · ${a}%`],
+[/^WAITING FOR FUEL/,()=>'等待加油'],
+[/^LOW PASS/,()=>'低空通场']
+];
+function zhStatus(s){const t=String(s||'');for(const [re,fn] of STATUS_ZH){const m=t.match(re);if(m)return fn(m,...m.slice(1))}return t}
+function zhName(n){return ({'Sparrow':'麻雀','Kestrel':'红隼','Bumblebee':'熊蜂','Rotor 5':'旋翼 5','BUMBLEBEE':'熊蜂','ROTOR 5':'旋翼 5','TOWER':'塔台','GROUND':'地面'})[n]||n}
+function taxiClear(plane,range){
+ // 等待过久则强制放行，避免任何形式的互相礼让死锁
+ if((plane.waitTick||0)>8){plane.waitTick=0;return true}
+ const others=planes.filter(p=>p!==plane&&p.reserved&&(p.state.startsWith('taxi')||p.state==='holding'));
+ for(const p of others){
+  // 车道判定：只有同一条车道才构成冲突（停机坪 z≈0-2、滑行道 z≈8、连接口 z≈8-18）
+  const laneOf=(v)=>v.pos.z>14?'conn':v.pos.z>5?'taxi':'apron';
+  const la=laneOf(plane),lb=laneOf(p);
+  // 进场优先只在滑行道/连接口上生效；停机坪内互相不阻塞
+  if(p.state==='taxiIn'&&plane.state!=='taxiIn'&&la!=='apron'&&lb!=='apron'&&la===lb)return false;
+  if(plane.state==='taxiIn'&&p.state!=='taxiIn')continue;
+  if(la!==lb)continue;
+  const overlap=range[0]<p.reserved[1]&&range[1]>p.reserved[0];
+  if(!overlap)continue;
+  // 同车道区间重叠：更靠前的一架先行
+  const dir=plane.holdDir||runwayDir();
+  if(p.pos.x*dir>plane.pos.x*dir)return false;
+ }
+ return true
+}
+for(const [i,c] of configs.entries())new Aircraft(c,i);
+const sparrow=planes[0],kestrel=planes[1],bumblebee=planes[2],rotor=planes[3];
+
+// ---------- Ground operations: people, fuel, luggage and one-way vans ----------
+function vehicle(color,scale=1){const g=group(scene);box(g,0,.65,0,3.4*scale,1.1*scale,1.7*scale,color);box(g,.7*scale,1.35*scale,0,1.5*scale,.65*scale,1.55*scale,M.white);for(const x of [-1,1])for(const z of [-.8,.8])box(g,x*scale,.2,z*scale,.5*scale,.5*scale,.3*scale,M.black);return g}
+const fuelTruck=vehicle(M.yellow,1.15);fuelTruck.position.set(44,.35,-6);box(fuelTruck,-.5,1.65,0,1.9,.8,1.45,M.white);let fuelTarget=null,fuelTimer=0;
+const tractor=vehicle(M.orange,.72);tractor.position.set(10,.25,-7);const cart=group(tractor,-2.7,.1,0);box(cart,0,.35,0,2,.35,1.2,M.dark);for(let i=0;i<3;i++)box(cart,-.6+i*.6,.75,0,.5,.55,.8,i%2?M.pink:M.blue);let luggageDir=1;
+const vans=[vehicle(M.white,.85),vehicle(M.orange,.85)];const vanPaths=[[[34,.3,5],[-32,.3,5],[-10,.3,5],[-10,.3,-8],[34,.3,-8],[34,.3,5]],[[10,.3,5],[-32,.3,5],[-10,.3,5],[-10,.3,-8],[34,.3,-8],[34,.3,5],[10,.3,5]]];vans.forEach((v,i)=>{v.position.fromArray(vanPaths[i][0]);v.wp=1;v.speed=0});
+function updateVans(dt){vans.forEach((v,idx)=>{const path=vanPaths[idx],t=new THREE.Vector3().fromArray(path[v.wp]),to=t.clone().sub(v.position),dist=to.length();if(dist<.8){v.wp=(v.wp+1)%path.length;return}let stop=false;for(const p of planes){if(!p.state.startsWith('taxi'))continue;const rel=v.position.clone().sub(p.pos);const fwd=new THREE.Vector3(Math.cos(p.heading),0,Math.sin(p.heading));const right=new THREE.Vector3(-Math.sin(p.heading),0,Math.cos(p.heading));const ahead=rel.dot(fwd),lateral=Math.abs(rel.dot(right));// 已在飞机行进路径内：车继续驶离，让飞机等待
+if(ahead>-1&&ahead<16&&lateral<p.model.wing+1)continue;// 就在机翼旁边横穿：停车让行
+if(lateral<p.model.wing+2.5&&ahead>-2&&ahead<7)stop=true}v.speed+=((stop?0:4.2)-v.speed)*Math.min(1,dt*3);v.position.addScaledVector(to.normalize(),v.speed*dt);v.rotation.y=-Math.atan2(to.z,to.x)})}
+const people=[];function person(color=M.blue){const g=group(scene);box(g,0,.75,0,.45,1,.4,color);box(g,0,1.5,0,.42,.42,.42,mat('skin','#d7b28c'));box(g,-.13,.2,0,.14,.5,.16,M.dark);box(g,.13,.2,0,.14,.5,.16,M.dark);return g}
+for(let i=0;i<3;i++){const g=person(i===0?M.orange:M.blue);g.position.set(5+i*.7,.3,-10);people.push({g,offset:i,active:true,dir:1})}const pilot=person(M.dark);pilot.position.set(3,.3,-10);
+function startPassengers(board){luggageDir=board?1:-1;people.forEach((p,i)=>{p.dir=board?1:-1;p.active=true;p.g.visible=true;p.g.position.set(...(board?[5+i,.3,-10]:[i*.7,.3,-2]));p.start=simTime+i*1.3})}
+startPassengers(true);
+function updatePeople(dt){people.forEach((p,i)=>{if(!p.active)return;const t=THREE.MathUtils.clamp((simTime-(p.start||0))/9,0,1),a=p.dir===1?new THREE.Vector3(5+i,.3,-10):new THREE.Vector3(i*.7,.3,-2),b=p.dir===1?new THREE.Vector3(i*.7,.3,-2):new THREE.Vector3(5+i,.3,-10);p.g.position.lerpVectors(a,b,t);p.g.position.y=.3+Math.abs(Math.sin(simTime*8+i))*.08;if(t>=1){p.active=false;if(p.dir===-1)p.g.visible=false}});const walk=(simTime%26)/26,triangle=walk<.5?walk*2:(1-walk)*2;pilot.position.lerpVectors(new THREE.Vector3(4,.3,-10),new THREE.Vector3(-1,.3,-1.5),triangle);pilot.position.y=.3+Math.abs(Math.sin(simTime*7))*.07;const nearest=planes.find(p=>p.state==='taxiIn'||p.state==='parked');if(nearest){const i=planes.indexOf(nearest);if(i<3){marshaller.visible=true;marshaller.position.set(nearest.parkedStand,.3,-3);marshaller.children[1].rotation.z=Math.sin(simTime*5)*.6;marshaller.children[2].rotation.z=-Math.sin(simTime*5)*.6}else marshaller.visible=false}}
+const marshaller=person(M.orange);box(marshaller,-.45,1.1,0,.12,.8,.12,M.orange);box(marshaller,.45,1.1,0,.12,.8,.12,M.orange);
+function updateGroundServices(dt){updateVans(dt);updatePeople(dt);const arrivals=planes.filter(p=>p.needsFuel&&p.state!=='taxiOut');if(!fuelTarget&&arrivals.length){fuelTarget=arrivals[0];fuelTimer=0;radio('GROUND',`加油车前往${zhName(fuelTarget.name)}，注意保持翼尖间距。`)}if(fuelTarget){const p=fuelTarget,target=new THREE.Vector3(p.parkedStand+p.model.wing+1.5,.35,p.pos.z);if(fuelTruck.position.distanceTo(target)>.6){const to=target.clone().sub(fuelTruck.position);fuelTruck.position.addScaledVector(to.normalize(),Math.min(3*dt,to.length()));fuelTruck.rotation.y=-Math.atan2(to.z,to.x);p.status='WAITING FOR FUEL'}else{fuelTimer+=dt;p.status=`REFUELING · ${Math.min(100,Math.round(fuelTimer/10*100))}%`;if(fuelTimer>10){p.needsFuel=false;p.fueled=true;p.status=p.name==='Kestrel'?'PARKED · READY':p.state==='rotorIdle'?'HELIPAD':'PARKED · READY';radio('GROUND',`${zhName(p.name)}，加油完毕，已退出翼尖范围。`);fuelTarget=null;fuelTimer=0}}}
+ const bagTarget=luggageDir===1?new THREE.Vector3(4,.25,-3):new THREE.Vector3(8,.25,-10);if(tractor.position.distanceTo(bagTarget)>1){const to=bagTarget.clone().sub(tractor.position);tractor.position.addScaledVector(to.normalize(),Math.min(dt*3,to.length()));tractor.rotation.y=-Math.atan2(to.z,to.x)}else if(simTime%18<.1)luggageDir*=-1}
+
+// ---------- Wind, day/night and runway state ----------
+let windMode='shift',windFrom=270,windSpeed=8,windVec=new THREE.Vector3(),weather='dry',wetness=0,timeMode='day',envTarget=0,runwaySwitchTimer=0;
+function updateWind(dt){if(windMode==='west')windFrom=270;else if(windMode==='east')windFrom=90;else windFrom=270+Math.sin(simTime*.045)*42+Math.sin(simTime*.013)*16;windSpeed=7.5+Math.sin(simTime*.11)*2.2;const calm=windMode==='shift'&&Math.sin(simTime*.025)>.78;if(calm)windSpeed=Math.max(0,windSpeed-8);const rad=THREE.MathUtils.degToRad(windFrom),knotsToUnits=.32;
+// windVec 是"风吹向"的矢量：气象风向是"风来自"的方位，需反向。
+windVec.set(-Math.sin(rad)*windSpeed*knotsToUnits,0,Math.cos(rad)*windSpeed*knotsToUnits);
+// 顺风判据：跑道 27 朝西（-x），风朝西吹即为顺风。跑道 09 朝东（+x）同理。
+const tail=(activeRunway==='27'&&windVec.x<0)||(activeRunway==='09'&&windVec.x>0);runwaySwitchTimer=tail?runwaySwitchTimer+dt:Math.max(0,runwaySwitchTimer-dt*2);if(runwaySwitchTimer>9){activeRunway=activeRunway==='27'?'09':'27';runwaySwitchTimer=0;radio('TOWER',`持续顺风，跑道 ${activeRunway} 改为使用。经顺风段重新汇入，不得直接切五边。`);for(const p of planes){if(['downwind','base','final','goAround'].includes(p.state)&&runwayLock!==p){p.holdDir=runwayDir();p.setState('crosswind','RWY CHANGE · REJOIN')}}}
+ const windDir=new THREE.Vector3().copy(windVec).normalize(),sag=THREE.MathUtils.clamp(1-windSpeed/9,0,1);sockRoot.rotation.y=-Math.atan2(windDir.z,windDir.x);sockSegments.forEach((s,i)=>{const len=1.05-i*.06;s.position.set((i+.5)*len,-sag*i*i*.16,0);s.rotation.z=-sag*.22*i});const deg=Math.round((windFrom+360)%360);document.getElementById('windBoard').textContent=`风 ${String(deg).padStart(3,'0')}° ${Math.round(windSpeed)} 节 · 跑道 ${activeRunway}`;document.getElementById('windSpeed').textContent=`${Math.round(windSpeed)} 节`;document.getElementById('windDeg').textContent=`${String(deg).padStart(3,'0')}° · 跑道 ${activeRunway}`;document.getElementById('windArrow').style.transform=`rotate(${deg+90}deg)`;document.getElementById('sockRead').textContent=windSpeed<2?'下垂':windMode==='shift'?'变化中':'稳定';thresholdBars.forEach(b=>{const active=(activeRunway==='09'&&b.end===-1)||(activeRunway==='27'&&b.end===1);b.mesh.material.color.set(active?'#72bd83':'#d85f4b');b.mesh.material.emissive.set(active?'#72bd83':'#d85f4b')})}
+const envs={day:{bg:'#b8d4d1',sun:'#fff4d8',sunI:3.35,hemi:3.15},dusk:{bg:'#d99a82',sun:'#ffbd83',sunI:1.8,hemi:1.35},night:{bg:'#142a35',sun:'#8ea7d0',sunI:.35,hemi:.55}};
+function updateEnvironment(dt){const target=timeMode==='night'?1:timeMode==='dusk'?.48:0;envTarget=target;const step=dt/1.6;envMix+=THREE.MathUtils.clamp(target-envMix,-step,step);const e=timeMode==='day'?envs.day:timeMode==='dusk'?envs.dusk:envs.night;scene.background.lerp(new THREE.Color(e.bg),Math.min(1,dt*3));sun.color.lerp(new THREE.Color(e.sun),Math.min(1,dt*3));sun.intensity+=(e.sunI-sun.intensity)*Math.min(1,dt*3);hemi.intensity+=(e.hemi-hemi.intensity)*Math.min(1,dt*3);const night=envMix>.25;nightMaterials.forEach(m=>m.emissiveIntensity=night?2.5:.12);terminalGlow.intensity=envMix*35;towerLight.intensity=envMix*25;M.glass.emissiveIntensity=envMix*1.7;airport.traverse(o=>{if(o.userData.light)o.userData.light.intensity=envMix*40});approachLamps.forEach((l,i)=>{l.material.emissiveIntensity=night&&((Math.floor(simTime*8)-i+24)%12<2)?5:.4});beacon.rotation.y+=dt*(night?4:2);rainGroup.visible=weather==='rain';wetness=THREE.MathUtils.clamp(wetness+dt*(weather==='rain'?.025:-.006),0,1);M.runway.color.copy(new THREE.Color('#4a5553')).lerp(new THREE.Color('#253c3e'),wetness*.65);M.concrete.color.copy(new THREE.Color('#a9aa9b')).lerp(new THREE.Color('#647878'),wetness*.45);puddleGroup.visible=wetness>.08;puddleMat.uniforms.wet.value=wetness;puddles.forEach((p,i)=>{const size=THREE.MathUtils.clamp((wetness-i*.07)*1.5,0,.95);p.scale.x=p.userData.full[0]*size;p.scale.z=p.userData.full[1]*size});rainDrops.forEach(d=>{d.position.y-=dt*35;d.position.x+=windVec.x*dt*2;if(d.position.y<0){d.position.y=55+Math.random()*15;d.position.x=(Math.random()-.5)*120}});document.getElementById('wetBar').style.width=`${wetness*100}%`;document.getElementById('wetText').textContent=`${Math.round(wetness*100)}%`;document.getElementById('weatherRead').textContent=weather==='rain'?'降雨 · 反光':'干燥'}
+function updateParticles(dt){for(let i=particles.length-1;i>=0;i--){const p=particles[i];p.life-=dt;p.o.position.addScaledVector(p.vel,dt);if(!p.smoke)p.vel.y-=8*dt;else p.o.scale.multiplyScalar(1+dt*.25);p.o.material.opacity=Math.max(0,p.life/(p.smoke?2.8:.65))*(p.smoke?.5:.8);if(p.life<=0){scene.remove(p.o);p.o.material.dispose();particles.splice(i,1)}}}
+
+// ---------- UI, picking and camera interaction ----------
+const radioEl=document.getElementById('radio');function radio(who,msg){const d=document.createElement('div');const label=who==='TOWER'?'塔台':who==='GROUND'?'地面':zhName(who);d.innerHTML=`<b>${label}</b> — ${msg}`;radioEl.appendChild(d);while(radioEl.children.length>8)radioEl.firstChild.remove()}
+let toastTimer;function toast(s){const t=document.getElementById('toast');t.textContent=s;t.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove('show'),2200)}
+function bindSeg(id,key,fn){document.getElementById(id).addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;document.querySelectorAll(`#${id} button`).forEach(x=>x.classList.toggle('active',x===b));fn(b.dataset[key])})}
+bindSeg('timeSeg','time',v=>timeMode=v);bindSeg('weatherSeg','weather',v=>{weather=v;radio('TOWER',v==='rain'?'开始降雨，跑道湿滑，刹车效应中等。':'场地转干，积水正在退去。')});bindSeg('windSeg','wind',v=>{windMode=v;radio('TOWER',`风向模式：${v==='shift'?'风向变化':v==='west'?'来自西侧':'来自东侧'}。`) });
+document.getElementById('themeBtn').onclick=()=>{const dark=document.documentElement.dataset.theme!=='dark';document.documentElement.dataset.theme=dark?'dark':'light';document.getElementById('themeBtn').textContent=dark?'◐ 浅色界面':'◐ 深色界面'};
+document.getElementById('pauseBtn').onclick=e=>{paused=!paused;e.target.textContent=paused?'继续':'暂停';document.querySelector('.live').textContent=paused?'Ⅱ 已暂停':'● 实时运行'};
+document.getElementById('sendBtn').onclick=()=>{const p=planes.find(p=>['parked','rotorIdle'].includes(p.state)&&p.fueled);if(p)p.request();else toast('所有飞机都在飞行、滑行或等待加油')};
+function buildTraffic(){const list=document.getElementById('trafficList');planes.forEach(p=>{const row=document.createElement('div');row.className='plane-row';row.innerHTML=`<i class="dot" style="background:${p.color}"></i><span class="plane-name">${zhName(p.name)}</span><span class="plane-state"></span>`;row.onclick=()=>p.request();list.appendChild(row);p.row=row})}buildTraffic();
+function setMode(pixel){pixelMode=pixel;document.getElementById('pixelBtn').classList.toggle('active',pixel);document.getElementById('rawBtn').classList.toggle('active',!pixel);makeTargets()}
+document.getElementById('pixelBtn').onclick=()=>setMode(true);document.getElementById('rawBtn').onclick=()=>setMode(false);
+document.getElementById('pixelSize').oninput=e=>{pixelScale=+e.target.value;document.getElementById('pixelRead').textContent=pixelScale+'×';makeTargets()};
+document.getElementById('paletteToggle').onchange=e=>postMat.uniforms.usePalette.value=e.target.checked?1:0;document.getElementById('ditherToggle').onchange=e=>postMat.uniforms.useDither.value=e.target.checked?1:0;document.getElementById('outlineToggle').onchange=e=>postMat.uniforms.useOutline.value=e.target.checked?1:0;
+function rotateCam(a){camYaw+=a}document.getElementById('rotL').onclick=()=>rotateCam(-Math.PI/4);document.getElementById('rotR').onclick=()=>rotateCam(Math.PI/4);
+let drag=null;const raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2();canvas.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY,yaw:camYaw,moved:false};canvas.setPointerCapture(e.pointerId)});canvas.addEventListener('pointermove',e=>{if(!drag)return;const dx=e.clientX-drag.x;if(Math.abs(dx)+Math.abs(e.clientY-drag.y)>5)drag.moved=true;camYaw=drag.yaw-dx*.006});canvas.addEventListener('pointerup',e=>{if(drag&&!drag.moved){const r=canvas.getBoundingClientRect();pointer.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);raycaster.setFromCamera(pointer,camera);const hits=raycaster.intersectObjects(scene.children,true);const ph=hits.find(h=>h.object.userData.aircraft);if(ph)ph.object.userData.aircraft.request();else{const wh=hits.find(h=>h.object.userData.windsock);if(wh){windMode=windMode==='west'?'east':windMode==='east'?'shift':'west';document.querySelectorAll('#windSeg button').forEach(b=>b.classList.toggle('active',b.dataset.wind===windMode));toast(`风${windMode==='shift'?'向变化中':windMode==='west'?'来自西侧':'来自东侧'}`)}}}drag=null});canvas.addEventListener('wheel',e=>{e.preventDefault();camZoom=THREE.MathUtils.clamp(camZoom*Math.exp(e.deltaY*.001),.65,1.8)},{passive:false});
+function resize(){const w=shell.clientWidth,h=shell.clientHeight;renderer.setSize(w,h,false);const aspect=w/h,halfH=47/camZoom;camera.left=-halfH*aspect;camera.right=halfH*aspect;camera.top=halfH;camera.bottom=-halfH;camera.updateProjectionMatrix()}new ResizeObserver(resize).observe(shell);resize();
+// 兜底：跑道锁的持有者若已离开跑道且不在起降状态，立即释放，避免锁永久悬挂。
+function auditRunwayLock(){if(!runwayLock)return;const p=runwayLock;const airborne=p.pos.y>3;const runwayStates=['takeoff','landing','bounce','flare','final'];const holdsRunway=runwayStates.includes(p.state)||Math.abs(p.pos.z-18)<7;if(!holdsRunway&&airborne)runwayLock=null;else if(!runwayStates.includes(p.state)&&!airborne&&p.state!=='taxiIn')runwayLock=null}
+function updateUI(){const arrPlane=planes.find(p=>['final','base','taxiIn'].includes(p.state));document.getElementById('dep').textContent=`${zhName(planes.find(p=>['takeoff','taxiOut','upwind'].includes(p.state))?.name)||'—'} · 跑道 ${activeRunway}`;document.getElementById('arr').textContent=`${arrPlane?zhName(arrPlane.name):'—'} · ${arrPlane?zhStatus(arrPlane.status):'暂无进场'}`;planes.forEach(p=>p.row.querySelector('.plane-state').textContent=zhStatus(p.status));const sec=6*3600+42*60+Math.floor(simTime*8),hh=String(Math.floor(sec/3600)%24).padStart(2,'0'),mm=String(Math.floor(sec/60)%60).padStart(2,'0'),ss=String(sec%60).padStart(2,'0');document.getElementById('clock').textContent=`${hh}:${mm}:${ss}`;document.getElementById('localTime').textContent=`${hh}:${mm}`}
+
+// ---------- Main loop ----------
+initPost();const clock=new THREE.Clock();let uiTimer=0,fpsTimer=0,frames=0;
+const mirrorCam=camera.clone();
+function render(){placeCamera();postMat.uniforms.nightFactor.value=envMix;const aspect=shell.clientWidth/shell.clientHeight,halfH=47/camZoom;camera.left=-halfH*aspect;camera.right=halfH*aspect;camera.top=halfH;camera.bottom=-halfH;camera.updateProjectionMatrix();if(wetness>.08){puddleGroup.visible=false;mirrorCam.copy(camera);mirrorCam.position.y=2*.35-camera.position.y;const reflectedTarget=camTarget.clone();reflectedTarget.y=2*.35-reflectedTarget.y;mirrorCam.up.set(0,-1,0);mirrorCam.lookAt(reflectedTarget);renderer.setRenderTarget(reflectionRT);renderer.render(scene,mirrorCam);puddleGroup.visible=true;puddleMat.uniforms.tReflection.value=reflectionRT.texture}if(pixelMode){renderer.setRenderTarget(rt);renderer.render(scene,camera);renderer.setRenderTarget(null);renderer.render(postScene,postCam)}else{renderer.setRenderTarget(null);renderer.render(scene,camera)}}
+function animate(){requestAnimationFrame(animate);let dt=Math.min(clock.getDelta(),.035);if(!paused){simTime+=dt;updateWind(dt);updateEnvironment(dt);planes.forEach(p=>p.update(dt));auditRunwayLock();updateGroundServices(dt);updateParticles(dt);spectators.forEach((s,i)=>s.rotation.y=Math.sin(simTime*.8+i)*.15)}render();uiTimer+=dt;fpsTimer+=dt;frames++;if(uiTimer>.25){updateUI();uiTimer=0}if(fpsTimer>1){document.getElementById('fps').textContent=`${Math.round(frames/fpsTimer)} FPS`;fpsTimer=0;frames=0}}
+setTimeout(()=>radio('Bumblebee','烟雾系统已备妥，请求进入观众线。'),5000);setTimeout(()=>radio('Rotor 5','直升机坪到本地绕场航线，确认畅通后起飞。'),9000);animate();
+</script>
+</body>
+</html>

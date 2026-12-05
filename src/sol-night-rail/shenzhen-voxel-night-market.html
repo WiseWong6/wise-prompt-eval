@@ -1,0 +1,11 @@
+<!doctype html>
+<html lang="zh-CN">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>深圳雨后体素夜市</title>
+<style>
+*{box-sizing:border-box}html,body{height:100%;margin:0;overflow:hidden}body{background:radial-gradient(ellipse at 51% 53%,#243150,#131b32 56%,#0b1021);color:#d9eeff;font:14px/1.55 system-ui,sans-serif}
+#view,canvas{position:absolute;inset:0;width:100%;height:100%;display:block}canvas{touch-action:none}canvas:focus-visible,button:focus-visible{outline:2px solid #70eecf;outline-offset:-2px}body[data-mode="orbit"] canvas{cursor:grab}body[data-mode="orbit"] canvas:active{cursor:grabbing}#orbit-bar{position:absolute;bottom:max(20px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100% - 32px);display:flex;align-items:center;gap:14px;padding:6px 7px 6px 15px;border:1px solid #638ab385;border-radius:12px;background:#12203aec;color:#a8c8e2}button{font:inherit;color:#d9fdf2;background:#25473e;border:1px solid #5aac9c;border-radius:7px;padding:8px 12px;cursor:pointer;min-height:40px}button:hover{background:#316252}[hidden]{display:none!important}#fallback{position:fixed;top:44%;left:50%;transform:translateX(-50%);text-align:center;padding:16px 20px;background:#1a253d}
+</style></head>
+<body data-mode="cinematic"><main id="view" aria-label="深圳雨后体素夜市三维模型"></main>
+<div id="orbit-bar" hidden><span>拖拽环绕 · 滚轮或双指缩放</span><button id="resume" type="button">继续巡航</button></div>
+<p id="fallback" hidden>需要支持 WebGL 2 的浏览器才能显示夜市。</p>
+<!--BUNDLE--></body></html>

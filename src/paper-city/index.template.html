@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="theme-color" content="#f8f7f1" />
+    <title>纸上都市</title>
+    <style>
+      /*STYLES*/
+    </style>
+  </head>
+  <body>
+    <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+      <symbol id="i-book" viewBox="0 0 42 38">
+        <path d="m2 20 12 4 8-4 7 4 12-5-18 13z" fill="#a96650" />
+        <path
+          d="m1.5 17.6 12.5 4.6 8.1-3.6 7.4 4.1 11-6.4-11.2 10.4-7.6-3.6-7.3 3.5z"
+          fill="#d69176"
+        />
+        <path d="m6.5 7 10.8 4.8 4.4 9.4L10.9 16z" fill="#93a594" />
+        <path d="m17.3 11.8 7.6-8.1-3.2 17.5z" fill="#c9876d" />
+        <path d="m24.9 3.7 4.8 8.6-8 8.9z" fill="#deb092" />
+        <path d="m29.7 12.3 6.8-4.1-3.8 9-11 4z" fill="#a5b7ad" />
+      </symbol>
+
+      <symbol id="i-play" viewBox="0 0 24 24">
+        <path d="m8 5 11 7-11 7z" fill="currentColor" stroke="none" />
+      </symbol>
+      <symbol id="i-pause" viewBox="0 0 24 24">
+        <path d="M8 5v14m8-14v14" stroke-width="3" />
+      </symbol>
+      <symbol id="i-reset" viewBox="0 0 24 24"><path d="M4 9a8 8 0 1 1-.2 6M4 4v5h5" /></symbol>
+      <symbol id="i-hand" viewBox="0 0 24 24">
+        <path
+          d="M8 13V6.5a1.5 1.5 0 0 1 3 0V12 4.5a1.5 1.5 0 0 1 3 0V12 6.5a1.5 1.5 0 0 1 3 0v6-3a1.5 1.5 0 0 1 3 0v5c0 4-2.6 6.5-6.8 6.5-2.6 0-4.4-1.1-6-3.1L3 12.7c-1.3-1.8.6-3.4 2-2.2z"
+        />
+      </symbol>
+      <symbol id="i-fold" viewBox="0 0 24 24">
+        <path d="m2 17 6-10 8 10 6-10M8 8v8m8-8v8" stroke-dasharray="0" />
+        <path d="M2 20h20" opacity=".4" />
+      </symbol>
+    </svg>
+    <header class="masthead">
+      <div class="brand">
+        <svg aria-hidden="true"><use href="#i-book" /></svg><b>纸间工坊</b
+        ><span class="brand-en" lang="en">PAPER ATELIER</span>
+      </div>
+      <button id="sound" type="button" aria-label="纸张音效" aria-pressed="false">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M4 9h4l5-4v14l-5-4H4z" />
+          <path class="wave" d="M16.5 8.5a5 5 0 0 1 0 7m3-10a9 9 0 0 1 0 13" />
+          <path class="mute" d="m17 10 4 4m0-4-4 4" /></svg
+        ><span>纸张音效</span><span class="switch" aria-hidden="true"></span>
+      </button>
+    </header>
+    <main>
+      <section class="workbench" aria-labelledby="title">
+        <span class="crop tl" aria-hidden="true"></span
+        ><span class="crop tr" aria-hidden="true"></span
+        ><span class="crop bl" aria-hidden="true"></span
+        ><span class="crop br" aria-hidden="true"></span>
+        <div class="intro">
+          <div class="kicker" lang="en">INTERACTIVE POP-UP BOOK</div>
+          <h1 id="title">纸上都市</h1>
+          <p>慢慢拉开，发现一个小小的世界。</p>
+        </div>
+        <canvas id="city" role="img" aria-label="象牙色立体书上的联排住宅、咖啡馆与钟楼"></canvas>
+        <div id="physical-target" aria-hidden="true" title="拖动纸环展开或收拢"></div>
+        <div id="leader" aria-hidden="true">
+          <svg viewBox="0 0 64 57">
+            <path
+              d="M2 2c3 26 17 45 60 45"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1"
+              stroke-dasharray="3 4"
+            />
+            <path d="m2 2 1 7m-1-7 6 3" fill="none" stroke="currentColor" /></svg
+          ><span>拖动纸环</span>
+        </div>
+        <div class="swatches" aria-label="纸张色样：灰调珊瑚色、奶油黄、鼠尾草绿、低饱和天蓝色">
+          <span class="swatch-label">纸张色样</span><i></i><i></i><i></i><i></i>
+        </div>
+        <div id="scene-state"><i></i><span>部分展开</span></div>
+        <p id="error" hidden></p>
+      </section>
+      <section class="console" aria-label="折叠控制台">
+        <div class="reading">
+          <div class="reading-label">
+            <svg class="icon"><use href="#i-fold" /></svg><label for="fold">展开进度</label>
+          </div>
+          <div class="value"><output id="percent" for="fold">32</output><span>%</span></div>
+        </div>
+        <div class="slider-wrap">
+          <div class="gauge">
+            <div class="ticks"></div>
+            <div class="track"><div class="ink"></div></div>
+            <div class="thumb"><i></i><b></b><b></b><b></b></div>
+            <input
+              id="fold"
+              type="range"
+              min="0"
+              max="1"
+              step="any"
+              value=".32"
+              aria-label="折叠纸城的展开进度"
+              aria-valuetext="展开 32%"
+            />
+          </div>
+          <div class="limits"><span>收拢</span><span>展开</span></div>
+        </div>
+        <div class="actions">
+          <button id="preview" type="button" aria-pressed="false">
+            <svg class="icon"><use href="#i-play" /></svg><span>自动预览</span></button
+          ><button id="reset" type="button">
+            <svg class="icon"><use href="#i-reset" /></svg><span>重置</span>
+          </button>
+        </div>
+      </section>
+    </main>
+    <!--APP-->
+  </body>
+</html>
