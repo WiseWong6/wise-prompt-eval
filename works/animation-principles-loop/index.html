@@ -1,0 +1,438 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#F4F2EE">
+  <title>Animation principles — a miniature motion studio</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <script type="importmap">
+  {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}
+  </script>
+  <style>
+    :root { color-scheme: light; background: #F4F2EE; font-family: 'Geist Mono', monospace; }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; }
+    body { display: grid; place-items: center; }
+    #stage { width: 1080px; height: 1080px; position: relative; flex: none; overflow: hidden; background: #F4F2EE; transform-origin: center; }
+    #stage > canvas { display: block; width: 1080px; height: 1080px; }
+    .masthead { position: absolute; left: 64px; right: 64px; top: 46px; display: flex; justify-content: space-between; color: #8E8A83; font-size: 13px; letter-spacing: 2px; pointer-events: none; }
+    .masthead strong { color: #0F0F0F; font-weight: 500; }
+    #checklist { position: absolute; left: 64px; top: 112px; margin: 0; padding: 0; list-style: none; }
+    #checklist li { height: 51px; display: flex; align-items: center; gap: 19px; font-size: 28px; font-weight: 400; line-height: 1; color: #8E8A83; white-space: nowrap; }
+    #checklist .mark { display: block; width: 10px; height: 10px; border: 1px solid #aaa59d; transform: rotate(45deg); flex: 0 0 auto; }
+    #checklist li.active { color: #0F0F0F; }
+    #checklist li.active .mark { background: #FF6A2B; border-color: #FF6A2B; }
+    .amp { color: #D97757; }
+    .caption { position: absolute; left: 64px; bottom: 67px; font-size: 13px; letter-spacing: 1px; line-height: 1.9; color: #8E8A83; pointer-events: none; }
+    .caption strong { font-weight: 400; color: #0F0F0F; }
+    .counter { position: absolute; right: 64px; bottom: 70px; text-align: right; font-size: 13px; color: #8E8A83; line-height: 1.9; letter-spacing: 1px; pointer-events: none; }
+    .counter b { color: #0F0F0F; font-size: 23px; font-weight: 400; font-variant-numeric: tabular-nums; }
+    #transport { position: absolute; left: 64px; right: 64px; bottom: 22px; display: flex; align-items: center; gap: 18px; opacity: 0; transition: opacity .18s; }
+    #stage:hover #transport, #transport:focus-within, #stage.paused #transport { opacity: 1; }
+    button { font: inherit; font-size: 12px; border: 0; background: transparent; padding: 6px 0; color: #0F0F0F; min-width: 62px; cursor: pointer; }
+    input[type=range] { flex: 1; height: 2px; accent-color: #FF6A2B; cursor: pointer; }
+    #transport span { font-size: 11px; color: #8E8A83; }
+    .capture #transport { display: none !important; }
+    #loading { position: absolute; right: 64px; top: 100px; color: #8E8A83; font-size: 12px; max-width: 360px; }
+  </style>
+</head>
+<body>
+<main id="stage" aria-label="An eight-second 3D animation study with a voxel mascot hopping along a miniature timeline">
+  <div class="masthead"><strong>THE MOTION STUDIO</strong><span>STUDY 001 / CLAUDE</span></div>
+  <ol id="checklist" aria-label="Animation principles">
+    <li><i class="mark"></i><span>01 ANTICIPATION</span></li>
+    <li><i class="mark"></i><span>02 SQUASH <span class="amp">&amp;</span> STRETCH</span></li>
+    <li><i class="mark"></i><span>03 OVERLAPPING ACTION</span></li>
+    <li><i class="mark"></i><span>04 FOLLOW-THROUGH</span></li>
+    <li><i class="mark"></i><span>05 ARCS</span></li>
+  </ol>
+  <div class="caption"><strong>SMALL MOVES. REAL CHARACTER.</strong><br>08 SEC &nbsp;/&nbsp; 60 FPS &nbsp;/&nbsp; SEAMLESS LOOP</div>
+  <div class="counter"><span id="phase">LIGHTS, PLEASE.</span><br><b id="frame-number">000</b> / 480</div>
+  <div id="transport"><button id="play" aria-label="Pause animation">PAUSE</button><input id="scrub" aria-label="Animation frame" type="range" min="0" max="479" value="0" step="1"><span>SPACE TO PAUSE</span></div>
+  <div id="loading">SETTING THE LIGHTS…</div>
+</main>
+<script type="module">
+/*
+ * Single-file, stateless animation. All times are seconds; all events use a
+ * 60 fps frame clock. renderAt(8) is exactly renderAt(0). No simulation state,
+ * delta-time integrators, unseeded random, or CSS animation affects a frame.
+ * Public: await window.animationReady; renderAt(seconds); sampleAt(seconds).
+ * renderAt pauses playback. playAnimation() resumes from the selected frame.
+ * ?capture=1 hides controls; ?frame=105 opens a particular frame, paused.
+ */
+import * as THREE from 'three';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { BokehPass } from 'three/addons/postprocessing/BokehPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
+
+const W = 1080, FPS = 60, FRAMES = 480, DURATION = 8;
+const C = { paper: 0xF4F2EE, cells: 0xEFEEEA, ink: 0x0F0F0F, clay: 0xD97757, orange: 0xFF6A2B };
+const LANDINGS = [105,165,225,285], LABELS = [69,140,200,285,303];
+const DIAMONDS = [-4,-2,0,2,4], TOP = .65, FEET = TOP + .106;
+const stage = document.querySelector('#stage'), rows = [...document.querySelectorAll('#checklist li')];
+const scrub = document.querySelector('#scrub'), playButton = document.querySelector('#play');
+const params = new URLSearchParams(location.search);
+stage.classList.toggle('capture', params.has('capture'));
+function resize() { stage.style.transform = `scale(${Math.min(innerWidth,innerHeight)/W})`; }
+addEventListener('resize', resize); resize();
+
+const clamp = (v,a=0,b=1) => Math.max(a,Math.min(b,v));
+const mix = (a,b,t) => a + (b-a)*t;
+const smooth = (a,b,x) => { const p=clamp((x-a)/(b-a)); return p*p*(3-2*p); };
+function canonicalFrame(t) {
+  if (!Number.isFinite(t)) throw new TypeError('renderAt(t) expects finite seconds.');
+  const f = ((t % DURATION) + DURATION) % DURATION * FPS;
+  return Math.abs(f-Math.round(f)) < 1e-8 ? Math.round(f) % FRAMES : f;
+}
+function seeded(seed) { return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let v=Math.imul(seed ^ seed>>>15,1|seed); v^=v+Math.imul(v^v>>>7,61|v); return ((v^v>>>14)>>>0)/4294967296; }; }
+const random = seeded(0xC1A0DE);
+// Damping ratio ζ = .55. The spring starts with zero velocity at impact.
+function spring(age) {
+  if (age < 0 || age >= 36) return 0;
+  const z=.55, w=25, s=age/FPS, wd=w*Math.sqrt(1-z*z);
+  return Math.exp(-z*w*s)*(Math.cos(wd*s)+z*w/wd*Math.sin(wd*s))*(1-smooth(25,36,age));
+}
+function bodyAt(f) {
+  let x=-4, height=0, sx=1, sy=1, turn=0, lean=0;
+  for (let i=0;i<4;i++) {
+    const land=LANDINGS[i], take=land-25, crouch=take-11;
+    if (f<crouch) break;
+    x=DIAMONDS[i];
+    if (f<take) {
+      const p=smooth(crouch,take-2,f);
+      sx=mix(1,1.2,p); sy=mix(1,.75,p); lean=-.055*p; break;
+    }
+    if (f<land) {
+      const p=(f-take)/25;
+      x=mix(DIAMONDS[i],DIAMONDS[i+1],p);
+      height=1.48*4*p*(1-p);
+      const stretch=1-smooth(0,.55,p);
+      sx=mix(1,.85,stretch); sy=mix(1,1.28,stretch);
+      lean=.10*Math.sin(Math.PI*p); break;
+    }
+    x=DIAMONDS[i+1];
+    const s=spring(f-land); sx=1+.25*s; sy=1-.30*s;
+  }
+  // Arc appears at 303; the deep anticipation occupies exactly 18 frames.
+  if (f>=318 && f<336) {
+    const p=smooth(318,334,f); x=4; sx=mix(1,1.35,p); sy=mix(1,.54,p); lean=.12*p;
+  } else if (f>=336 && f<384) {
+    const p=(f-336)/48; x=mix(4,-4,p); height=3.5*4*p*(1-p);
+    turn=Math.PI*2*smooth(0,1,p);
+    const stretch=1-smooth(0,.18,p); sx=mix(1,.85,stretch); sy=mix(1,1.28,stretch); lean=0;
+  } else if (f>=384) {
+    x=-4; const s=spring(f-384); sx=1+.25*s; sy=1-.30*s; lean=0;
+  }
+  return {x,height,sx,sy,turn,lean};
+}
+function lightsAt(f,start) {
+  if (f<start || f>=468) return 0;
+  const age=Math.floor(f-start);
+  return age<3 ? [1,.12,.72][age] : 1;
+}
+function playheadAt(f) {
+  // 2 world units / 60 frames. All four impact crossings are exact.
+  if (f<45) return -4;
+  if (f<=300) return -4+(f-45)/30;
+  if (f<336) return 4.5;
+  if (f<384) return mix(4.5,-4,smooth(336,384,f));
+  return -4;
+}
+function sampleFrame(f) {
+  const pose=bodyAt(f), arms=bodyAt(Math.max(0,f-4)), legs=bodyAt(Math.max(0,f-6));
+  const push=.25*smooth(60,285,f)*(1-smooth(396,468,f));
+  const punch=.04*Math.exp(-Math.pow((f-384)/7,2));
+  const glance=[6,24,42].map(start=>smooth(start,start+4,f)*(1-smooth(start+10,start+17,f)));
+  return { frame:f, ...pose, arms, legs, playhead:playheadAt(f),
+    lights:[6,24,42].map(s=>lightsAt(f,s)),
+    labels:LABELS.map(s=>f>=s && f<468),
+    diamonds:DIAMONDS.map((_,i)=>f<468 && (i===0 ? f>=384 : f>=LANDINGS[i-1])),
+    orbit:THREE.MathUtils.degToRad(-12+10*Math.sin(2*Math.PI*f/FRAMES)),
+    distance:64*(1-push)*(1-punch), push, punch, glance,
+    blink:1-.94*smooth(430,432,f)*(1-smooth(434,437,f)) };
+}
+window.sampleAt = t => sampleFrame(canonicalFrame(t));
+window.animationSpec = Object.freeze({width:W,height:W,fps:FPS,frames:FRAMES,duration:DURATION,three:THREE.REVISION,landings:LANDINGS,labelFrames:LABELS,seed:0xC1A0DE});
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(C.paper);
+const camera = new THREE.PerspectiveCamera(18,1,.1,150);
+const renderer = new THREE.WebGLRenderer({antialias:true,alpha:false,preserveDrawingBuffer:true,powerPreference:'high-performance'});
+renderer.setPixelRatio(1); renderer.setSize(W,W);
+renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.VSMShadowMap;
+renderer.toneMapping=THREE.NoToneMapping; renderer.toneMappingExposure=1;
+renderer.outputColorSpace=THREE.SRGBColorSpace;
+renderer.domElement.setAttribute('aria-label','Miniature animation studio');
+stage.prepend(renderer.domElement);
+const mat = (color,extra={}) => new THREE.MeshStandardMaterial({color,roughness:.68,...extra});
+const white=mat(0xffffff), ink=mat(C.ink,{roughness:.45,metalness:.25}), aluminum=mat(0xB6B3AE,{roughness:.33,metalness:.75});
+const clay=new THREE.MeshPhysicalMaterial({color:C.clay,roughness:.45,clearcoat:.3,clearcoatRoughness:.3});
+const eyeMat=mat(C.ink,{roughness:.45});
+function box(w,h,d,material,parent=scene,x=0,y=0,z=0,bevel=0) {
+  const geo=bevel ? new RoundedBoxGeometry(w,h,d,2,bevel) : new THREE.BoxGeometry(w,h,d);
+  const mesh=new THREE.Mesh(geo,material); mesh.position.set(x,y,z); mesh.castShadow=true; mesh.receiveShadow=true; parent.add(mesh); return mesh;
+}
+function rod(a,b,r,material=ink,parent=scene) {
+  const va=new THREE.Vector3(...a),vb=new THREE.Vector3(...b),v=vb.clone().sub(va);
+  const mesh=new THREE.Mesh(new THREE.CylinderGeometry(r,r,v.length(),10),material);
+  mesh.position.copy(va).add(vb).multiplyScalar(.5); mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),v.normalize()); mesh.castShadow=true; parent.add(mesh); return mesh;
+}
+// The floating slab is exactly 12 × 6 world units.
+box(12,.38,6,white,scene,0,TOP-.19,0,.055);
+box(11.84,.055,5.84,mat(0xD8D5CF),scene,0,TOP-.405,0,.022);
+const ground=box(200,.1,200,mat(C.paper),scene,0,-.75,0);
+ground.castShadow=false;
+// A seeded, subtly dithered paper surface (generated in this file).
+const noiseCanvas=document.createElement('canvas'); noiseCanvas.width=noiseCanvas.height=256;
+const nc=noiseCanvas.getContext('2d'), ni=nc.createImageData(256,256);
+for(let i=0;i<ni.data.length;i+=4) { const n=Math.round((random()-.5)*7); ni.data[i]=244+n; ni.data[i+1]=242+n; ni.data[i+2]=238+n; ni.data[i+3]=255; }
+nc.putImageData(ni,0,0);
+const paperTexture=new THREE.CanvasTexture(noiseCanvas); paperTexture.colorSpace=THREE.SRGBColorSpace; paperTexture.wrapS=paperTexture.wrapT=THREE.RepeatWrapping; paperTexture.repeat.set(50,50);
+ground.material=new THREE.MeshBasicMaterial({map:paperTexture});
+const shadowFloor=new THREE.Mesh(new THREE.PlaneGeometry(200,200),new THREE.ShadowMaterial({color:0x655D52,opacity:.13}));
+shadowFloor.rotation.x=-Math.PI/2; shadowFloor.position.y=-.696; shadowFloor.receiveShadow=true; scene.add(shadowFloor);
+scene.add(new THREE.HemisphereLight(0xFFF9F0,0xB7B3AD,.95));
+const fill=new THREE.DirectionalLight(0xffffff,1.05); fill.position.set(-2,8,6); scene.add(fill);
+
+// Three tracks, 44 quarter-unit frame cells per track.
+const cellGeo=new THREE.BoxGeometry(.236,.04,.76), cellMaterial=mat(C.cells,{roughness:.82});
+const cells=new THREE.InstancedMesh(cellGeo,cellMaterial,44*3); cells.receiveShadow=true; cells.castShadow=true; scene.add(cells);
+const cellPositions=[];
+for(let row=0;row<3;row++) for(let col=0;col<44;col++) cellPositions.push({x:-5.375+col*.25,z:(row-1)*1.02});
+const dummy=new THREE.Object3D();
+for(const z of [-1.54,-.51,.51,1.54]) box(11.1,.006,.012,mat(0xDDDAD4),scene,0,TOP+.004,z);
+
+const diamonds=DIAMONDS.map(x=>{
+  const g=new THREE.Group(); g.position.set(x,TOP+.068,0); scene.add(g);
+  const edge=box(.43,.045,.43,ink,g); edge.rotation.y=Math.PI/4;
+  const material=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.42,emissive:C.orange,emissiveIntensity:0});
+  const face=box(.365,.052,.365,material,g,0,.012,0); face.rotation.y=Math.PI/4;
+  return {g,material};
+});
+
+// Typography on the slab is rasterized after the Google Font has loaded.
+const rulerCanvas=document.createElement('canvas'); rulerCanvas.width=2048; rulerCanvas.height=256;
+const rulerTexture=new THREE.CanvasTexture(rulerCanvas); rulerTexture.colorSpace=THREE.SRGBColorSpace; rulerTexture.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());
+const ruler=new THREE.Mesh(new THREE.PlaneGeometry(11,.99),new THREE.MeshBasicMaterial({map:rulerTexture,transparent:true,depthWrite:false}));
+ruler.rotation.x=-Math.PI/2; ruler.position.set(0,TOP+.009,2.08); scene.add(ruler);
+function paintRuler() {
+  const c=rulerCanvas.getContext('2d'); c.clearRect(0,0,2048,256); c.strokeStyle='#AAA69F'; c.fillStyle='#8E8A83'; c.lineWidth=2;
+  for(let i=0;i<=44;i++) { const x=i/44*2048; c.beginPath(); c.moveTo(x,15); c.lineTo(x,i%4===0?53:33); c.stroke(); }
+  c.font='500 31px "Geist Mono", monospace'; c.textAlign='center'; c.textBaseline='middle';
+  for(let i=0;i<5;i++) { const x=(DIAMONDS[i]+5.5)/11*2048; c.fillText(String(45+i*60).padStart(3,'0'),x,100); }
+  c.font='24px "Geist Mono", monospace'; c.textAlign='left'; c.fillText('FRAMES',0,203); c.textAlign='right'; c.fillText('01  /  TIMELINE',2048,203); rulerTexture.needsUpdate=true;
+}
+paintRuler();
+const playhead=new THREE.Group(); scene.add(playhead);
+const playMaterial=mat(C.orange,{emissive:C.orange,emissiveIntensity:3.5,roughness:.35});
+box(.035,.026,3.42,playMaterial,playhead,0,TOP+.083,.06);
+const arrowShape=new THREE.Shape(); arrowShape.moveTo(-.14,0); arrowShape.lineTo(.14,0); arrowShape.lineTo(0,-.20); arrowShape.closePath();
+const arrow=new THREE.Mesh(new THREE.ShapeGeometry(arrowShape),playMaterial); arrow.rotation.x=-Math.PI/2; arrow.position.set(0,TOP+.10,1.91); playhead.add(arrow);
+const playLight=new THREE.PointLight(C.orange,4,2.8,2); playLight.position.set(0,TOP+.28,.35); playhead.add(playLight);
+
+// Stands, telescoping shafts, clamps, yokes and cables form a miniature set.
+function stand(x,z,h) {
+  const floor=-.69;
+  rod([x,floor,z],[x,h,z],.032,ink);
+  rod([x,.15,z],[x,h-.5,z],.019,aluminum);
+  for(let i=0;i<3;i++) { const a=i*Math.PI*2/3+.3; const end=[x+Math.cos(a)*.69,floor, z+Math.sin(a)*.69]; rod([x,-.12,z],end,.028); box(.15,.07,.12,ink,scene,...end); }
+  for(const y of [.2,h-.8]) { box(.12,.12,.11,ink,scene,x,y,z,.015); rod([x,y,z],[x+.15,y,z],.025,aluminum); }
+}
+function cable(points) {
+  const curve=new THREE.CatmullRomCurve3(points.map(p=>new THREE.Vector3(...p)));
+  const m=new THREE.Mesh(new THREE.TubeGeometry(curve,40,.016,5,false),ink); scene.add(m);
+}
+const lightMaterials=[];
+function panel(x,y,z,w,h,target,kind) {
+  const group=new THREE.Group(); group.position.set(x,y,z); group.lookAt(...target); scene.add(group);
+  box(w+.14,h+.14,.19,ink,group,0,0,-.10,.045);
+  box(w+.045,h+.045,.035,aluminum,group,0,0,.003,.018);
+  const face=mat(0xFFFAF0,{emissive:0xFFD1A4,emissiveIntensity:0,roughness:.8}); lightMaterials.push(face);
+  box(w,h,.028,face,group,0,0,.03,.018);
+  if(kind==='soft') { for(const u of [-.5,.5]) box(.015,h,.012,mat(0xC8C2B8),group,u*w/2,0,.05); }
+  rod([-w/2-.12,-h/2-.1,-.12],[w/2+.12,-h/2-.1,-.12],.035,aluminum,group);
+  return group;
+}
+stand(-6.5,-1.7,3.9);
+panel(-6.5,4.05,-1.7,1.55,1.65,[0,1,2.7],'soft');
+cable([[-6.5,3.7,-1.7],[-6.65,2.2,-1.6],[-6.55,-.6,-1.6],[-6.9,-.68,.6],[-6.3,-.69,1.5]]);
+stand(6.45,-1.1,4.7);
+panel(6.45,4.85,-1.1,.45,2.05,[0,1,0],'strip');
+lightMaterials[1].emissive.set(0xCDDDFF);
+cable([[6.45,4,-1.15],[6.6,2,-1.3],[6.45,-.6,-1.2],[7.2,-.69,.15],[6.8,-.69,1.25]]);
+stand(3.9,-3.75,5.8);
+rod([4.75,5.37,-3.75],[-.5,6.05,-.55],.04,ink);
+rod([3.9,4.7,-3.75],[1.5,5.78,-1.85],.021,aluminum);
+box(.45,.32,.32,ink,scene,4.7,5.37,-3.72,.04);
+const topHousing=new THREE.Group(); topHousing.position.set(-.5,5.95,-.55); topHousing.lookAt(0,TOP,0); scene.add(topHousing);
+const barrel=new THREE.Mesh(new THREE.CylinderGeometry(.28,.22,.50,24),ink); barrel.rotation.x=Math.PI/2; topHousing.add(barrel);
+const topFace=mat(0xffffff,{emissive:0xFFF1DE,emissiveIntensity:0}); lightMaterials.push(topFace);
+const lens=new THREE.Mesh(new THREE.CircleGeometry(.235,32),topFace); lens.position.z=.26; topHousing.add(lens);
+for(const side of [-1,1]) { const barn=box(.33,.36,.025,ink,topHousing,side*.30,0,.33); barn.rotation.y=side*.45; }
+
+function kelvin(k) {
+  // Approximate black-body sRGB, converted by THREE.Color to linear light.
+  const t=k/100;
+  const r=t<=66?255:329.698727446*Math.pow(t-60,-.1332047592);
+  const g=t<=66?99.4708025861*Math.log(t)-161.1195681661:288.1221695283*Math.pow(t-60,-.0755148492);
+  const b=t>=66?255:t<=19?0:138.5177312231*Math.log(t-10)-305.0447927307;
+  return new THREE.Color().setRGB(clamp(r,0,255)/255,clamp(g,0,255)/255,clamp(b,0,255)/255,THREE.SRGBColorSpace);
+}
+const key=new THREE.SpotLight(kelvin(3200),0,35,.85,.8,2); key.position.set(-6.1,4.05,-1.5);
+const rim=new THREE.SpotLight(kelvin(7500),0,35,.9,.7,2); rim.position.set(6.1,4.8,-1.1);
+const top=new THREE.SpotLight(kelvin(5000),0,25,.72,.8,2); top.position.set(-.5,5.7,-.55);
+const studioLights=[key,rim,top];
+for(const l of studioLights) { l.target.position.set(0,TOP+.5,0); scene.add(l,l.target); }
+key.castShadow=true; key.shadow.mapSize.set(1024,1024); key.shadow.bias=-.00015; key.shadow.normalBias=.025; key.shadow.radius=5; key.shadow.blurSamples=12;
+top.castShadow=true; top.shadow.mapSize.set(1024,1024); top.shadow.bias=-.0003; top.shadow.normalBias=.02; top.shadow.radius=3;
+
+// Voxel Claude: dimensions are measured in 0.1-unit cubes.
+const hero=new THREE.Group(); scene.add(hero);
+const character=new THREE.Group(); character.position.y=-.65; hero.add(character);
+const voxelGeometry=new THREE.BoxGeometry(.099,.099,.099);
+function voxelBlock(nx,ny,nz,material,parent,x=0,y=0,z=0) {
+  const mesh=new THREE.InstancedMesh(voxelGeometry,material,nx*ny*nz);
+  let n=0;
+  for(let i=0;i<nx;i++) for(let j=0;j<ny;j++) for(let k=0;k<nz;k++) {
+    dummy.position.set((i-(nx-1)/2)*.1,(j-(ny-1)/2)*.1,(k-(nz-1)/2)*.1); dummy.rotation.set(0,0,0); dummy.scale.set(1,1,1); dummy.updateMatrix(); mesh.setMatrixAt(n,dummy.matrix);
+    if(material===clay) mesh.setColorAt(n,new THREE.Color().setScalar(.965+random()*.07)); n++;
+  }
+  mesh.position.set(x,y,z); mesh.castShadow=true; mesh.receiveShadow=true; parent.add(mesh); return mesh;
+}
+voxelBlock(14,10,8,clay,character,0,.8,0);
+const arms=[-1,1].map(side=>{
+  const pivot=new THREE.Group(); pivot.position.set(side*.69,.68,0); character.add(pivot);
+  voxelBlock(3,2,3,clay,pivot,side*.15,-.03,0); return {pivot,side};
+});
+const legs=[-.5,-.2,.2,.5].map((x,i)=>{
+  const pivot=new THREE.Group(); pivot.position.set(x,.30,i%2===0?-.15:.15); character.add(pivot);
+  voxelBlock(2,3,2,clay,pivot,0,-.15,0); return {pivot,i};
+});
+const eyes=new THREE.Group(); eyes.position.set(0,.87,.412); character.add(eyes);
+for(const x of [-.30,.30]) voxelBlock(2,3,1,eyeMat,eyes,x,0,0);
+
+// Fixed seeded ballistic launch vectors: exactly twelve voxel sparks per impact.
+const impacts=[...LANDINGS,384], sparkSeeds=[];
+for(let event=0;event<5;event++) for(let i=0;i<12;i++) {
+  const a=i/12*Math.PI*2+random()*.3; const speed=.65+random()*1.15;
+  sparkSeeds.push({event,vx:Math.cos(a)*speed,vz:Math.sin(a)*speed,vy:1.9+random()*1.8,spin:random()*6.28,size:.045+random()*.025});
+}
+const sparks=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),mat(C.orange,{emissive:C.orange,emissiveIntensity:1.7}),60); scene.add(sparks);
+sparks.frustumCulled=false;
+const arcDots=[];
+for(let i=0;i<=64;i++) {
+  const p=i/64, g=new THREE.Mesh(new THREE.SphereGeometry(.023,8,6),mat(C.orange,{emissive:C.orange,emissiveIntensity:.5,transparent:true,opacity:.72}));
+  g.position.set(mix(4,-4,p),FEET+.65+3.5*4*p*(1-p),-.12); scene.add(g); arcDots.push(g);
+}
+
+const target=new THREE.WebGLRenderTarget(W,W,{type:THREE.HalfFloatType,samples:4});
+const composer=new EffectComposer(renderer,target);
+composer.addPass(new RenderPass(scene,camera));
+const dof=new BokehPass(scene,camera,{focus:60,aperture:.00065,maxblur:.004}); composer.addPass(dof);
+// HDR threshold > 1 limits bloom to the luminous lamps, playhead and sparks.
+const bloom=new UnrealBloomPass(new THREE.Vector2(W,W),.16,.5,2.5); composer.addPass(bloom);
+composer.addPass(new OutputPass());
+const finish=new ShaderPass({uniforms:{tDiffuse:{value:null},uFrame:{value:0}},
+  vertexShader:`varying vec2 vUv; void main(){vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}`,
+  fragmentShader:`uniform sampler2D tDiffuse; uniform float uFrame; varying vec2 vUv;
+    float hash(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233))+uFrame*19.19+713.1)*43758.5453);}
+    void main(){vec3 c=texture2D(tDiffuse,vUv).rgb; vec2 q=(vUv-.5)*2.;
+      float vignette=smoothstep(.20,1.42,length(q)); c*=1.-.10*vignette;
+      c+=(hash(gl_FragCoord.xy)-.5)*.02; gl_FragColor=vec4(c,1.);}`});
+composer.addPass(finish);
+
+let currentFrame=0, playing=false, epoch=0, animationHandle=0;
+const focusPoint=new THREE.Vector3();
+function drawAt(t) {
+  const f=canonicalFrame(t), s=sampleFrame(f); currentFrame=f;
+  hero.position.set(s.x,FEET+s.height+.65*s.sy,0);
+  hero.scale.set(s.sx,s.sy,1/Math.sqrt(s.sx*s.sy)); hero.rotation.set(0,0,s.turn+s.lean);
+  for(const {pivot,side} of arms) {
+    const delayed=s.arms;
+    pivot.rotation.z=side*((1-delayed.sy)*.95+.28*Math.sin(clamp(delayed.height/1.48)*Math.PI/2));
+    pivot.rotation.x=-.22*delayed.height;
+    pivot.position.y=.68+(delayed.sy-s.sy)*.25;
+  }
+  for(const {pivot,i} of legs) {
+    pivot.rotation.z=(i<2?-1:1)*(1-s.legs.sy)*.35;
+    pivot.rotation.x=(i%2?1:-1)*s.legs.height*.16;
+    pivot.position.y=.30;
+  }
+  eyes.position.x=-.065*s.glance[0]+.065*s.glance[1];
+  eyes.position.y=.87+.055*s.glance[2]; eyes.scale.y=s.blink;
+  studioLights.forEach((light,i)=>{ light.intensity=[25,40,25][i]*s.lights[i]; lightMaterials[i].emissiveIntensity=[4,4.8,5][i]*s.lights[i]; });
+  for(let i=0;i<diamonds.length;i++) { const active=s.diamonds[i]; diamonds[i].material.color.set(active?C.orange:0xffffff); diamonds[i].material.emissiveIntensity=active?.75:0; }
+  playhead.position.x=s.playhead; playhead.visible=f>=45 && f<468; playLight.intensity=f>=45 && f<468?4:0;
+  for(let i=0;i<cellPositions.length;i++) {
+    const p=cellPositions[i]; let ripple=0;
+    for(let e=0;e<impacts.length;e++) {
+      const age=f-impacts[e]; if(age<0 || age>36) continue;
+      const impactX=e<4?DIAMONDS[e+1]:-4;
+      const radius=Math.hypot(p.x-impactX,p.z);
+      const wave=age/60*7-radius;
+      if(wave>=0 && wave<1.6) ripple+=.08*Math.sin(Math.PI*wave/1.6)*Math.exp(-radius*.25)*(1-smooth(24,36,age));
+    }
+    dummy.position.set(p.x,TOP+.028+Math.min(.08,ripple),p.z); dummy.rotation.set(0,0,0); dummy.scale.set(1,1,1); dummy.updateMatrix(); cells.setMatrixAt(i,dummy.matrix);
+  }
+  cells.instanceMatrix.needsUpdate=true;
+  for(let i=0;i<sparkSeeds.length;i++) {
+    const p=sparkSeeds[i], age=(f-impacts[p.event])/FPS, alive=age>=0 && age<.5;
+    const x=p.event<4?DIAMONDS[p.event+1]:-4;
+    dummy.position.set(x+p.vx*age,FEET+.035+p.vy*age-4.9*age*age,p.vz*age);
+    dummy.rotation.set(age*6+p.spin,age*9,age*5);
+    dummy.scale.setScalar(alive?p.size*(1-smooth(.27,.5,age)):0); dummy.updateMatrix(); sparks.setMatrixAt(i,dummy.matrix);
+  }
+  sparks.instanceMatrix.needsUpdate=true;
+  for(let i=0;i<arcDots.length;i++) {
+    arcDots[i].visible=f>=303 && f<399 && i/64<=clamp((f-303+1)/15);
+    arcDots[i].material.opacity=.65*(1-smooth(384,399,f));
+  }
+  const trackWeight=smooth(60,120,f)*(1-smooth(396,468,f));
+  const look=new THREE.Vector3(s.x*.105*trackWeight,3.0+s.height*.065,0);
+  const elevation=Math.PI/6;
+  camera.position.set(look.x+Math.sin(s.orbit)*Math.cos(elevation)*s.distance,look.y+Math.sin(elevation)*s.distance,look.z+Math.cos(s.orbit)*Math.cos(elevation)*s.distance);
+  camera.lookAt(look); camera.updateMatrixWorld();
+  focusPoint.set(s.x,FEET+s.height+.7*s.sy,0).applyMatrix4(camera.matrixWorldInverse);
+  dof.uniforms.focus.value=-focusPoint.z;
+  finish.uniforms.uFrame.value=Math.floor(f);
+  rows.forEach((row,i)=>row.classList.toggle('active',s.labels[i]));
+  document.querySelector('#frame-number').textContent=String(Math.floor(f)).padStart(3,'0');
+  document.querySelector('#phase').textContent=f<60?'LIGHTS, PLEASE.':f<300?'ONE FRAME AT A TIME.':f<384?'FOLLOW THE ARC.':f<468?'AND… HOLD.':'ONCE MORE.';
+  scrub.value=Math.floor(f);
+  // A constant delta prevents passes from depending on previous render calls.
+  composer.render(1/FPS);
+  window.lastRenderedFrame=f;
+  return s;
+}
+function pause() { playing=false; cancelAnimationFrame(animationHandle); stage.classList.add('paused'); playButton.textContent='PLAY'; playButton.setAttribute('aria-label','Play animation'); }
+window.renderAt = t => { pause(); return drawAt(t); };
+window.pauseAnimation=pause;
+window.playAnimation=()=> {
+  if(playing) return; playing=true; stage.classList.remove('paused'); playButton.textContent='PAUSE'; playButton.setAttribute('aria-label','Pause animation'); epoch=performance.now()-currentFrame/FPS*1000;
+  const tick=now=>{ if(!playing)return; drawAt(Math.floor((now-epoch)/1000*FPS)/FPS); animationHandle=requestAnimationFrame(tick); };
+  animationHandle=requestAnimationFrame(tick);
+};
+playButton.addEventListener('click',()=>playing?pause():window.playAnimation());
+scrub.addEventListener('input',()=>window.renderAt(Number(scrub.value)/FPS));
+addEventListener('keydown',e=> {
+  if(e.code==='Space') { e.preventDefault(); playing?pause():window.playAnimation(); }
+  if(e.code==='ArrowRight' || e.code==='ArrowLeft') { e.preventDefault(); window.renderAt((Math.round(currentFrame)+(e.code==='ArrowRight'?1:-1))/FPS); }
+});
+window.animationReady=(async()=>{
+  await document.fonts.load('28px "Geist Mono"'); await document.fonts.ready; paintRuler();
+  drawAt(params.has('frame')?Number(params.get('frame'))/FPS:0);
+  document.querySelector('#loading').remove();
+  if(params.has('frame')) pause(); else window.playAnimation();
+  return window.animationSpec;
+})();
+window.animationReady.catch(error=>{document.querySelector('#loading').textContent='Could not load the scene. Please check access to jsDelivr and Google Fonts.'; console.error(error);});
+</script>
+</body>
+</html>

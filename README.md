@@ -462,6 +462,7 @@ collection/                 收藏页样式、交互、字体与数据
   pending-works.js          待实测条目的提示词存档（由资料包生成）
   theme.js                  白天 / 黑夜外观切换
 works/                      每件作品一个目录：单文件场景 + README + preview 预览图
+videos/                     视频分栏的成片、封面与工程包
 src/                        程序化场景源码，按作品分目录
   index.html                常青公寓的开发入口（npm run dev，不是收藏入口）
 scripts/                    构建、截图与验证脚本，索引见 scripts/README.md
