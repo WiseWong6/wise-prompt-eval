@@ -24,6 +24,8 @@
 | 16 套微缩世界 Diorama（Claude Code 版） | 无构建（单文件 HTML） | `shot-diorama-claude-code.mjs`（打开验证 + 桌面与 390px 窄屏截图，输出到 `shots/`） |
 | 16 套微缩世界 Diorama（DeepSeek Harness 版） | 无构建（单文件 HTML） | `shot-diorama-deepseek-harness.mjs`（打开验证 + 桌面与 390px 窄屏截图，输出到 `shots/`） |
 | 目录封面（全部作品） | 无 | `rebuild-covers.mjs` 重截并裁成 4:3 缩略图；`apply-covers.mjs` 写回 `works/<id>/preview` |
+| Gemini 4 Neon 3:4 合集素材 | 无 | `record-dioramas-stepped.mjs`：固定时钟、直接控制相机轨迹，默认写 `assets/clips_v9/`，逐帧相机数据写 `临时产物/record-dioramas/clips_v9/`；七个局部表面修复场景保留原生深度、3× 画布及 PNG 无损截图，每帧默认 4 次时间采样后合成（`--samples=1` 可作单次采样对照），最终仍为 30 fps，其余沿用 2×、每帧 1 次；PNG 检查复用已有 Playwright 的解码器；`record-street-stepped.mjs`：固定机位，默认 1×、108 帧（3.6 秒） |
+| 动画五原则 · 微缩摄影棚（视频分栏） | 无构建（单文件 HTML，源页面在 `works/` 下） | `shot-animation-principles-loop.mjs`（默认核对源页面；`render` 逐帧渲染成片，`poster` 出封面，`catalog` 验证目录视频分栏；成片与封面写 `videos/`） |
 
 约定：
 

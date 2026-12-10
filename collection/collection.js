@@ -2812,6 +2812,8 @@
   const $ = (selector, root = document) => root.querySelector(selector);
 
   const list = $("#collection-list");
+  // 左上角分栏的「微缩」计数取目录总数，不随搜索或模型筛选变化。
+  list.dataset.total = String(WORKS.length);
   const empty = $("#empty");
   const search = $("#search");
   const searchClear = $("#search-clear");

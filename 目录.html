@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="dark light">
   <meta name="description" content="微缩提示词评测：收集公开的微缩场景提示词，用同一道题在不同 Agent、模型与推理档位下重做，并排对照结果。">
-  <title>微缩提示词评测 · Prompt Eval</title>
+  <title>模型评测对比</title>
   <link rel="icon" type="image/webp" href="collection/wise-avatar.webp">
   <script>
     (function () {
@@ -51,6 +51,11 @@
       </header>
 
       <div class="sidebar-body">
+        <div class="kind-tabs" role="group" aria-label="内容类型" hidden>
+          <button type="button" data-kind="miniature" aria-pressed="true">微缩 <span class="pill-count"></span></button>
+          <button type="button" data-kind="video" aria-pressed="false">视频 <span class="pill-count">0</span></button>
+        </div>
+
         <div class="search-row" role="search">
           <button id="model-filter" class="model-filter" type="button" aria-haspopup="listbox" aria-expanded="false" aria-controls="model-filter-menu" aria-label="按模型筛选，当前全部" title="按模型筛选：全部">
             <span id="model-filter-label" class="model-filter-label">全部</span>
@@ -70,6 +75,7 @@
         </div>
 
         <nav id="collection-list" class="collection-list" aria-label="选择收藏"></nav>
+        <nav id="video-list" class="collection-list video-list" aria-label="选择视频" hidden></nav>
 
         <div id="empty" class="empty" hidden>
           <p>没有找到这件作品</p>
@@ -178,6 +184,92 @@
         </div>
       </section>
     </aside>
+
+    <section id="video-view" class="video-view" aria-label="视频" hidden>
+      <div class="stage">
+        <div class="video-player">
+          <video id="video-player" controls playsinline preload="none" aria-label="视频播放器"></video>
+          <!-- 右上角操作只用图标：下载工程。全屏用播放器自带的控件。 -->
+          <div id="video-actions" class="pane-actions">
+            <button id="video-download" class="pane-action" type="button" data-action="download" title="下载工程" aria-label="下载工程">
+              <svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M8 2.5v7.2M5.2 7l2.8 2.8L10.8 7M3 11.4v1.1c0 .6.5 1.1 1.1 1.1h7.8c.6 0 1.1-.5 1.1-1.1v-1.1" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <aside class="inspector" aria-label="视频信息">
+        <div class="ins-intro">
+          <h1 id="video-title" tabindex="-1"></h1>
+
+          <div class="facts">
+            <div class="fact">
+              <span class="fact-label">来源</span>
+              <span class="fact-value"><span id="video-fact-source"></span></span>
+            </div>
+            <div class="fact">
+              <span class="fact-label">模型</span>
+              <span class="fact-value">
+                <span id="video-fact-model"></span>
+                <span id="video-fact-model-note" class="fact-note" hidden></span>
+              </span>
+            </div>
+            <div class="fact">
+              <span class="fact-label">Agent</span>
+              <span class="fact-value"><span id="video-fact-agent"></span></span>
+            </div>
+            <div class="fact">
+              <span class="fact-label">耗时</span>
+              <span class="fact-value">
+                <span id="video-fact-duration"></span>
+                <span id="video-fact-duration-note" class="fact-note" hidden></span>
+              </span>
+            </div>
+            <div class="fact" id="video-fact-parallel-row" hidden>
+              <span class="fact-label">并行任务</span>
+              <span class="fact-value"><span id="video-fact-parallel"></span></span>
+            </div>
+            <div class="fact">
+              <span class="fact-label" title="1M 表示 100 万 Token">Token</span>
+              <span class="fact-value">
+                <span id="video-fact-tokens"></span>
+                <span id="video-fact-tokens-note" class="fact-note" hidden></span>
+              </span>
+            </div>
+            <div class="fact" id="video-fact-chip-row" hidden>
+              <span class="fact-label">渲染芯片</span>
+              <span class="fact-value"><span id="video-fact-chip"></span></span>
+            </div>
+            <div class="fact" id="video-fact-memory-row" hidden>
+              <span class="fact-label">内存</span>
+              <span class="fact-value"><span id="video-fact-memory"></span></span>
+            </div>
+          </div>
+        </div>
+
+        <section class="prompt" aria-labelledby="video-prompt-title">
+          <header class="prompt-head">
+            <h2 id="video-prompt-title">提示词</h2>
+            <button id="video-copy-prompt" class="copy-btn" type="button" aria-label="复制提示词" title="复制提示词">
+              <svg class="copy-icon" viewBox="0 0 16 16" fill="none" aria-hidden="true"><rect x="5.2" y="5.2" width="7.2" height="7.2" rx="1.6" stroke="currentColor" stroke-width="1.2"/><path d="M3.6 10.6V4.4c0-.7.6-1.2 1.2-1.2h6.2" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
+              <svg class="check-icon" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="m3.6 8.4 2.9 2.9 5.9-6.4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
+          </header>
+          <div class="prompt-box">
+            <pre id="video-prompt-text" tabindex="0" spellcheck="false"></pre>
+          </div>
+        </section>
+
+        <section id="video-reference" class="video-reference" aria-labelledby="video-reference-title" hidden>
+          <header class="prompt-head">
+            <h2 id="video-reference-title">垫图</h2>
+          </header>
+          <a id="video-reference-link" href="#" target="_blank" rel="noopener noreferrer" aria-label="在新窗口查看垫图原图">
+            <img id="video-reference-image" src="" alt="垫图" loading="lazy">
+          </a>
+        </section>
+      </aside>
+    </section>
   </main>
 
   <noscript>
@@ -190,5 +282,8 @@
   <script src="collection/pending-works.js"></script>
   <script src="collection/collection.js"></script>
   <script src="collection/theme.js"></script>
+  <script src="collection/videos.js"></script>
+  <script src="collection/kind-tabs.js"></script>
+  <script src="collection/video-view.js"></script>
 </body>
 </html>

@@ -13,6 +13,8 @@
   --soft: #18181c;
   --hover: #242428;
   --selected: #303036;
+  --chip: #303036;
+  --chip-shadow: 0 0 0 0 transparent;
   --ink: #f4f1ea;
   --muted: #a5a4ad;
   --secondary: #d8d4cc;
@@ -54,6 +56,8 @@ html[data-theme="light"] {
   --soft: #eeeae3;
   --hover: #e9e4dc;
   --selected: #e3ddd4;
+  --chip: #ffffff;
+  --chip-shadow: 0 1px 2px rgba(0, 0, 0, 0.06), 0 1px 3px rgba(0, 0, 0, 0.08);
   --ink: #222226;
   --muted: #63616b;
   --secondary: #3a3a40;
@@ -415,6 +419,76 @@ html[data-theme="light"] #theme-toggle:is(:hover, :focus-visible) [data-icon="th
   flex-direction: column;
   min-height: 0;
   padding: 14px 14px 16px;
+}
+
+/* 左上角分栏：微缩 / 视频。胶囊轨道与弹簧滑动的选中底沿用 Wise Motion 目录页的 kind-tabs。 */
+.kind-tabs {
+  position: relative;
+  display: flex;
+  flex: none;
+  gap: 3px;
+  padding: 3px;
+  border-radius: 999px;
+  background: var(--soft);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+
+.kind-tabs button {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0;
+  min-width: 0;
+  height: 44px;
+  border-radius: 999px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 300;
+  line-height: 1.5;
+  white-space: nowrap;
+  transition: color var(--dur) var(--ease);
+}
+
+.kind-tabs button:hover {
+  color: var(--ink);
+}
+
+.kind-tabs button[aria-pressed="true"] {
+  color: var(--ink);
+}
+
+/* 标签下的计数：Oswald 粗体等宽数字，选中时跟随标签颜色。 */
+.kind-tabs .pill-count {
+  font-family: "Oswald", var(--font);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.5;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.kind-tabs button[aria-pressed="true"] .pill-count {
+  color: inherit;
+}
+
+/* 选中底是同一块芯片，在两个分栏之间弹簧滑过去。 */
+.tab-pill {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 0;
+  border-radius: 999px;
+  background: var(--chip);
+  box-shadow: var(--chip-shadow);
+  pointer-events: none;
+}
+
+.kind-tabs + .search-row {
+  margin-top: 12px;
 }
 
 .search-row {
@@ -1186,6 +1260,11 @@ html[data-theme="light"] .apple-pulse-dot {
   color: var(--ink);
 }
 
+/* 视频来源里的「，参考改良」这类后缀不拆行。 */
+#video-fact-source .keep-together {
+  white-space: nowrap;
+}
+
 .fact-note {
   display: block;
   margin-top: 2px;
@@ -1469,6 +1548,84 @@ html[data-theme="light"] .apple-pulse-dot {
 
 /* ── 窄屏兜底 ─────────────────────────────────────────────── */
 
+/* ── 视频分栏 ─────────────────────────────────────────────── */
+
+/* 视频分栏：左栏列表、中间展台、右栏信息，和「微缩」同一套三栏。 */
+.video-view {
+  display: grid;
+  grid-column: 2 / -1;
+  grid-template-columns: minmax(0, 1fr) var(--inspector);
+  min-width: 0;
+  min-height: 0;
+}
+
+/* 播放器沿用展台的尺寸规则：16:9，在容器里等比放到最大。 */
+.video-player {
+  position: relative;
+  width: 100%;
+  max-height: 100%;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  background: #000;
+  box-shadow: var(--shadow-stage), 0 0 0 1px var(--border);
+}
+
+@supports (width: 1cqw) {
+  .video-player {
+    width: min(100cqw, 177.7778cqh);
+  }
+}
+
+.video-player video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: #000;
+}
+
+/* 垫图：整张等比显示，点击看原图。 */
+.video-reference {
+  flex: none;
+  padding: 0 16px 16px;
+}
+
+.video-reference a {
+  display: block;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  background: var(--card-bg);
+}
+
+.video-reference img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+/* 切到「视频」时收起微缩的展台、右栏与左栏列表，只留顶栏与分栏。 */
+html[data-section="video"] .workbench > .stage,
+html[data-section="video"] .workbench > .inspector,
+html[data-section="video"] .search-row,
+html[data-section="video"] #collection-list,
+html[data-section="video"] .empty {
+  display: none;
+}
+
+/* 视频列表：一行两张 16:9 封面。 */
+#video-list {
+  display: none;
+}
+
+html[data-section="video"] #video-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.video-list .card-thumb {
+  aspect-ratio: 16 / 9;
+}
+
 @media (max-width: 1240px) {
   body {
     overflow: auto;
@@ -1488,6 +1645,18 @@ html[data-theme="light"] .apple-pulse-dot {
 
   .sidebar-body {
     flex: none;
+  }
+
+  /* 窄屏：视频分栏自己占展台与右栏两行，播放器 56vh，信息按内容展开。 */
+  .video-view {
+    grid-column: 1 / -1;
+    grid-row: 2 / span 2;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(380px, 56vh) auto;
+  }
+
+  html[data-section="video"] #video-list {
+    display: flex;
   }
 
   /* 窄屏保持一行两张，横向滑动，避免纵向裁切 */
