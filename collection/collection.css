@@ -218,6 +218,7 @@ svg {
   margin-left: auto;
 }
 
+/* 三个图标初始同为正文色（深色外观下即白色），悬停只换底色。 */
 .icon-btn {
   display: inline-flex;
   align-items: center;
@@ -225,8 +226,9 @@ svg {
   flex: none;
   width: 28px;
   height: 28px;
+  padding: 0;
   border-radius: var(--r-sm);
-  color: var(--muted);
+  color: var(--ink);
   transition: background var(--dur) var(--ease), color var(--dur) var(--ease);
 }
 
@@ -240,6 +242,12 @@ svg {
   height: 18px;
 }
 
+/* GitHub 的猫脸在 24 网格里占 18×21，比另两个图标高，缩到同样的可见高度。 */
+.sidebar-actions .github-link .icon-morph-glyph[data-icon="github"] svg {
+  width: 16px;
+  height: 16px;
+}
+
 .morph-toggle {
   transition: background var(--dur) var(--ease), color var(--dur) var(--ease), transform 0.35s cubic-bezier(0.34, 1.4, 0.64, 1);
 }
@@ -250,11 +258,6 @@ svg {
 
 .morph-toggle:active {
   transform: scale(0.96);
-}
-
-/* 主题按钮比关注 / 收藏稍亮，和 Wise Motion 的顶栏一致。 */
-#theme-toggle {
-  color: var(--ink);
 }
 
 .icon-morph {
@@ -656,6 +659,8 @@ html[data-theme="light"] #theme-toggle:is(:hover, :focus-visible) [data-icon="th
   border-radius: var(--r-lg);
   text-align: left;
   color: inherit;
+  content-visibility: auto;
+  contain-intrinsic-size: auto 136px;
   transition: background var(--dur) var(--ease), box-shadow var(--dur) var(--ease);
 }
 
@@ -676,7 +681,7 @@ html[data-theme="light"] #theme-toggle:is(:hover, :focus-visible) [data-icon="th
   aspect-ratio: 4 / 3;
   overflow: hidden;
   border-radius: var(--r-sm);
-  background: var(--soft);
+  background: var(--canvas);
   box-shadow: inset 0 0 0 1px var(--card-ring);
 }
 
@@ -685,13 +690,76 @@ html[data-theme="light"] #theme-toggle:is(:hover, :focus-visible) [data-icon="th
   width: 100%;
   height: 100%;
   object-fit: cover;
+  opacity: 0;
+  transition: opacity 220ms var(--ease);
+}
+
+.card-thumb[data-preview-state="ready"] img {
+  opacity: 1;
+}
+
+.thumb-loading {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  background: var(--canvas);
+  pointer-events: none;
+}
+
+.apple-pulse-dots {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.apple-pulse-dot {
+  display: block;
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #fff;
+  transform: scale(0.5);
+  opacity: 0.3;
+  animation: apple-pulse-dots 1.2s ease-in-out infinite;
+  animation-delay: calc(var(--dot-index) * 0.15s);
+}
+
+html[data-theme="light"] .apple-pulse-dot {
+  background: #27272a;
+}
+
+@keyframes apple-pulse-dots {
+  0%,
+  100% {
+    transform: scale(0.5);
+    opacity: 0.3;
+  }
+  50% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+.thumb-error {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  background: var(--canvas);
+  font-size: 10px;
+  letter-spacing: 0.04em;
+  color: var(--muted);
 }
 
 .card-no {
   position: absolute;
   top: 6px;
   left: 6px;
-  z-index: 1;
+  z-index: 2;
   padding: 1px 5px;
   border-radius: 999px;
   background: rgba(10, 10, 11, 0.58);

@@ -2,7 +2,7 @@
 
 本仓库以 MIT 许可发布（见 [LICENSE](LICENSE)）。MIT 只覆盖本工作室自己创作的部分：
 
-- 评测本体：收藏页（`目录.html`、`index.html`、`collection/`、`src/`、`scripts/`、`skills/`）、`接入规范.md`、`复测规范.md`，以及 `README.md` 里的评测记录与说明。
+- 评测本体：收藏页（`目录.html`、`collection/`、`src/`、`scripts/`、`skills/`）、`接入规范.md`、`复测规范.md`，以及 `README.md` 里的评测记录与说明。
 
 下面这些**不是本工作室的创作，本工作室不主张所有权，也不在 MIT 许可范围内**：
 

@@ -454,7 +454,6 @@ WorkBuddy 侧按积分计量，与 Token 计费口径不同，因此单列一表
 
 ```
 目录.html                   收藏页入口（双击打开）
-index.html                  常青公寓的开发入口（npm run dev，不是收藏入口）
 README.md                   项目说明、收藏清单与各模型实测记录
 接入规范.md                 新作品接入的字段、目录约定与检查清单
 复测规范.md                 同题换工具 / 模型 / 推理档位的独立复测流程
@@ -464,7 +463,9 @@ collection/                 收藏页样式、交互、字体与数据
   theme.js                  白天 / 黑夜外观切换
 works/                      每件作品一个目录：单文件场景 + README + preview 预览图
 src/                        程序化场景源码，按作品分目录
+  index.html                常青公寓的开发入口（npm run dev，不是收藏入口）
 scripts/                    构建、截图与验证脚本，索引见 scripts/README.md
+skills/                     项目自带的技能
 _local/                     本机资料，不属于网页运行代码
   backups/                  历次改动前的页面快照
   reference/                提示词资料原文与精简改写稿
@@ -508,7 +509,7 @@ npm install
 npm run dev
 ```
 
-- 常青公寓源码在 `src/scene/` 与 `src/main.ts`。
+- 常青公寓源码在 `src/scene/` 与 `src/main.ts`，开发入口是 `src/index.html`：`npm run dev` 起它的开发服务器，`npm run build` 的产物写 `临时产物/build/changqing-apartment/`，都不进仓库根目录。
 - 雨夜便利店源码在 `src/rainy/`，构建命令：`node scripts/build-rainy.mjs`（截图：`node scripts/shot-rainy.mjs`）。
 - 拾光夜市源码在 `src/market/`，构建命令：`node scripts/build-market.mjs`（截图与预览：`node scripts/shot-market.mjs`）。
 - 树脂港湾源码在 `src/jingbo/`，构建命令：

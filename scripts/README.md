@@ -4,7 +4,7 @@
 
 | 作品 | 构建 | 截图 / 预览 |
 | --- | --- | --- |
-| 常青公寓 | Vite 构建，见 `package.json` | `shot.mjs`、`views.mjs`、`interiorviews.mjs` |
+| 常青公寓 | Vite 构建，见 `package.json` 与 `vite.config.js`（开发入口 `src/index.html`） | `shot.mjs`、`views.mjs`、`interiorviews.mjs`（都连 `npm run dev` 起的开发服务器） |
 | 树脂港湾 | `build-jingbo.mjs` | `shot-jingbo.mjs` |
 | 雨夜便利店街角 | `build-rainy.mjs` | `shot-rainy.mjs` |
 | 博丽神社微缩庭院 | `build-hakurei.mjs` | `shot-hakurei.mjs` |
@@ -31,6 +31,6 @@
 - `--dev` 开发构建与调试输出写 `临时产物/`（`临时产物/build/`、`临时产物/output/`），不进仓库。
 - 预览图输出到 `works/<id>/preview/`：`hero-stage.webp` 是 16:10 的加载图，`hero-thumb.webp` 是 520×390（4:3）的列表缩略图。
 - 临时截图写到 `shots/`，属于本机产物，不随仓库分发。
-- 根目录只保留入口 `目录.html` 与常青公寓开发入口 `index.html`；作品页面一律在 `works/<id>/` 下。
+- 根目录只保留入口 `目录.html`；常青公寓的开发入口在 `src/index.html`，作品页面一律在 `works/<id>/` 下。
 - 脚本按 `build-<id>`（从 `src/` 打包）、`shot-<id>`（截图与预览）、`verify-<id>`（交互验证）、`poster-<id>`（目录海报）平铺命名；`sol-*`、`dev-*` 等前缀表示特定版本或调试用途。
 - 需要浏览器的脚本统一从 `scripts/browser.mjs` 取 `chromium` / `launchBrowser`：优先用项目内 Playwright，找不到再用全局安装，启动失败回退系统 Chrome；不要在脚本里写死本机浏览器或 Playwright 的绝对路径。

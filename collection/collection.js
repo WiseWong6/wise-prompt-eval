@@ -3010,7 +3010,7 @@
     document.body.append(link);
     link.click();
     link.remove();
-    window.setTimeout(() => URL.revokeObjectURL(url), 1500);
+    window.setTimeout(() => URL.revokeObjectURL(url), 60000);
   }
 
   function scenePathSegments(href) {
@@ -3073,15 +3073,22 @@
       }
     }
     if (!handle) {
-      showToast("首次下载：请选择包含 目录.html 和 works/ 的项目文件夹");
+      showToast("首次下载：请选择项目文件夹（或其中的 works/ 子文件夹，勿选 Documents 根目录）");
       handle = await window.showDirectoryPicker({ id: "prompt-eval", mode: "read" });
-      await storeRoot(handle);
     }
-    try {
-      await handle.getDirectoryHandle("works");
-    } catch (error) {
+    let valid = handle.name === "works";
+    if (!valid) {
+      try {
+        await handle.getDirectoryHandle("works");
+        valid = true;
+      } catch (error) {
+        valid = false;
+      }
+    }
+    if (!valid) {
       throw new Error("请选择包含 目录.html 和 works/ 的项目文件夹");
     }
+    await storeRoot(handle);
     downloadRoot = handle;
     return handle;
   }
@@ -3091,6 +3098,9 @@
     if (!segments.length) throw new Error("没有可下载的场景文件");
     const name = segments.pop();
     let directory = await ensureDownloadRoot();
+    if (directory.name === "works" && segments[0] === "works") {
+      segments.shift();
+    }
     for (const segment of segments) {
       directory = await directory.getDirectoryHandle(segment);
     }
@@ -3255,13 +3265,13 @@
         const thumb = work.id === currentId ? variantThumb(work, findVariant(work, selectedVariantIds[0] || "")) : defaultThumb;
         const thumbContent = pending
           ? `<span class="card-thumb-label">待实测</span>`
-          : `<img src="${escapeHtml(thumb)}" data-default-src="${escapeHtml(defaultThumb)}" alt="" width="520" height="390" loading="lazy">`;
+          : `<img data-src="${escapeHtml(thumb)}" data-default-src="${escapeHtml(defaultThumb)}" alt="" width="520" height="390" decoding="async">${window.PromptThumbLoader ? window.PromptThumbLoader.loadingMarkup : ""}`;
         const cardLabel = [pad(index), work.title, work.subtitle, pending ? "待实测" : ""]
           .filter(Boolean)
           .join("，");
         return `
           <button class="card${pending ? " is-pending" : ""}" type="button" data-id="${escapeHtml(work.id)}" aria-label="${escapeHtml(cardLabel)}" aria-pressed="${work.id === currentId}">
-            <span class="card-thumb${pending ? " is-placeholder" : ""}" aria-hidden="true">
+            <span class="card-thumb${pending ? " is-placeholder" : ""}"${pending ? "" : ' data-preview-state="loading"'} aria-hidden="true">
               ${thumbContent}
               <span class="card-no">${pad(index)}</span>
             </span>
@@ -3271,6 +3281,8 @@
           </button>`;
       })
       .join("");
+
+    window.PromptThumbLoader?.observeList(list);
 
     empty.hidden = visible.length !== 0;
     list.hidden = visible.length === 0;
@@ -3347,22 +3359,52 @@
     downloadBtn.dataset.href = display.href;
     downloadBtn.dataset.name = sceneFileName({ title: display.title }, display);
 
+    let readyTimer = 0;
     const ready = () => {
-      window.setTimeout(() => {
+      readyTimer = window.setTimeout(() => {
         if (pane.isConnected) pane.classList.add("is-ready");
       }, 420);
     };
-    scene.addEventListener("load", ready);
+    scene.addEventListener("load", ready, { once: true });
+    pane._dispose = () => {
+      window.clearTimeout(readyTimer);
+      scene.removeEventListener("load", ready);
+      try {
+        const doc = scene.contentDocument;
+        if (doc) {
+          for (const canvas of doc.querySelectorAll("canvas")) {
+            const gl = canvas.getContext("webgl2") || canvas.getContext("webgl");
+            gl?.getExtension("WEBGL_lose_context")?.loseContext();
+          }
+        }
+      } catch (error) {
+        /* file:// 下跨域隔离无法读取 contentDocument，靠下面清空 src 触发销毁。 */
+      }
+      scene.src = "about:blank";
+    };
     scene.src = display.sceneHref || display.href;
 
     return pane;
   }
 
+  // 移除旧展台前主动释放 iframe 的 WebGL 上下文并卸载文档，避免连续切换多模型作品时占满上限。
+  function disposePane(pane) {
+    if (!pane) return;
+    if (typeof pane._dispose === "function") {
+      pane._dispose();
+      pane._dispose = null;
+    }
+    pane.remove();
+  }
+
   function renderPanes(displays) {
-    const keep = new Set();
+    const keep = new Set(displays.map((display) => display.sceneKey || display.href));
+    // 先释放不再需要的旧展台，再挂载新场景，避免切换瞬间双倍占用 WebGL 上下文。
+    for (const pane of [...panesEl.children]) {
+      if (!keep.has(pane.dataset.key)) disposePane(pane);
+    }
     for (const [index, display] of displays.entries()) {
       const key = display.sceneKey || display.href;
-      keep.add(key);
       let pane = [...panesEl.children].find((node) => node.dataset.key === key);
       if (!pane) {
         pane = createPane(display);
@@ -3370,14 +3412,11 @@
       }
       pane.style.order = String(index);   // 只改视觉顺序，不移动节点，避免 iframe 重新加载
     }
-    for (const pane of [...panesEl.children]) {
-      if (!keep.has(pane.dataset.key)) pane.remove();
-    }
     panesEl.dataset.count = String(displays.length);
   }
 
   function showPromptOnly(work) {
-    panesEl.replaceChildren();
+    for (const pane of [...panesEl.children]) disposePane(pane);
     panesEl.dataset.count = "0";
     viewer.classList.add("is-ready");
     viewer.classList.add("is-prompt-only");
@@ -3583,9 +3622,16 @@
     for (const card of list.querySelectorAll(".card")) {
       const selected = card.dataset.id === work.id;
       if (selected || card.getAttribute("aria-pressed") === "true") {
-        const image = card.querySelector(".card-thumb img");
+        const thumbHost = card.querySelector(".card-thumb");
+        const image = thumbHost?.querySelector("img");
         const src = selected ? primary.thumb : image?.dataset.defaultSrc;
-        if (image && image.getAttribute("src") !== src) image.src = src;
+        if (thumbHost && image && src) {
+          if (window.PromptThumbLoader) {
+            window.PromptThumbLoader.update(thumbHost, src);
+          } else if (image.getAttribute("src") !== src) {
+            image.src = src;
+          }
+        }
       }
       card.setAttribute("aria-pressed", String(selected));
     }
