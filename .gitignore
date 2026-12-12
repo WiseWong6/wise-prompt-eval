@@ -29,3 +29,7 @@ runs/
 
 # 小红书小工具（内部工具，不随仓库发布）
 minitool/
+
+# 工程包是原始素材（音频、字体、blend），体积大且不随网页分发：
+# 统一放 GitHub Releases 的 projects-v1，页面按 release 地址下载。
+videos/*/project*.zip
