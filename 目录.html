@@ -189,6 +189,8 @@
       <div class="stage">
         <div class="video-player">
           <video id="video-player" controls playsinline preload="none" aria-label="视频播放器"></video>
+          <!-- 多版本作品：左上角切换版本，右栏「模型对照」同步。 -->
+          <div id="video-versions" class="video-versions" role="group" aria-label="版本切换" hidden></div>
           <!-- 右上角操作只用图标：下载工程。全屏用播放器自带的控件。 -->
           <div id="video-actions" class="pane-actions">
             <button id="video-download" class="pane-action" type="button" data-action="download" title="下载工程" aria-label="下载工程">
@@ -207,18 +209,18 @@
               <span class="fact-label">来源</span>
               <span class="fact-value"><span id="video-fact-source"></span></span>
             </div>
-            <div class="fact">
+            <div class="fact" id="video-fact-model-row">
               <span class="fact-label">模型</span>
               <span class="fact-value">
                 <span id="video-fact-model"></span>
                 <span id="video-fact-model-note" class="fact-note" hidden></span>
               </span>
             </div>
-            <div class="fact">
+            <div class="fact" id="video-fact-agent-row">
               <span class="fact-label">Agent</span>
               <span class="fact-value"><span id="video-fact-agent"></span></span>
             </div>
-            <div class="fact">
+            <div class="fact" id="video-fact-duration-row">
               <span class="fact-label">耗时</span>
               <span class="fact-value">
                 <span id="video-fact-duration"></span>
@@ -229,7 +231,7 @@
               <span class="fact-label">并行任务</span>
               <span class="fact-value"><span id="video-fact-parallel"></span></span>
             </div>
-            <div class="fact">
+            <div class="fact" id="video-fact-tokens-row">
               <span class="fact-label" title="1M 表示 100 万 Token">Token</span>
               <span class="fact-value">
                 <span id="video-fact-tokens"></span>
@@ -245,6 +247,31 @@
               <span class="fact-value"><span id="video-fact-memory"></span></span>
             </div>
           </div>
+
+          <section id="video-compare" class="compare" aria-labelledby="video-compare-title" hidden>
+            <header class="compare-head">
+              <h2 id="video-compare-title">模型对照</h2>
+            </header>
+            <table class="model-table">
+              <colgroup>
+                <col class="col-check">
+                <col class="col-model">
+                <col class="col-effort">
+                <col class="col-duration">
+                <col class="col-token">
+              </colgroup>
+              <thead>
+                <tr>
+                  <th class="col-check" scope="col"><span class="sr-only">播放这个版本</span></th>
+                  <th scope="col">模型 / Agent</th>
+                  <th scope="col">推理强度</th>
+                  <th scope="col">耗时</th>
+                  <th scope="col" title="1M 表示 100 万 Token">Token</th>
+                </tr>
+              </thead>
+              <tbody id="video-model-table-body"></tbody>
+            </table>
+          </section>
         </div>
 
         <section class="prompt" aria-labelledby="video-prompt-title">
