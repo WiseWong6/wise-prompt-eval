@@ -1583,6 +1583,54 @@ html[data-theme="light"] .apple-pulse-dot {
   background: #000;
 }
 
+/* 多版本作品：播放器左上角的版本切换条，和右上角的下载图标同一层级。 */
+.video-versions {
+  position: absolute;
+  top: 10px;
+  left: 12px;
+  z-index: 4;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  max-width: calc(100% - 60px);
+}
+
+.video-version {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  padding: 4px 9px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.42);
+  color: rgba(255, 255, 255, 0.72);
+  font: inherit;
+  font-size: 10px;
+  line-height: 1.4;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+  transition: color var(--dur) var(--ease), border-color var(--dur) var(--ease), background var(--dur) var(--ease);
+}
+
+.video-version:hover {
+  color: #fff;
+  border-color: rgba(255, 255, 255, 0.55);
+}
+
+.video-version[aria-pressed="true"] {
+  color: #fff;
+  border-color: rgba(255, 255, 255, 0.85);
+  background: rgba(0, 0, 0, 0.62);
+}
+
+.video-version-spec {
+  color: rgba(255, 255, 255, 0.5);
+}
+
+.video-version[aria-pressed="true"] .video-version-spec {
+  color: rgba(255, 255, 255, 0.75);
+}
+
 /* 垫图：整张等比显示，点击看原图。 */
 .video-reference {
   flex: none;
