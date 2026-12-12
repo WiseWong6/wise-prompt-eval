@@ -1623,11 +1623,11 @@ html[data-theme="light"] .apple-pulse-dot {
   background: rgba(0, 0, 0, 0.62);
 }
 
-.video-version-spec {
+.video-version-agent {
   color: rgba(255, 255, 255, 0.5);
 }
 
-.video-version[aria-pressed="true"] .video-version-spec {
+.video-version[aria-pressed="true"] .video-version-agent {
   color: rgba(255, 255, 255, 0.75);
 }
 

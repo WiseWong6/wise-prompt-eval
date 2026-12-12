@@ -271,12 +271,17 @@
       name.className = "video-version-model";
       name.textContent = variant.model || "未记录";
       button.append(name);
-      if (variant.label) {
-        const spec = document.createElement("span");
-        spec.className = "video-version-spec";
-        spec.textContent = variant.label;
-        button.append(spec);
+      // 只展示模型和 Agent，不显示作品标题，和「微缩」的模型对照表一致；
+      // Agent 与模型相同（模型本身就是 Agent）时不重复。
+      const agent = String(variant.agent || "").trim();
+      if (agent && agent.toLowerCase() !== String(variant.model || "").trim().toLowerCase()) {
+        const tag = document.createElement("span");
+        tag.className = "video-version-agent";
+        tag.textContent = agent;
+        button.append(tag);
       }
+      // 标题仍保留在悬停提示里，需要时能看到完整信息。
+      button.title = [variant.model, agent, variant.label].filter(Boolean).join(" · ");
       versionsBar.append(button);
     }
   }
