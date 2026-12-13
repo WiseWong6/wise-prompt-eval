@@ -2828,6 +2828,8 @@
   const toast = $("#toast");
   const titleEl = $("#work-title");
   const factSource = $("#fact-source");
+  const factProvenanceRow = $("#fact-provenance-row");
+  const factProvenance = $("#fact-provenance");
   const factsSingle = $("#facts-single");
   const factModel = $("#fact-model");
   const factAgent = $("#fact-agent");
@@ -3551,6 +3553,11 @@
   function renderFacts(work) {
     const pending = isPromptOnly(work);
     renderSource(work);
+
+    // 提示词出处：说明题面是来源原文、译文还是改写稿，没有记录时不显示这一行。
+    const provenance = String(work.promptProvenance || "").trim();
+    factProvenanceRow.hidden = !provenance;
+    factProvenance.textContent = provenance;
 
     if (pending) {
       setFactValue(factModel, "未实测", true);
