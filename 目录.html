@@ -188,7 +188,25 @@
     <section id="video-view" class="video-view" aria-label="视频" hidden>
       <div class="stage">
         <div class="video-player">
-          <video id="video-player" controls playsinline preload="none" aria-label="视频播放器"></video>
+          <video id="video-player" playsinline preload="metadata" aria-label="视频播放器"></video>
+          <!-- 自绘控制条：原生控件播放时会自动隐藏，点进度条容易点空。
+               这条始终可见，进度条上下各有留白，点按和拖动都稳。 -->
+          <div class="vp-bar" id="vp-bar">
+            <button id="vp-toggle" class="vp-btn" type="button" aria-label="播放">
+              <svg class="vp-main" viewBox="0 0 16 16" aria-hidden="true"><path d="M5.6 3.6v8.8L12 8z" fill="currentColor"/></svg>
+              <svg class="vp-alt" viewBox="0 0 16 16" aria-hidden="true"><path d="M5 3.4h2.2v9.2H5zM8.8 3.4H11v9.2H8.8z" fill="currentColor"/></svg>
+            </button>
+            <span class="vp-time" id="vp-current">0:00</span>
+            <input id="vp-seek" class="vp-seek" type="range" min="0" max="1000" step="1" value="0" aria-label="播放进度">
+            <span class="vp-time" id="vp-total">0:00</span>
+            <button id="vp-mute" class="vp-btn vp-mute" type="button" aria-label="静音">
+              <svg class="vp-main" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.8 6.1h2.3L8.9 3.7v8.6L6.1 9.9H3.8z" fill="currentColor"/><path d="M10.7 6a2.8 2.8 0 0 1 0 4M12.3 4.4a5 5 0 0 1 0 7.2" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linecap="round"/></svg>
+              <svg class="vp-alt" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.8 6.1h2.3L8.9 3.7v8.6L6.1 9.9H3.8z" fill="currentColor"/><path d="m10.8 6.2 3.1 3.6M13.9 6.2l-3.1 3.6" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linecap="round"/></svg>
+            </button>
+            <button id="vp-full" class="vp-btn" type="button" aria-label="全屏">
+              <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.4 6.2V3.4h2.8M9.8 3.4h2.8v2.8M12.6 9.8v2.8H9.8M6.2 12.6H3.4V9.8" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
+          </div>
           <!-- 多版本作品：左上角切换版本，右栏「模型对照」同步。 -->
           <div id="video-versions" class="video-versions" role="group" aria-label="版本切换" hidden></div>
           <!-- 右上角操作只用图标：下载工程。全屏用播放器自带的控件。 -->

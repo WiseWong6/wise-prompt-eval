@@ -1,5 +1,5 @@
 /* 视频分栏：左栏列表、中间播放器、右栏信息与提示词。
-   播放器选中时才挂上地址、点播放才加载，离开分栏即暂停，页面不会因为视频变卡。 */
+   播放器选中时才挂上地址并只取元数据，点播放才真正下载成片，离开分栏即暂停。 */
 (function () {
   "use strict";
 
@@ -34,6 +34,12 @@
   const compareSection = $("#video-compare");
   const compareBody = $("#video-model-table-body");
   const versionsBar = $("#video-versions");
+  const toggleButton = $("#vp-toggle");
+  const currentTimeEl = $("#vp-current");
+  const totalTimeEl = $("#vp-total");
+  const seekEl = $("#vp-seek");
+  const muteButton = $("#vp-mute");
+  const fullButton = $("#vp-full");
   const factModelRow = $("#video-fact-model-row");
   const factAgentRow = $("#video-fact-agent-row");
   const factDurationRow = $("#video-fact-duration-row");
@@ -100,7 +106,8 @@
     el.hidden = !text;
   }
 
-  // 只在「视频」分栏里挂地址；preload 为 none，点播放前不会下载成片。
+  // 只在「视频」分栏里挂地址；preload 为 metadata，选中就能拿到时长，
+  // 进度条在点播放之前也能拖（成片本身仍然点播放才下载）。
   function attachSource(video) {
     const variant = activeVariant(video);
     const source = variant || video;
@@ -109,6 +116,90 @@
     player.dataset.id = key;
     player.poster = source.poster || "";
     player.src = source.src || "";
+    resetControls();
+  }
+
+  // ── 控制条 ────────────────────────────────────────────────
+  // 原生控件播放时会自动隐藏，点进度条容易点空，所以自绘一条常驻控制条。
+  const formatTime = (value) => {
+    if (!Number.isFinite(value) || value <= 0) return "0:00";
+    const total = Math.floor(value);
+    const hours = Math.floor(total / 3600);
+    const minutes = Math.floor((total % 3600) / 60);
+    const seconds = total % 60;
+    return hours
+      ? hours + ":" + pad(minutes) + ":" + pad(seconds)
+      : minutes + ":" + pad(seconds);
+  };
+
+  let seekDragging = false;
+
+  function paintProgress() {
+    const duration = player.duration;
+    const ratio = Number.isFinite(duration) && duration > 0 ? player.currentTime / duration : 0;
+    const percent = Math.min(1, Math.max(0, ratio));
+    seekEl.style.setProperty("--p", (percent * 100).toFixed(2) + "%");
+    if (!seekDragging) seekEl.value = String(Math.round(percent * 1000));
+    seekEl.setAttribute("aria-valuetext", formatTime(player.currentTime) + " / " + formatTime(duration));
+    currentTimeEl.textContent = formatTime(player.currentTime);
+    totalTimeEl.textContent = formatTime(duration);
+  }
+
+  function syncToggle() {
+    const playing = !player.paused && !player.ended;
+    toggleButton.classList.toggle("is-on", playing);
+    const label = playing ? "暂停" : "播放";
+    toggleButton.setAttribute("aria-label", label);
+    toggleButton.title = label;
+  }
+
+  function syncMute() {
+    const muted = player.muted || player.volume === 0;
+    muteButton.classList.toggle("is-on", muted);
+    const label = muted ? "取消静音" : "静音";
+    muteButton.setAttribute("aria-label", label);
+    muteButton.title = label;
+  }
+
+  function syncFullscreen() {
+    const active = document.fullscreenElement === player.parentElement;
+    const label = active ? "退出全屏" : "全屏";
+    fullButton.setAttribute("aria-label", label);
+    fullButton.title = label;
+  }
+
+  function resetControls() {
+    seekDragging = false;
+    seekEl.value = "0";
+    seekEl.style.setProperty("--p", "0%");
+    currentTimeEl.textContent = "0:00";
+    totalTimeEl.textContent = "0:00";
+    syncToggle();
+    syncMute();
+    syncFullscreen();
+  }
+
+  function togglePlay() {
+    if (player.paused || player.ended) {
+      const playing = player.play();
+      if (playing && playing.catch) playing.catch(() => {});
+    } else {
+      player.pause();
+    }
+  }
+
+  function toggleMute() {
+    player.muted = !player.muted;
+  }
+
+  async function toggleFullscreen() {
+    const stage = player.parentElement;
+    try {
+      if (document.fullscreenElement === stage) await document.exitFullscreen();
+      else await stage.requestFullscreen();
+    } catch (error) {
+      /* 浏览器不支持或用户拒绝时保持原状 */
+    }
   }
 
   const inVideoSection = () => document.documentElement.dataset.section === "video";
@@ -423,13 +514,43 @@
     if (button) selectVariant(button.dataset.variant);
   });
 
-  // 成片还没加载时（preload 为 none），Chrome 点画面不会开始播放，这里补一次。
-  // 加载之后交给原生控件处理，点在原生控件上的也不动。
-  player.addEventListener("click", (event) => {
-    if (player.readyState !== 0 || event.composedPath()[0] !== player) return;
-    const playing = player.play();
-    if (playing && playing.catch) playing.catch(() => {});
+  // 自绘控制条：点画面切换播放/暂停，点进度条跳转，按钮各管一件事。
+  player.addEventListener("click", togglePlay);
+  toggleButton.addEventListener("click", togglePlay);
+  muteButton.addEventListener("click", toggleMute);
+  fullButton.addEventListener("click", toggleFullscreen);
+
+  seekEl.addEventListener("pointerdown", () => {
+    seekDragging = true;
   });
+  const endSeek = () => {
+    seekDragging = false;
+    paintProgress();
+  };
+  seekEl.addEventListener("pointerup", endSeek);
+  seekEl.addEventListener("pointercancel", endSeek);
+  seekEl.addEventListener("change", endSeek);
+  // 拖动后在进度条外松手时，pointerup 不会回到元素上，这里兜一次。
+  window.addEventListener("pointerup", () => {
+    if (seekDragging) endSeek();
+  });
+  seekEl.addEventListener("input", () => {
+    const duration = player.duration;
+    if (!Number.isFinite(duration) || duration <= 0) return;
+    const ratio = Number(seekEl.value) / 1000;
+    seekEl.style.setProperty("--p", (ratio * 100).toFixed(2) + "%");
+    currentTimeEl.textContent = formatTime(ratio * duration);
+    player.currentTime = ratio * duration;
+  });
+
+  player.addEventListener("timeupdate", paintProgress);
+  player.addEventListener("durationchange", paintProgress);
+  player.addEventListener("loadedmetadata", paintProgress);
+  player.addEventListener("play", syncToggle);
+  player.addEventListener("pause", syncToggle);
+  player.addEventListener("ended", syncToggle);
+  player.addEventListener("volumechange", syncMute);
+  document.addEventListener("fullscreenchange", syncFullscreen);
 
   // 切到「视频」才挂地址；切回「微缩」即暂停，视频不占带宽也不出声。
   document.addEventListener("sectionchange", (event) => {
@@ -445,4 +566,5 @@
 
   renderList();
   select(videos[0].id);
+  resetControls();
 })();

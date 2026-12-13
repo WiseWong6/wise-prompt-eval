@@ -1581,6 +1581,123 @@ html[data-theme="light"] .apple-pulse-dot {
   width: 100%;
   height: 100%;
   background: #000;
+  cursor: pointer;
+}
+
+/* ── 播放器控制条 ───────────────────────────────────────────
+   不用浏览器原生控件：播放中它会自动隐藏，想点进度条时常点空，
+   进度条也太细。这条始终可见，进度条上下各留 9px 点击余量。 */
+.vp-bar {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 12px 7px;
+  color: rgba(255, 255, 255, 0.92);
+  background: linear-gradient(to top, rgba(0, 0, 0, 0.74), rgba(0, 0, 0, 0.3) 62%, rgba(0, 0, 0, 0));
+}
+
+.vp-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  opacity: 0.88;
+  cursor: pointer;
+  transition: opacity var(--dur) var(--ease);
+}
+
+.vp-btn:hover,
+.vp-btn:focus-visible {
+  opacity: 1;
+}
+
+.vp-btn svg {
+  display: block;
+  width: 16px;
+  height: 16px;
+}
+
+.vp-btn .vp-alt,
+.vp-btn.is-on .vp-main {
+  display: none;
+}
+
+.vp-btn.is-on .vp-alt {
+  display: block;
+}
+
+.vp-time {
+  min-width: 32px;
+  color: rgba(255, 255, 255, 0.86);
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+/* range 本体只做点击区域（22px 高），视觉上是 4px 的细线。 */
+.vp-seek {
+  --p: 0%;
+  flex: 1;
+  min-width: 0;
+  height: 22px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  -webkit-appearance: none;
+  appearance: none;
+  cursor: pointer;
+}
+
+.vp-seek::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 2px;
+  background: linear-gradient(to right, #fff var(--p), rgba(255, 255, 255, 0.3) var(--p));
+}
+
+.vp-seek::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 11px;
+  height: 11px;
+  margin-top: -3.5px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
+}
+
+.vp-seek::-moz-range-track {
+  height: 4px;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.3);
+}
+
+.vp-seek::-moz-range-progress {
+  height: 4px;
+  border-radius: 2px;
+  background: #fff;
+}
+
+.vp-seek::-moz-range-thumb {
+  width: 11px;
+  height: 11px;
+  border: 0;
+  border-radius: 50%;
+  background: #fff;
+}
+
+.vp-seek:focus-visible {
+  outline: 2px solid rgba(255, 255, 255, 0.7);
+  outline-offset: 1px;
 }
 
 /* 多版本作品：播放器左上角的版本切换条，和右上角的下载图标同一层级。 */
