@@ -2818,9 +2818,13 @@
   const search = $("#search");
   const searchClear = $("#search-clear");
   const searchStatus = $("#search-status");
-  const modelFilterButton = $("#model-filter");
-  const modelFilterLabel = $("#model-filter-label");
-  const modelFilterMenu = $("#model-filter-menu");
+  const filterControls = ["category", "model"].map((key) => ({
+    key,
+    name: key === "category" ? "分类" : "模型",
+    button: $(`#${key}-filter`),
+    label: $(`#${key}-filter-label`),
+    menu: $(`#${key}-filter-menu`)
+  }));
   const viewer = $("#viewer");
   const panesEl = $("#panes");
   const pendingStage = $("#pending-stage");
@@ -2846,7 +2850,12 @@
 
   let currentId = null;
   let selectedVariantIds = [];       // 按作品内版本顺序排列，第一个是主版本
-  let activeModel = "";
+  let section = "miniature";
+  const filters = {
+    miniature: { placeholder: search.placeholder, query: "", model: "" },
+    video: { placeholder: "搜索片名、风格或作者", query: "", model: "", category: "" }
+  };
+  const sectionWorks = () => section === "video" ? window.CITY_COLLECTION_VIDEOS : WORKS;
   let copyTimer = 0;
 
   const pad = (value) => String(value).padStart(2, "0");
@@ -3182,7 +3191,7 @@
     if (!ids.length) return `#${base}`;
     if (ids.length === 1) {
       const variant = findVariant(work, ids[0]);
-      if (!variant || variant === findVariant(work)) return `#${base}`;
+      if (!variant || workVariants(work)?.length === 1) return `#${base}`;
       const alias = variant.routeIds?.find((id) => id !== base && id !== work.id);
       return alias ? `#${alias}` : `#${work.id}:${variant.id}`;
     }
@@ -3191,7 +3200,7 @@
 
   function workModelNames(work) {
     const names = new Set();
-    for (const variant of workVariants(work) || []) {
+    for (const variant of workVariants(work) || (section === "video" ? [work] : [])) {
       // 筛选只按模型本身，推理强度已经在右栏表格单独成列。
       const name = splitModelName(variant.model).name.trim();
       if (name) names.add(name);
@@ -3199,31 +3208,32 @@
     return [...names];
   }
 
-  function modelFacets() {
+  // 每个菜单的数量只受另一项筛选和搜索词影响，多模型作品在同一选项下只计一次。
+  function renderFilter({ key, name, button, label, menu }, results) {
+    const video = section === "video";
+    button.hidden = key === "category" && !video;
+    if (button.hidden) return;
+    const state = filters[section];
     const counts = new Map();
-    for (const work of WORKS) {
-      for (const name of workModelNames(work)) {
-        counts.set(name, (counts.get(name) || 0) + 1);
-      }
+    const values = key === "category" ? (work) => [work.category] : workModelNames;
+    for (const work of sectionWorks()) {
+      for (const value of values(work)) counts.set(value, 0);
     }
-    return [...counts.entries()]
-      .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], "zh-CN"))
-      .map(([name, count]) => ({ value: name, label: name, count }));
-  }
-
-  // 模型名普遍较长，按钮靠 CSS 省略号截断，完整名称放在标题里。
-  function renderModelFilter() {
-    if (!modelFilterButton || !modelFilterLabel || !modelFilterMenu) return;
-    const options = [{ value: "", label: "全部", count: WORKS.length }, ...modelFacets()];
-    const active = options.find((item) => item.value === activeModel) || options[0];
-    activeModel = active.value;
-    modelFilterLabel.textContent = active.label;
-    modelFilterButton.setAttribute("aria-label", `按模型筛选，当前${active.label}`);
-    modelFilterButton.title = active.value ? `按模型筛选：${active.label}` : "按模型筛选：全部";
-    modelFilterButton.classList.toggle("is-filtering", Boolean(active.value));
-    modelFilterMenu.innerHTML = options
+    for (const work of results) {
+      for (const value of values(work)) counts.set(value, counts.get(value) + 1);
+    }
+    const options = [...counts].map(([value, count]) => ({ value, label: value, count }));
+    if (key === "model") options.sort((a, b) => b.count - a.count || a.label.localeCompare(b.label, "zh-CN"));
+    options.unshift({ value: "", label: video ? "全部" + name : "全部", count: results.length });
+    const active = options.find((item) => item.value === state[key]) || options[0];
+    button.value = active.value;
+    label.textContent = active.label;
+    button.setAttribute("aria-label", `按${name}筛选，当前${active.label}`);
+    button.title = `按${name}筛选：${active.label}`;
+    button.classList.toggle("is-filtering", Boolean(active.value));
+    menu.innerHTML = options
       .map((item) => `
-        <button class="model-option" type="button" role="option" data-model="${escapeHtml(item.value)}" aria-selected="${item.value === active.value}">
+        <button class="model-option" type="button" role="option" data-${key}="${escapeHtml(item.value)}" aria-selected="${item.value === active.value}">
           <span class="model-option-label">${escapeHtml(item.label)}</span>
           <span class="model-option-count">${item.count}</span>
           <svg class="model-option-check" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="m3.6 8.4 2.9 2.9 6-6.4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
@@ -3232,8 +3242,14 @@
   }
 
   function matches(work, query) {
-    if (activeModel && !workModelNames(work).includes(activeModel)) return false;
     if (!query) return true;
+    if (section === "video") {
+      const fields = [work, ...(workVariants(work) || [])].flatMap((item) => [
+        item.id, item.title, item.subtitle, item.edition, item.label, item.model, item.agent,
+        item.source, item.sourceLabel, item.category, item.keywords, ...(item.promptHighlights || [])
+      ]);
+      return fields.some((field) => field?.toLowerCase().includes(query));
+    }
     const variantText = (workVariants(work) || [])
       .map((item) => [item.label, item.model, item.agent, item.uniquePoint].filter(Boolean).join(" "))
       .join(" ");
@@ -3256,9 +3272,25 @@
     return haystack.includes(query);
   }
 
-  function renderList() {
+  function renderList(followFilter = false) {
     const query = search.value.trim().toLowerCase();
-    const visible = WORKS.filter((work) => matches(work, query));
+    const { category, model } = filters[section];
+    const inCategory = (work) => !category || work.category === category;
+    const hasModel = (work) => !model || workModelNames(work).includes(model);
+    const results = sectionWorks().filter((work) => matches(work, query));
+    const visible = results.filter(inCategory).filter(hasModel);
+    for (const control of filterControls) {
+      const options = section === "video"
+        ? results.filter(control.key === "category" ? hasModel : inCategory)
+        : WORKS;
+      renderFilter(control, options);
+    }
+    empty.hidden = visible.length !== 0;
+    if (section === "video") {
+      searchStatus.textContent = visible.length ? `找到 ${visible.length} 条视频` : "没有找到匹配的视频";
+      document.dispatchEvent(new CustomEvent("videofilter", { detail: { visible, query, followFilter } }));
+      return;
+    }
 
     list.innerHTML = visible
       .map((work) => {
@@ -3288,9 +3320,8 @@
 
     window.PromptThumbLoader?.observeList(list);
 
-    empty.hidden = visible.length !== 0;
     list.hidden = visible.length === 0;
-    const filtering = Boolean(query || activeModel);
+    const filtering = Boolean(query || model);
     searchStatus.textContent = filtering
       ? visible.length
         ? `找到 ${visible.length} 件收藏`
@@ -3664,12 +3695,16 @@
       viewerHint.hidden = displays.some((display) => display.showViewerHint === false);
     }
 
-    if (settings.updateHash) {
-      try {
-        window.history.replaceState(null, "", routeHash(work, ids));
-      } catch (error) {
-        /* file:// 下个别浏览器会拒绝改写历史，不影响浏览。 */
-      }
+    if (settings.updateHash) saveMiniatureRoute(routeHash(work, ids));
+  }
+
+  function saveMiniatureRoute(hash) {
+    if (location.hash === hash) return;
+    try {
+      history.replaceState({ ...history.state, miniature: hash }, "", hash);
+    } catch {
+      // 部分浏览器限制 file:// 页面改写历史记录，仍可单独更新锚点。
+      location.replace(hash);
     }
   }
 
@@ -3677,6 +3712,26 @@
     const card = event.target.closest(".card");
     if (!card) return;
     select(card.dataset.id, { updateHash: true });
+  });
+
+  // 复用同一组控件，切换分栏时分别恢复搜索词和模型。
+  document.addEventListener("sectionchange", ({ detail }) => {
+    if (detail.section === section) return;
+    closeMenus();
+    filters[section].query = search.value;
+    section = detail.section;
+    const saved = filters[section];
+    search.value = saved.query;
+    search.placeholder = section === "video" ? "搜索视频" : saved.placeholder;
+    search.setAttribute("aria-label", saved.placeholder);
+    searchClear.hidden = !search.value;
+    renderList();
+    if (section === "miniature") {
+      if (!currentId) select(initialWorkId, { variantIds: initialRoute.variantIds });
+      if (location.hash.startsWith("#video/")) {
+        saveMiniatureRoute(routeHash(currentWork(), selectedVariantIds));
+      }
+    }
   });
 
   search.addEventListener("input", () => {
@@ -3691,85 +3746,87 @@
     search.focus();
   });
 
-  function setModelMenuOpen(open) {
-    if (!modelFilterButton || !modelFilterMenu) return;
-    modelFilterMenu.hidden = !open;
-    modelFilterButton.setAttribute("aria-expanded", String(open));
-    if (open) {
-      const selected = modelFilterMenu.querySelector('[aria-selected="true"]');
-      const target = selected || modelFilterMenu.firstElementChild;
-      target?.focus();
-      target?.scrollIntoView({ block: "nearest" });
+  // 筛选和提示词版本共用开合、键盘导航与焦点管理，选中后的业务逻辑各自处理。
+  const dropdowns = [
+    ...filterControls,
+    { key: "version", button: $("#video-prompt-version"), menu: $("#video-prompt-menu") }
+  ];
+
+  function closeMenus() {
+    for (const { button, menu } of dropdowns) {
+      menu.hidden = true;
+      button.setAttribute("aria-expanded", "false");
     }
   }
 
-  modelFilterButton.addEventListener("click", () => {
-    setModelMenuOpen(modelFilterMenu.hidden);
-  });
-
-  // 模型筛选只管左栏列表：当前作品不在筛选结果里时，展台跳到筛选结果里的第一件；
-  // 当前作品还在列表里时展台不动，勾选保持原样。
-  function followModelFilter() {
-    if (!activeModel) return;
-    const current = WORKS.find((work) => work.id === currentId);
-    if (current && workModelNames(current).includes(activeModel)) return;
-    const first = WORKS.find((work) => matches(work, search.value.trim().toLowerCase()));
-    if (!first) return;
-    select(first.id, { updateHash: true });
+  for (const { key, button } of filterControls) {
+    button.addEventListener("change", () => {
+      filters[section][key] = button.value;
+      renderList(true);
+      if (section === "miniature" && button.value && !workModelNames(currentWork()).includes(button.value)) {
+        const first = list.querySelector(".card");
+        if (first) select(first.dataset.id, { updateHash: true });
+      }
+    });
   }
 
-  modelFilterMenu.addEventListener("click", (event) => {
-    const option = event.target.closest(".model-option");
-    if (!option) return;
-    activeModel = option.dataset.model || "";
-    setModelMenuOpen(false);
-    renderModelFilter();
-    renderList();
-    followModelFilter();
-    modelFilterButton.focus();
-  });
+  for (const { key, button, menu } of dropdowns) {
+    button.addEventListener("click", () => {
+      const open = menu.hidden;
+      closeMenus();
+      if (!open) return;
+      menu.hidden = false;
+      button.setAttribute("aria-expanded", "true");
+      const target = menu.querySelector('[aria-selected="true"]') || menu.firstElementChild;
+      target?.focus({ preventScroll: true });
+      target?.scrollIntoView({ block: "nearest" });
+    });
 
-  modelFilterMenu.addEventListener("keydown", (event) => {
-    if (!["ArrowDown", "ArrowUp", "Home", "End"].includes(event.key)) return;
-    const options = [...modelFilterMenu.querySelectorAll(".model-option")];
-    if (!options.length) return;
-    event.preventDefault();
-    const index = options.indexOf(document.activeElement);
-    let next = 0;
-    if (event.key === "ArrowDown") next = index < 0 ? 0 : (index + 1) % options.length;
-    else if (event.key === "ArrowUp") next = index < 0 ? 0 : (index - 1 + options.length) % options.length;
-    else if (event.key === "End") next = options.length - 1;
-    options[next].focus();
-  });
+    menu.addEventListener("click", (event) => {
+      const option = event.target.closest(".model-option");
+      if (!option) return;
+      closeMenus();
+      button.value = option.dataset[key] || "";
+      button.dispatchEvent(new Event("change"));
+      button.focus({ preventScroll: true });
+    });
 
-  modelFilterMenu.addEventListener("focusout", () => {
-    // 延迟到焦点落定后再判断，避免点选选项时被误关。
-    window.setTimeout(() => {
-      if (modelFilterMenu.hidden) return;
-      const active = document.activeElement;
-      if (active && (modelFilterMenu.contains(active) || modelFilterButton.contains(active))) return;
-      setModelMenuOpen(false);
-    }, 0);
-  });
+    menu.addEventListener("keydown", (event) => {
+      if (event.key === "Escape") {
+        closeMenus();
+        button.focus();
+        return;
+      }
+      if (!["ArrowDown", "ArrowUp", "Home", "End"].includes(event.key)) return;
+      const options = [...menu.querySelectorAll(".model-option")];
+      event.preventDefault();
+      const index = options.indexOf(document.activeElement);
+      let next = 0;
+      if (event.key === "ArrowDown") next = (index + 1) % options.length;
+      else if (event.key === "ArrowUp") next = (index - 1 + options.length) % options.length;
+      else if (event.key === "End") next = options.length - 1;
+      options[next].focus();
+    });
+
+    menu.addEventListener("focusout", () => {
+      window.setTimeout(() => {
+        if (!menu.hidden && !menu.contains(document.activeElement) && !button.contains(document.activeElement)) {
+          closeMenus();
+        }
+      }, 0);
+    });
+  }
 
   document.addEventListener("click", (event) => {
-    if (modelFilterMenu.hidden) return;
-    if (modelFilterMenu.contains(event.target) || modelFilterButton.contains(event.target)) return;
-    setModelMenuOpen(false);
-  });
-
-  document.addEventListener("keydown", (event) => {
-    if (event.key !== "Escape" || modelFilterMenu.hidden) return;
-    setModelMenuOpen(false);
-    modelFilterButton.focus();
+    if (!event.target.closest(".model-menu, .model-filter")) closeMenus();
   });
 
   $("#clear-search").addEventListener("click", () => {
     search.value = "";
     searchClear.hidden = true;
     // 只清筛选条件，展台与勾选保持原样。
-    activeModel = "";
-    renderModelFilter();
+    filters[section].model = "";
+    if (section === "video") filters.video.category = "";
     renderList();
     search.focus();
   });
@@ -3909,25 +3966,18 @@
     }
   });
 
-  const initialRoute = parseRoute(window.location.hash);
+  const startsOnVideo = location.hash.startsWith("#video/");
+  const initialRoute = parseRoute(startsOnVideo ? history.state?.miniature : location.hash);
   const initialWorkId = WORKS.some((work) => work.id === initialRoute.id)
     ? initialRoute.id
     : WORKS[0].id;
-  renderModelFilter();
   renderList();
-  select(initialWorkId, { variantIds: initialRoute.variantIds });
+  // 视频直达时推迟创建微缩场景，避免刷新同时加载两套播放器和模型。
+  if (!startsOnVideo) select(initialWorkId, { variantIds: initialRoute.variantIds });
 
   // 旧链接（例如已撤下的 #changqing-apartment-gemini）回落到现有作品时，
   // 把地址栏同步到当前作品的规范 hash，避免留下指向不存在版本的路由。
-  if (initialWorkId !== initialRoute.id) {
-    try {
-      window.history.replaceState(
-        null,
-        "",
-        routeHash(WORKS.find((work) => work.id === initialWorkId), initialRoute.variantIds)
-      );
-    } catch (error) {
-      /* file:// 下个别浏览器会拒绝改写历史，不影响浏览。 */
-    }
+  if (!startsOnVideo && initialWorkId !== initialRoute.id) {
+    saveMiniatureRoute(routeHash(currentWork(), initialRoute.variantIds));
   }
 })();

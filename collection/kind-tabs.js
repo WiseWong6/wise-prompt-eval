@@ -34,6 +34,10 @@
     root.dataset.section = kind;
     videoView.hidden = kind !== "video";
     document.dispatchEvent(new CustomEvent("sectionchange", { detail: { section: kind } }));
+    // 视频分区由 video-view 在恢复作品后定位。
+    if (kind === "miniature") requestAnimationFrame(() => {
+      document.querySelector('#collection-list [aria-pressed="true"]')?.scrollIntoView({ block: "nearest", inline: "nearest" });
+    });
   }
 
   tabs.addEventListener("click", (event) => {
@@ -49,7 +53,18 @@
   const videoTotal = (window.CITY_COLLECTION_VIDEOS || []).length;
   if (videoCount) videoCount.textContent = String(videoTotal);
 
-  apply("miniature");
+  function restoreSection() {
+    apply(location.hash.startsWith("#video/") ? "video" : "miniature");
+  }
+
+  // 跳转到列表只移动键盘焦点，不覆盖作品地址。
+  document.querySelector(".skip-link")?.addEventListener("click", (event) => {
+    event.preventDefault();
+    const list = root.dataset.section === "video" ? videoList : document.getElementById("collection-list");
+    (list?.querySelector('[aria-pressed="true"]') || list?.querySelector(".card") || document.getElementById("search"))?.focus();
+  });
+  window.addEventListener("hashchange", restoreSection);
+  restoreSection();
 
   // 选中底共用一块，按弹簧滑到新分栏。颜色来自样式里的芯片色，不另取强调色。
   const pill = document.createElement("span");

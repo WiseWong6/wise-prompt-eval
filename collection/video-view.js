@@ -6,50 +6,44 @@
   const videos = window.CITY_COLLECTION_VIDEOS || [];
   const $ = (selector) => document.querySelector(selector);
   const list = $("#video-list");
-  const player = $("#video-player");
-  if (!list || !player || !videos.length) return;
+  const stack = $("#video-stack");
+  const template = $("#video-template");
+  if (!list || !stack || !template || !videos.length) return;
+  const local = location.protocol === "file:";
 
   const titleEl = $("#video-title");
+  const facts = $(".video-view .facts");
   const factSource = $("#video-fact-source");
   const factModel = $("#video-fact-model");
   const factModelNote = $("#video-fact-model-note");
   const factAgent = $("#video-fact-agent");
+  const factEffort = $("#video-fact-effort");
   const factDuration = $("#video-fact-duration");
   const factDurationNote = $("#video-fact-duration-note");
   const factParallel = $("#video-fact-parallel");
-  const factParallelRow = $("#video-fact-parallel-row");
   const factTokens = $("#video-fact-tokens");
   const factTokensNote = $("#video-fact-tokens-note");
   const factChip = $("#video-fact-chip");
-  const factChipRow = $("#video-fact-chip-row");
   const factMemory = $("#video-fact-memory");
-  const factMemoryRow = $("#video-fact-memory-row");
   const promptText = $("#video-prompt-text");
+  const promptVersion = $("#video-prompt-version");
+  const promptMenu = $("#video-prompt-menu");
   const copyButton = $("#video-copy-prompt");
   const referenceSection = $("#video-reference");
   const referenceLink = $("#video-reference-link");
   const referenceImage = $("#video-reference-image");
-  const downloadButton = $("#video-download");
+  const credits = $("#video-credits");
   const toast = $("#toast");
   const compareSection = $("#video-compare");
   const compareBody = $("#video-model-table-body");
-  const versionsBar = $("#video-versions");
-  const toggleButton = $("#vp-toggle");
-  const currentTimeEl = $("#vp-current");
-  const totalTimeEl = $("#vp-total");
-  const seekEl = $("#vp-seek");
-  const muteButton = $("#vp-mute");
-  const fullButton = $("#vp-full");
-  const factModelRow = $("#video-fact-model-row");
-  const factAgentRow = $("#video-fact-agent-row");
-  const factDurationRow = $("#video-fact-duration-row");
-  const factTokensRow = $("#video-fact-tokens-row");
 
-  let currentId = "";
-  let currentVariantId = "";
+  let current = null;
+  let searchQuery = "";
+  let selected = [];
+  let panes = [];
   let copyTimer = 0;
 
-  // 多版本作品：模型名末尾的推理档位单独拆一列，写法和「微缩」分栏的对照表一致。
+  // 多版本作品：推理档位和模型名称分别显示。
   const EFFORT_WORDS = new Set(["Minimal", "Low", "Medium", "High", "Extra", "Ultra", "Max", "Fast", "Pro"]);
   const splitModelName = (value) => {
     const words = String(value || "").trim().split(/\s+/).filter(Boolean);
@@ -70,35 +64,66 @@
     return ((Number(match[1].replace(/[,\s]/g, "")) * unit) / 1e6).toFixed(2) + "M";
   };
   const variantsOf = (video) => (Array.isArray(video.variants) && video.variants.length ? video.variants : null);
-  const activeVariant = (video) => {
-    const variants = variantsOf(video);
-    if (!variants) return null;
-    return variants.find((item) => item.id === currentVariantId) || variants[0];
-  };
-
   const pad = (value) => String(value).padStart(2, "0");
   const escapeHtml = (value) =>
     String(value).replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[char]));
 
-  function renderList() {
-    const loadingMarkup = window.PromptThumbLoader ? window.PromptThumbLoader.loadingMarkup : "";
-    list.innerHTML = videos
-      .map((video, index) => {
-        const label = [pad(index + 1), video.title, video.subtitle].filter(Boolean).join("，");
-        const poster = video.poster || (variantsOf(video) || [])[0]?.poster || "";
-        return (
-          '<button class="card" type="button" data-id="' + escapeHtml(video.id) + '" aria-pressed="false" aria-label="' + escapeHtml(label) + '">' +
-          '<span class="card-thumb" data-preview-state="loading" aria-hidden="true">' +
-          '<img data-src="' + escapeHtml(poster) + '" alt="" width="1280" height="720" decoding="async">' +
-          loadingMarkup +
-          '<span class="card-no">' + pad(index + 1) + "</span>" +
-          "</span>" +
-          '<span class="card-body"><span class="card-title">' + escapeHtml(video.title) + "</span></span>" +
-          "</button>"
-        );
-      })
-      .join("");
+  // 只影响列表。切换模型筛选和勾选版本都不更换封面。
+  function listPoster(video) {
+    const variants = variantsOf(video) || [];
+    const pinned = variants.find((item) => item.id === video.coverVariant && item.poster);
+    const gpt = variants.find((item) => /^GPT(?:[-\s]|$)/i.test(item.model) && item.poster);
+    return pinned?.poster || gpt?.poster || video.poster || variants.find((item) => item.poster)?.poster || "";
+  }
+
+  // 每次加载按分区和卡片的展示顺序连续编号，筛选只隐藏卡片。
+  const groups = new Map();
+  for (const video of videos) {
+    if (!groups.has(video.category)) groups.set(video.category, []);
+    groups.get(video.category).push(video);
+  }
+  const numbers = new Map([...groups.values()].flat().map((video, index) => [video.id, pad(index + 1)]));
+  const collapsed = new Set();
+
+  function videoCard(video) {
+    const number = numbers.get(video.id);
+    const label = [number, video.title, video.subtitle].filter(Boolean).join("，");
+    return `
+      <button class="card" type="button" data-id="${escapeHtml(video.id)}" aria-pressed="${current === video}" aria-label="${escapeHtml(label)}">
+        <span class="card-thumb" data-preview-state="loading" aria-hidden="true">
+          <img data-src="${escapeHtml(listPoster(video))}" alt="" width="1280" height="720" decoding="async">
+          ${window.PromptThumbLoader?.loadingMarkup || ""}
+          <span class="card-no">${number}</span>
+        </span>
+        <span class="card-body"><span class="card-title">${escapeHtml(video.title)}</span></span>
+      </button>`;
+  }
+
+  function renderList(visible) {
+    list.hidden = !visible.length;
+    const matches = new Set(visible);
+    list.innerHTML = [...groups].map(([category, group], index) => {
+      const items = group.filter((video) => matches.has(video));
+      if (!items.length) return "";
+      const open = Boolean(searchQuery) || !collapsed.has(category);
+      return `
+        <section class="video-group" aria-labelledby="video-group-${index}">
+          <button type="button" class="video-group-head" id="video-group-${index}" data-group="${escapeHtml(category)}"
+            aria-expanded="${open}" aria-controls="video-cards-${index}">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+            <span class="group-name">${escapeHtml(category)}</span>
+            <span class="pill-count">${items.length}</span>
+          </button>
+          <div class="video-cards" id="video-cards-${index}">${items.map(videoCard).join("")}</div>
+        </section>`;
+    }).join("");
     window.PromptThumbLoader?.observeList(list);
+  }
+
+  function setGroupOpen(button, open) {
+    button.setAttribute("aria-expanded", String(open));
+    if (open) collapsed.delete(button.dataset.group);
+    else collapsed.add(button.dataset.group);
   }
 
   function setNote(el, text) {
@@ -106,21 +131,7 @@
     el.hidden = !text;
   }
 
-  // 只在「视频」分栏里挂地址；preload 为 metadata，选中就能拿到时长，
-  // 进度条在点播放之前也能拖（成片本身仍然点播放才下载）。
-  function attachSource(video) {
-    const variant = activeVariant(video);
-    const source = variant || video;
-    const key = video.id + (variant ? ":" + variant.id : "");
-    if (player.dataset.id === key) return;
-    player.dataset.id = key;
-    player.poster = source.poster || "";
-    player.src = source.src || "";
-    resetControls();
-  }
-
-  // ── 控制条 ────────────────────────────────────────────────
-  // 原生控件播放时会自动隐藏，点进度条容易点空，所以自绘一条常驻控制条。
+  const inVideoSection = () => document.documentElement.dataset.section === "video";
   const formatTime = (value) => {
     if (!Number.isFinite(value) || value <= 0) return "0:00";
     const total = Math.floor(value);
@@ -132,80 +143,194 @@
       : minutes + ":" + pad(seconds);
   };
 
-  let seekDragging = false;
-
-  function paintProgress() {
-    const duration = player.duration;
-    const ratio = Number.isFinite(duration) && duration > 0 ? player.currentTime / duration : 0;
-    const percent = Math.min(1, Math.max(0, ratio));
-    seekEl.style.setProperty("--p", (percent * 100).toFixed(2) + "%");
-    if (!seekDragging) seekEl.value = String(Math.round(percent * 1000));
-    seekEl.setAttribute("aria-valuetext", formatTime(player.currentTime) + " / " + formatTime(duration));
-    currentTimeEl.textContent = formatTime(player.currentTime);
-    totalTimeEl.textContent = formatTime(duration);
+  function buttonLabel(button, label) {
+    button.setAttribute("aria-label", label);
+    button.title = label;
   }
 
-  function syncToggle() {
-    const playing = !player.paused && !player.ended;
-    toggleButton.classList.toggle("is-on", playing);
-    const label = playing ? "暂停" : "播放";
-    toggleButton.setAttribute("aria-label", label);
-    toggleButton.title = label;
+  // 播放和拖动按同一秒数联动。影片时长不同时，短片在片尾等待长片。
+  const isPlaying = () => panes.some(({ player }) => !player.paused && !player.ended);
+  const position = () => Math.max(0, ...panes.map(({ player }) => player.currentTime));
+
+  function pauseAll() {
+    for (const { player } of panes) player.pause();
   }
 
-  function syncMute() {
-    const muted = player.muted || player.volume === 0;
-    muteButton.classList.toggle("is-on", muted);
-    const label = muted ? "取消静音" : "静音";
-    muteButton.setAttribute("aria-label", label);
-    muteButton.title = label;
-  }
-
-  function syncFullscreen() {
-    const active = document.fullscreenElement === player.parentElement;
-    const label = active ? "退出全屏" : "全屏";
-    fullButton.setAttribute("aria-label", label);
-    fullButton.title = label;
-  }
-
-  function resetControls() {
-    seekDragging = false;
-    seekEl.value = "0";
-    seekEl.style.setProperty("--p", "0%");
-    currentTimeEl.textContent = "0:00";
-    totalTimeEl.textContent = "0:00";
-    syncToggle();
-    syncMute();
-    syncFullscreen();
+  function playFrom(time) {
+    for (const { player } of panes) {
+      if (time >= player.duration) continue;
+      if (Math.abs(player.currentTime - time) > 0.08) player.currentTime = time;
+      player.play().catch((error) => {
+        if (error.name !== "AbortError" && player.isConnected) showToast("视频无法播放，请检查本地文件");
+      });
+    }
   }
 
   function togglePlay() {
-    if (player.paused || player.ended) {
-      const playing = player.play();
-      if (playing && playing.catch) playing.catch(() => {});
-    } else {
+    if (isPlaying()) pauseAll();
+    else playFrom(panes.every(({ player }) => player.ended) ? 0 : position());
+  }
+
+  function syncToggle() {
+    const playing = isPlaying();
+    for (const { toggle } of panes) {
+      toggle.classList.toggle("is-on", playing);
+      buttonLabel(toggle, playing ? "暂停" : "播放");
+    }
+  }
+
+  function seekAll(time) {
+    const playing = isPlaying();
+    for (const { player } of panes) {
+      player.currentTime = Number.isFinite(player.duration) ? Math.min(time, player.duration) : time;
+    }
+    if (playing) playFrom(time);
+  }
+
+  function syncMute({ player, mute, silent }) {
+    const muted = player.muted || player.volume === 0;
+    mute.classList.toggle("is-on", muted);
+    buttonLabel(mute, silent ? "无音轨" : muted ? "取消静音" : "静音");
+  }
+
+  // 先关闭其他音轨，再打开目标。再次点击当前扬声器允许全部静音。
+  function setSound(target) {
+    for (const pane of panes) {
+      if (pane !== target || pane.silent) pane.player.muted = true;
+    }
+    if (target && !target.silent) {
+      if (!target.player.volume) target.player.volume = 1;
+      target.player.muted = false;
+    }
+    panes.forEach(syncMute);
+  }
+
+  function syncFullscreen() {
+    for (const { element, full } of panes) {
+      buttonLabel(full, document.fullscreenElement === element ? "退出全屏" : "全屏");
+    }
+  }
+
+  function createPane(source) {
+    const element = template.content.firstElementChild.cloneNode(true);
+    const get = (id) => element.querySelector("#" + id);
+    const player = get("video-player");
+    const toggle = get("vp-toggle");
+    const mute = get("vp-mute");
+    const full = get("vp-full");
+    const seek = get("vp-seek");
+    const currentTime = get("vp-current");
+    const totalTime = get("vp-total");
+    const download = get("video-download");
+    const open = element.querySelector('[data-action="open"]');
+    const silent = source.silent ?? current.silent ?? false;
+    const pane = { element, source, player, toggle, mute, full, silent };
+    element.dataset.variant = source.id;
+    element.setAttribute("aria-label", [current.title, source.model, source.label].filter(Boolean).join(" · "));
+    element.querySelector(".pane-tag-model").textContent = source.model || "未记录";
+    const agent = source.agent === source.model ? "" : source.agent;
+    element.querySelector(".pane-tag-agent").textContent = [agent, source.edition].filter(Boolean).join(" · ");
+    player.muted = true;
+    mute.disabled = silent;
+    player.addEventListener("loadedmetadata", () => {
+      if (player.videoWidth && player.videoHeight) {
+        element.style.setProperty("--film-ratio", player.videoWidth / player.videoHeight);
+      }
+    });
+    player.poster = source.poster || "";
+    if (source.poster) {
+      const poster = new URL(source.poster, document.baseURI).href;
+      element.style.setProperty("--film-poster", "url(" + JSON.stringify(poster) + ")");
+      player.classList.add("showing-poster");
+      player.addEventListener("play", () => player.classList.remove("showing-poster"), { once: true });
+    }
+    player.src = source.src;
+
+    // 未发布的工程和原片仅在本地目录可用。线上已发布的工程继续使用原链接。
+    download.hidden = !source.projectZip || (!local && !/^https?:/.test(source.projectZip));
+    if (!download.hidden) {
+      download.href = download.dataset.href = source.projectZip;
+      download.download = projectFileName(current, source);
+    }
+    open.href = local && source.original ? source.original : source.src;
+    buttonLabel(open, local && source.openLabel ? source.openLabel : "在新窗口打开视频");
+    open.addEventListener("click", pauseAll);
+
+    function paintProgress() {
+      const duration = player.duration;
+      const ratio = Number.isFinite(duration) && duration > 0 ? player.currentTime / duration : 0;
+      seek.style.setProperty("--p", (ratio * 100).toFixed(2) + "%");
+      seek.value = String(Math.round(ratio * 1000));
+      currentTime.textContent = formatTime(player.currentTime);
+      totalTime.textContent = formatTime(duration);
+      seek.setAttribute("aria-valuetext", currentTime.textContent + " / " + totalTime.textContent);
+    }
+    seek.addEventListener("input", () => {
+      if (Number.isFinite(player.duration)) seekAll(Number(seek.value) / 1000 * player.duration);
+      paintProgress();
+    });
+    for (const type of ["timeupdate", "durationchange", "loadedmetadata"]) {
+      player.addEventListener(type, paintProgress);
+    }
+    for (const type of ["play", "pause", "ended"]) player.addEventListener(type, syncToggle);
+    player.addEventListener("click", togglePlay);
+    toggle.addEventListener("click", togglePlay);
+    mute.addEventListener("click", () => {
+      setSound(player.muted || !player.volume ? pane : null);
+    });
+    player.addEventListener("volumechange", () => {
+      if (!panes.includes(pane)) return;
+      if (!player.muted && player.volume) setSound(pane);
+      else syncMute(pane);
+    });
+    full.addEventListener("click", async () => {
+      try {
+        if (document.fullscreenElement === element) await document.exitFullscreen();
+        else if (element.requestFullscreen) await element.requestFullscreen();
+        else player.webkitEnterFullscreen?.();
+      } catch {
+        showToast("当前浏览器无法进入全屏");
+      }
+    });
+    return pane;
+  }
+
+  // 只挂载选中版本。保留仍在看的播放器、进度与声音，移出展台的立即停播并释放文件。
+  function renderPanes() {
+    if (!inVideoSection()) return;
+    const initial = !panes.some(({ source }) => selected.includes(source));
+    const time = initial ? 0 : position();
+    const playing = isPlaying();
+    const audible = panes.find(({ player }) => !player.muted);
+    const defaultSound = initial || panes.every((pane) => pane.silent);
+    for (const { element, source, player } of panes) {
+      if (selected.includes(source)) continue;
       player.pause();
+      player.muted = true;
+      player.removeAttribute("src");
+      player.load();
+      element.remove();
     }
+    panes = selected.map((source) => panes.find((pane) => pane.source === source) || createPane(source));
+    stack.dataset.count = String(panes.length);
+    panes.forEach(({ element, player }, index) => {
+      // 第一格仍沿用原播放器 ID，供单片脚本和快捷操作使用。
+      for (const node of element.querySelectorAll("[id]")) {
+        node.id = node.id.replace(/-\d+$/, "") + (index ? "-" + index : "");
+      }
+      if (!element.isConnected) {
+        stack.insertBefore(element, stack.children[index] || null);
+        if (time) player.currentTime = time;
+      }
+    });
+    setSound(defaultSound || (audible && !panes.includes(audible)) ? panes.find((pane) => !pane.silent) : audible);
+    if (playing) playFrom(time);
+    syncToggle();
+    syncFullscreen();
   }
-
-  function toggleMute() {
-    player.muted = !player.muted;
-  }
-
-  async function toggleFullscreen() {
-    const stage = player.parentElement;
-    try {
-      if (document.fullscreenElement === stage) await document.exitFullscreen();
-      else await stage.requestFullscreen();
-    } catch (error) {
-      /* 浏览器不支持或用户拒绝时保持原状 */
-    }
-  }
-
-  const inVideoSection = () => document.documentElement.dataset.section === "video";
 
   // 来源有链接时显示成链接，写法和「微缩」右栏一致。
-  function renderSource(video) {
+  function renderSource(video, target = factSource) {
     const label = video.sourceLabel || video.source || "未标明";
     // 折行时别把「，参考改良」这类后缀拆成两半。
     const cut = label.lastIndexOf("，");
@@ -220,7 +345,7 @@
       node.append(keep);
     };
 
-    factSource.replaceChildren();
+    target.replaceChildren();
     if (video.sourceUrl) {
       const link = document.createElement("a");
       link.href = video.sourceUrl;
@@ -228,163 +353,256 @@
       link.rel = "noopener noreferrer";
       link.className = "source-link";
       fill(link);
-      factSource.append(link);
+      target.append(link);
       return;
     }
-    fill(factSource);
+    fill(target);
   }
 
-  function select(id) {
+  function saveVideoRoute() {
+    if (!inVideoSection() || !current) return;
+    const hash = "#video/" + current.id;
+    const video = { id: current.id, variants: selected.map((item) => item.id), prompt: promptVersion.value };
+    const miniature = location.hash.startsWith("#video/") ? history.state?.miniature : location.hash;
+    try {
+      history.replaceState({ ...history.state, miniature, video }, "", hash);
+    } catch {
+      if (location.hash !== hash) location.replace(hash);
+    }
+  }
+
+  // 只滚动目录，避免在手机上把整页连同筛选栏一起推走。
+  function revealSelection() {
+    const card = list.querySelector('[aria-pressed="true"]');
+    if (!card || !list.clientWidth) return;
+    const group = card.closest(".video-group");
+    const heading = group.querySelector(".video-group-head");
+    if (heading.getAttribute("aria-expanded") === "false") setGroupOpen(heading, true);
+    const item = card.getBoundingClientRect();
+    const bounds = list.getBoundingClientRect();
+    if (list.scrollWidth > list.clientWidth) {
+      if (item.left < bounds.left || item.right > bounds.right) {
+        list.scrollLeft += item.left - bounds.left;
+      }
+    } else {
+      if (item.top < bounds.top + heading.offsetHeight || item.bottom > bounds.bottom) {
+        const start = group.getBoundingClientRect().top;
+        const target = item.bottom - start + 8 <= list.clientHeight ? start - 8 : item.top - 8;
+        list.scrollTop += target - bounds.top;
+      }
+    }
+  }
+
+  function restoreVideo() {
+    const saved = history.state?.video;
+    const id = location.hash.startsWith("#video/") ? location.hash.slice(7) : current?.id || saved?.id;
     const video = videos.find((item) => item.id === id) || videos[0];
-    currentId = video.id;
+    if (video !== current) {
+      select(video, saved?.id === video.id ? saved : null);
+    } else {
+      renderPanes();
+      saveVideoRoute();
+    }
+    requestAnimationFrame(revealSelection);
+  }
+
+  function select(video, saved = null) {
+    if (current === video) return;
+    pauseAll();
+    current = video;
     const variants = variantsOf(video);
-    currentVariantId = variants && variants.some((item) => item.id === currentVariantId) ? currentVariantId : variants ? variants[0].id : "";
+    const restored = variants?.filter((item) => saved?.variants?.includes(item.id));
+    selected = restored?.length ? restored : variants ? variants.slice(0, 4) : [video];
     list.querySelectorAll(".card").forEach((card) => {
       card.setAttribute("aria-pressed", String(card.dataset.id === video.id));
     });
-
-    if (inVideoSection()) attachSource(video);
-
     titleEl.textContent = video.title;
-    renderSource(video);
-
-    // 单版本条目沿用逐行事实；多版本条目换成「模型对照」，其余几行跟随当前版本。
-    const shown = activeVariant(video) || video;
-    factModelRow.hidden = !!variants;
-    factAgentRow.hidden = !!variants;
-    factDurationRow.hidden = !!variants;
-    factTokensRow.hidden = !!variants;
+    facts.hidden = !!variants;
     compareSection.hidden = !variants;
-    versionsBar.hidden = !variants;
-    if (variants) {
-      renderVariantTable(video, shown);
-      renderVersionsBar(video, shown);
+    renderVariantTable(video);
+    promptVersion.value = saved?.prompt || "";
+    renderSelection();
+  }
+
+  // 只在原文上标记差异。复制、搜索和来源核对始终使用完整原题。
+  function highlightPrompt(text, highlights = []) {
+    promptText.replaceChildren();
+    const ranges = highlights.map((phrase) => [text.indexOf(phrase), phrase.length])
+      .filter(([start, length]) => start >= 0 && length)
+      .sort(([a], [b]) => a - b);
+    let offset = 0;
+    for (const [start, length] of ranges) {
+      if (start < offset) continue;
+      const mark = document.createElement("mark");
+      mark.textContent = text.slice(start, start + length);
+      promptText.append(text.slice(offset, start), mark);
+      offset = start + length;
+    }
+    promptText.append(text.slice(offset));
+  }
+
+  function renderPromptMenu(shown) {
+    promptMenu.hidden = true;
+    promptVersion.setAttribute("aria-expanded", "false");
+    promptVersion.hidden = !current.variants?.some((item) => item.prompt);
+    promptVersion.value = promptVersion.hidden ? "" : shown.id;
+    if (promptVersion.hidden) {
+      promptMenu.replaceChildren();
+      return;
+    }
+    promptVersion.disabled = selected.length === 1;
+    const labelFor = (item) => {
+      const sameEdition = item.edition && current.variants.some((other) => other !== item && other.edition === item.edition);
+      return sameEdition ? item.edition + " · " + item.model : item.edition || item.model;
+    };
+    const label = labelFor(shown);
+    promptVersion.querySelector(".model-filter-label").textContent = label;
+    promptVersion.title = label;
+    promptVersion.setAttribute("aria-label", "提示词和来源，当前版本 " + label);
+    promptMenu.innerHTML = selected.map((item) => `
+      <button class="model-option" type="button" role="option" data-version="${escapeHtml(item.id)}" aria-selected="${item === shown}">
+        <span class="model-option-label">${escapeHtml(labelFor(item))}</span>
+        <svg class="model-option-check" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="m3.6 8.4 2.9 2.9 6-6.4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>`).join("");
+  }
+
+  // 同组变种可以有独立的原题、出处与垫图。换题不影响分屏播放或声音。
+  function renderPrompt() {
+    const shown = selected.find((item) => item.id === promptVersion.value) || selected[0];
+    renderPromptMenu(shown);
+    const data = { ...current, ...shown };
+    renderSource(data);
+    const silent = selected.every((item) => item.silent ?? current.silent);
+    setNote($("#video-notice"), data.notice || (silent ? "无声影片" : ""));
+    if (promptText.textContent !== data.prompt) resetCopyButton();
+    highlightPrompt(data.prompt || "", shown.prompt ? shown.promptHighlights : current.promptHighlights);
+    promptText.scrollTop = 0;
+    referenceSection.hidden = !data.reference;
+    if (data.reference) {
+      referenceLink.href = data.reference;
+      referenceImage.src = data.reference;
     } else {
-      compareBody.replaceChildren();
-      versionsBar.replaceChildren();
+      referenceLink.removeAttribute("href");
+      referenceImage.removeAttribute("src");
     }
-
-    factChip.textContent = shown.chip || "";
-    factChipRow.hidden = !shown.chip;
-    factMemory.textContent = shown.memory || "";
-    factMemoryRow.hidden = !shown.memory;
-    factModel.textContent = shown.model || "";
-    setNote(factModelNote, shown.modelNote);
-    factAgent.textContent = shown.agent || "";
-    factDuration.textContent = shown.duration || "";
-    setNote(factDurationNote, shown.durationNote);
-    // 并行任务：条目记了才显示这一行，只分存在 / 不存在。
-    const hasParallel = typeof shown.parallelTasks === "boolean";
-    factParallel.textContent = hasParallel ? (shown.parallelTasks ? "存在" : "不存在") : "";
-    factParallelRow.hidden = !hasParallel;
-    factTokens.textContent = shown.tokens || "";
-    setNote(factTokensNote, shown.tokensNote);
-    promptText.textContent = video.prompt || "";
-
-    referenceSection.hidden = !video.reference;
-    if (video.reference) {
-      referenceLink.href = video.reference;
-      referenceImage.src = video.reference;
+    credits.hidden = !shown.credits;
+    if (shown.credits) {
+      credits.href = shown.credits;
+      credits.textContent = shown.music;
     }
-
-    // 右上角：下载工程只在当前版本给了工程包时出现。
-    downloadButton.hidden = !shown.projectZip;
-    if (shown.projectZip) {
-      downloadButton.dataset.href = shown.projectZip;
-      downloadButton.dataset.name = projectFileName(video, shown);
-    }
+    saveVideoRoute();
   }
 
-  function renderVariantTable(video, active) {
+  const parallelText = (value) => typeof value !== "boolean" ? "未记录" : value ? "存在" : "不存在";
+
+  function renderSelection() {
+    if (!variantsOf(current)) {
+      const { name, effort } = splitModelName(current.model);
+      factModel.textContent = name || "未记录";
+      factEffort.textContent = effort || "未记录";
+      setNote(factModelNote, current.modelNote);
+      factAgent.textContent = current.agent || "未记录";
+      factDuration.textContent = current.duration || "未记录";
+      setNote(factDurationNote, current.durationNote);
+      factParallel.textContent = parallelText(current.parallelTasks);
+      factTokens.textContent = formatTokens(current.tokens) || "未记录";
+      factTokens.title = current.tokens || "";
+      setNote(factTokensNote, current.tokensNote);
+      factChip.textContent = current.chip || "未记录";
+      factMemory.textContent = current.memory || "未记录";
+    }
+    renderPrompt();
+    renderPanes();
+  }
+
+  // 版本按播放器顺序横排。字段跟随版本，取消勾选也保留整列供比较。
+  function renderVariantTable(video) {
     compareBody.replaceChildren();
-    for (const variant of variantsOf(video) || []) {
-      const row = document.createElement("tr");
-      row.dataset.variant = variant.id;
-      const { name, effort } = splitModelName(variant.model);
-
-      const cellCheck = document.createElement("td");
-      cellCheck.className = "cell-check";
-      const input = document.createElement("input");
-      input.type = "radio";
-      input.name = "video-variant";
-      input.value = variant.id;
-      input.checked = variant.id === active.id;
-      input.id = "video-variant-" + variant.id;
-      input.setAttribute("aria-label", "播放 " + (variant.model || "未记录") + " 版本");
-      cellCheck.append(input);
-
-      const cellModel = document.createElement("td");
-      cellModel.className = "cell-model";
-      const label = document.createElement("label");
-      label.htmlFor = input.id;
-      label.className = "model-name";
-      label.textContent = name || variant.model || "未记录";
-      cellModel.append(label);
-      // 模型就是 Agent 本身时不重复显示第二行。
-      if (String(variant.agent || "").toLowerCase() !== String(variant.model || "").toLowerCase()) {
-        const agent = document.createElement("span");
-        agent.className = "model-agent";
-        agent.textContent = variant.agent || "未记录";
-        cellModel.append(agent);
-      }
-
-      const cellEffort = document.createElement("td");
-      cellEffort.className = "cell-effort";
-      cellEffort.textContent = effort || "—";
-
-      const cellDuration = document.createElement("td");
-      cellDuration.className = "cell-num";
-      const duration = variant.duration || "未记录";
-      cellDuration.textContent = tableValue(duration);
-      cellDuration.title = duration;
-
-      const cellTokens = document.createElement("td");
-      cellTokens.className = "cell-num";
-      const tokens = formatTokens(variant.tokens) || "未记录";
-      cellTokens.textContent = tableValue(tokens);
-      cellTokens.title = tokens;
-
-      row.classList.toggle("is-active", variant.id === active.id);
-      row.append(cellCheck, cellModel, cellEffort, cellDuration, cellTokens);
-      compareBody.append(row);
-    }
-  }
-
-  function renderVersionsBar(video, active) {
-    versionsBar.replaceChildren();
-    for (const variant of variantsOf(video) || []) {
-      const button = document.createElement("button");
-      button.type = "button";
-      button.className = "video-version";
-      button.dataset.variant = variant.id;
-      button.setAttribute("aria-pressed", String(variant.id === active.id));
-      const name = document.createElement("span");
-      name.className = "video-version-model";
-      name.textContent = variant.model || "未记录";
-      button.append(name);
-      // 只展示模型和 Agent，不显示作品标题，和「微缩」的模型对照表一致；
-      // Agent 与模型相同（模型本身就是 Agent）时不重复。
-      const agent = String(variant.agent || "").trim();
-      if (agent && agent.toLowerCase() !== String(variant.model || "").trim().toLowerCase()) {
-        const tag = document.createElement("span");
-        tag.className = "video-version-agent";
-        tag.textContent = agent;
-        button.append(tag);
-      }
-      // 标题仍保留在悬停提示里，需要时能看到完整信息。
-      button.title = [variant.model, agent, variant.label].filter(Boolean).join(" · ");
-      versionsBar.append(button);
-    }
-  }
-
-  // 切换版本：整套信息按新版本重画，播放器换源。
-  function selectVariant(variantId) {
-    const video = videos.find((item) => item.id === currentId);
-    if (!video) return;
     const variants = variantsOf(video);
-    if (!variants || !variants.some((item) => item.id === variantId)) return;
-    currentVariantId = variantId;
-    select(currentId);
+    if (!variants) return;
+    const columns = variants.map((variant) => ({ ...video, ...variant, ...splitModelName(variant.model) }));
+
+    function addRow(label, value, header = false) {
+      const row = compareBody.insertRow();
+      const heading = document.createElement("th");
+      heading.scope = "row";
+      heading.textContent = label;
+      row.append(heading);
+      for (const item of columns) {
+        const cell = document.createElement(header ? "th" : "td");
+        if (header) cell.scope = "col";
+        cell.dataset.variant = item.id;
+        const content = value(item);
+        cell.append(content || "未记录");
+        row.append(cell);
+      }
+      return row;
+    }
+
+    addRow("模型", (item) => {
+      const label = document.createElement("label");
+      const input = document.createElement("input");
+      input.type = "checkbox";
+      input.name = "video-variant";
+      input.value = item.id;
+      input.checked = selected.some((variant) => variant.id === item.id);
+      input.setAttribute("aria-label", ["在展台中显示", item.edition, item.model].filter(Boolean).join(" "));
+      label.title = item.label || item.model;
+      label.append(input, item.edition || item.name);
+      if (item.edition) {
+        const model = document.createElement("span");
+        model.textContent = item.name;
+        label.append(model);
+      }
+      return label;
+    }, true);
+    addRow("Agent", (item) => item.agent);
+    addRow("推理强度", (item) => item.effort);
+    addRow("耗时", (item) => tableValue(item.duration));
+    addRow("并行任务", (item) => parallelText(item.parallelTasks));
+    addRow("Token", (item) => formatTokens(item.tokens));
+    addRow("渲染芯片", (item) => item.chip);
+    addRow("内存", (item) => item.memory);
+
+    const sources = addRow("来源", (item) => {
+      const source = document.createElement("span");
+      renderSource(item, source);
+      return source;
+    });
+    // 来源链接只做跳转，不触发勾选。相邻的同题版本共用一格。
+    for (let i = columns.length - 1; i >= 0; i--) {
+      const cell = sources.cells[i + 1];
+      cell.removeAttribute("data-variant");
+      const previous = columns[i - 1];
+      if (previous && previous.source === columns[i].source && previous.sourceUrl === columns[i].sourceUrl) {
+        sources.cells[i].colSpan += cell.colSpan;
+        cell.remove();
+      }
+    }
+    const details = document.createElement("details");
+    const summary = document.createElement("summary");
+    summary.textContent = "制作与用量说明";
+    details.append(summary);
+    for (const item of columns) {
+      const notes = [item.date, item.modelNote, item.durationNote, item.tokensNote].filter(Boolean);
+      if (item.tokens && item.tokens !== formatTokens(item.tokens)) notes.push(item.tokens + " Token");
+      if (!notes.length) continue;
+      const title = document.createElement("strong");
+      title.textContent = [item.edition, item.model].filter(Boolean).join(" · ");
+      details.append(title, notes.join(" · "));
+    }
+    if (details.childElementCount > 1) {
+      const cell = compareBody.insertRow().insertCell();
+      cell.colSpan = variants.length + 1;
+      cell.append(details);
+    }
+    syncColumns();
+  }
+
+  function syncColumns() {
+    for (const cell of compareBody.querySelectorAll("[data-variant]")) {
+      cell.classList.toggle("is-active", selected.some((item) => item.id === cell.dataset.variant));
+    }
   }
 
   function fallbackCopy(text) {
@@ -409,8 +627,14 @@
     return copied;
   }
 
-  function showCopyResult(copied) {
+  function resetCopyButton() {
     window.clearTimeout(copyTimer);
+    copyButton.classList.remove("is-done");
+    buttonLabel(copyButton, "复制提示词");
+  }
+
+  function showCopyResult(copied) {
+    resetCopyButton();
     if (!copied) {
       copyButton.title = "请手动复制";
       copyButton.setAttribute("aria-label", "复制失败，请手动选择提示词");
@@ -422,27 +646,18 @@
         selection.addRange(range);
       }
       promptText.focus({ preventScroll: true });
-      copyTimer = window.setTimeout(() => {
-        copyButton.title = "复制提示词";
-        copyButton.setAttribute("aria-label", "复制提示词");
-      }, 2200);
+      copyTimer = window.setTimeout(resetCopyButton, 2200);
       return;
     }
 
     copyButton.classList.add("is-done");
     copyButton.title = "已复制";
     copyButton.setAttribute("aria-label", "已复制");
-    copyTimer = window.setTimeout(() => {
-      copyButton.classList.remove("is-done");
-      copyButton.title = "复制提示词";
-      copyButton.setAttribute("aria-label", "复制提示词");
-    }, 1700);
+    copyTimer = window.setTimeout(resetCopyButton, 1700);
   }
 
   async function copyPrompt() {
-    const video = videos.find((item) => item.id === currentId);
-    if (!video) return;
-    const text = video.prompt || "";
+    const text = promptText.textContent;
     let copied = false;
 
     if (navigator.clipboard && window.isSecureContext) {
@@ -455,14 +670,11 @@
       ]);
     }
 
+    if (text !== promptText.textContent) return;
     if (!copied) copied = fallbackCopy(text);
     showCopyResult(copied);
   }
 
-  // ── 下载工程 ──────────────────────────────────────────────
-  // 工程包是 .zip，浏览器不会内联打开，直接用原生 <a download> 即可：
-  // 无论是双击 file:// 打开还是部署到网站，都不需要弹出文件夹授权框，也不会把几十 MB 的压缩包读进内存。
-  // （file:// 下浏览器出于安全策略会沿用原文件名 project.zip，http/https 下会用整理后的作品名。）
   let toastTimer = 0;
 
   function showToast(message) {
@@ -477,94 +689,79 @@
 
   function projectFileName(video, variant) {
     const shown = variant || video;
-    const parts = [video.title, shown.model || video.id].filter(Boolean);
+    const parts = [video.title, shown.edition, shown.model || video.id].filter(Boolean);
     return `${parts.join("-")}.zip`.replace(/[\\/:*?"<>|]/g, "-");
   }
 
-  function downloadProject() {
-    const href = downloadButton.dataset.href;
-    const name = downloadButton.dataset.name;
-    if (!href || !name) return;
-    const link = document.createElement("a");
-    link.href = href;
-    link.download = name;
-    document.body.append(link);
-    link.click();
-    link.remove();
-    showToast(location.protocol === "file:" ? "已开始下载工程包（project.zip）" : `已开始下载 ${name}`);
+  function selectResult(video) {
+    select(video);
+    if (!searchQuery || promptVersion.hidden) return;
+    const match = selected.find((item) =>
+      [item.id, item.label, item.edition, item.subtitle, item.source, item.model, item.agent, ...(item.promptHighlights || [])]
+        .some((field) => field?.toLowerCase().includes(searchQuery))
+    );
+    if (match && match.id !== promptVersion.value) {
+      promptVersion.value = match.id;
+      renderPrompt();
+    }
   }
-  list.addEventListener("click", (event) => {
-    const card = event.target.closest(".card");
-    if (card) select(card.dataset.id);
-  });
 
-  copyButton.addEventListener("click", copyPrompt);
-  downloadButton.addEventListener("click", downloadProject);
-
-  compareBody.addEventListener("change", (event) => {
-    const input = event.target.closest("input[type=radio]");
-    if (input) selectVariant(input.value);
-  });
-  compareBody.addEventListener("click", (event) => {
-    const row = event.target.closest("tr[data-variant]");
-    if (row && !event.target.closest("input,label")) selectVariant(row.dataset.variant);
-  });
-  versionsBar.addEventListener("click", (event) => {
-    const button = event.target.closest("button[data-variant]");
-    if (button) selectVariant(button.dataset.variant);
-  });
-
-  // 自绘控制条：点画面切换播放/暂停，点进度条跳转，按钮各管一件事。
-  player.addEventListener("click", togglePlay);
-  toggleButton.addEventListener("click", togglePlay);
-  muteButton.addEventListener("click", toggleMute);
-  fullButton.addEventListener("click", toggleFullscreen);
-
-  seekEl.addEventListener("pointerdown", () => {
-    seekDragging = true;
-  });
-  const endSeek = () => {
-    seekDragging = false;
-    paintProgress();
-  };
-  seekEl.addEventListener("pointerup", endSeek);
-  seekEl.addEventListener("pointercancel", endSeek);
-  seekEl.addEventListener("change", endSeek);
-  // 拖动后在进度条外松手时，pointerup 不会回到元素上，这里兜一次。
-  window.addEventListener("pointerup", () => {
-    if (seekDragging) endSeek();
-  });
-  seekEl.addEventListener("input", () => {
-    const duration = player.duration;
-    if (!Number.isFinite(duration) || duration <= 0) return;
-    const ratio = Number(seekEl.value) / 1000;
-    seekEl.style.setProperty("--p", (ratio * 100).toFixed(2) + "%");
-    currentTimeEl.textContent = formatTime(ratio * duration);
-    player.currentTime = ratio * duration;
-  });
-
-  player.addEventListener("timeupdate", paintProgress);
-  player.addEventListener("durationchange", paintProgress);
-  player.addEventListener("loadedmetadata", paintProgress);
-  player.addEventListener("play", syncToggle);
-  player.addEventListener("pause", syncToggle);
-  player.addEventListener("ended", syncToggle);
-  player.addEventListener("volumechange", syncMute);
-  document.addEventListener("fullscreenchange", syncFullscreen);
-
-  // 切到「视频」才挂地址；切回「微缩」即暂停，视频不占带宽也不出声。
-  document.addEventListener("sectionchange", (event) => {
-    const section = event.detail && event.detail.section;
-    const video = videos.find((item) => item.id === currentId);
-    if (section === "video") {
-      if (video) attachSource(video);
-      window.PromptThumbLoader?.observeList(list);
-    } else {
-      player.pause();
+  document.addEventListener("videofilter", ({ detail }) => {
+    searchQuery = detail.query;
+    renderList(detail.visible);
+    if (detail.followFilter && detail.visible.length) {
+      if (!detail.visible.includes(current)) {
+        const first = list.querySelector(".card").dataset.id;
+        selectResult(videos.find((video) => video.id === first));
+      }
+      requestAnimationFrame(revealSelection);
     }
   });
 
-  renderList();
-  select(videos[0].id);
-  resetControls();
+  list.addEventListener("click", (event) => {
+    const heading = event.target.closest(".video-group-head");
+    if (heading) {
+      const horizontal = list.scrollWidth > list.clientWidth;
+      setGroupOpen(heading, heading.getAttribute("aria-expanded") !== "true");
+      if (horizontal) {
+        list.scrollLeft += heading.getBoundingClientRect().left - list.getBoundingClientRect().left - 12;
+      }
+      return;
+    }
+    const card = event.target.closest(".card");
+    if (card) selectResult(videos.find((video) => video.id === card.dataset.id));
+  });
+
+  copyButton.addEventListener("click", copyPrompt);
+  promptVersion.addEventListener("change", renderPrompt);
+  compareBody.addEventListener("change", (event) => {
+    const input = event.target.closest('input[type="checkbox"]');
+    if (!input) return;
+    const checked = Array.from(compareBody.querySelectorAll("input:checked"), (node) => node.value);
+    if (!checked.length) {
+      input.checked = true;
+      showToast("至少保留一个版本用于预览");
+      return;
+    }
+    selected = current.variants.filter((item) => checked.includes(item.id));
+    syncColumns();
+    renderSelection();
+  });
+  compareBody.addEventListener("click", (event) => {
+    const cell = event.target.closest("[data-variant]");
+    if (!cell || event.target.closest("input,label,a")) return;
+    compareBody.rows[0].cells[cell.cellIndex].querySelector("input").click();
+  });
+  document.addEventListener("fullscreenchange", syncFullscreen);
+  document.addEventListener("sectionchange", (event) => {
+    if (event.detail.section === "video") {
+      restoreVideo();
+      window.PromptThumbLoader?.observeList(list);
+    } else {
+      pauseAll();
+    }
+  });
+
+  renderList(videos);
+  if (inVideoSection()) restoreVideo();
 })();

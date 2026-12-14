@@ -1,5 +1,5 @@
 /**
- * 成片、封面与核对：动画五原则 · 微缩摄影棚（视频分栏，条目在 collection/videos.js）
+ * 成片、封面与核对：八秒动画课（视频分栏，条目在 collection/videos.js）
  *
  * 用法：node scripts/shot-animation-principles-loop.mjs [render] [poster] [catalog]
  *   默认    打开源页面核对规格、循环闭合与控制台，并把第 0、360 帧截到 shots/animation-principles-loop/
@@ -192,7 +192,7 @@ try {
       const video = document.querySelector('#video-player');
       video.pause();
       return {
-        title: text('#video-title'), source: text('#video-fact-source'), model: text('#video-fact-model'), agent: text('#video-fact-agent'),
+        title: text('#video-title'), source: text('#video-fact-source'), model: text('#video-fact-model'), effort: text('#video-fact-effort'), agent: text('#video-fact-agent'),
         duration: text('#video-fact-duration'), tokens: text('#video-fact-tokens'), parallel: text('#video-fact-parallel'),
         promptHead: text('#video-prompt-text').slice(0, 60), promptRounds: document.querySelector('#video-prompt-text').textContent.split('\n\n').length,
         src: video.getAttribute('src'), seconds: video.duration, size: [video.videoWidth, video.videoHeight],
@@ -200,9 +200,10 @@ try {
         miniatureListed: !!document.querySelector('#collection-list .card[data-id="animation-principles-loop"]'),
       };
     });
-    assert.equal(facts.title, '动画五原则 · 微缩摄影棚');
+    assert.equal(facts.title, '八秒动画课');
     assert.equal(facts.source, '摇光');
-    assert.equal(facts.model, 'GPT-6 Astra Ultra');
+    assert.equal(facts.model, 'GPT-6 Astra');
+    assert.equal(facts.effort, 'Ultra');
     assert.equal(facts.agent, 'Codex');
     assert.equal(facts.duration, '14 分 18 秒');
     assert.equal(facts.tokens, '1.96M');
@@ -210,7 +211,7 @@ try {
     assert.match(facts.promptHead, /^Build a 3D animation-principles loop\./);
     assert.equal(facts.src, `videos/${id}/${id}-1080p.mp4`);
     assert.deepEqual([facts.seconds, ...facts.size], [LOOP_FRAMES / FPS, SIZE, SIZE], '播放器应读到 8 秒的 1080×1080 成片');
-    assert.equal(facts.download, `videos/${id}/project.zip`);
+    assert.equal(facts.download, `https://github.com/WiseWong6/wise-prompt-eval/releases/download/projects-v1/${id}-project.zip`);
     assert.ok(!facts.miniatureListed, '微缩分栏不应再列出这件作品');
     await catalog.screenshot({ path: join(shots, 'catalog.png') });
     console.log('目录页视频分栏通过：' + JSON.stringify(facts));

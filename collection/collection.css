@@ -461,8 +461,8 @@ html[data-theme="light"] #theme-toggle:is(:hover, :focus-visible) [data-icon="th
   color: var(--ink);
 }
 
-/* 标签下的计数：Oswald 粗体等宽数字，选中时跟随标签颜色。 */
-.kind-tabs .pill-count {
+/* 分栏和分区共用 Oswald 等宽计数。 */
+.pill-count {
   font-family: "Oswald", var(--font);
   font-size: 11px;
   font-weight: 700;
@@ -1559,29 +1559,206 @@ html[data-theme="light"] .apple-pulse-dot {
   min-height: 0;
 }
 
-/* 播放器沿用展台的尺寸规则：16:9，在容器里等比放到最大。 */
+/* 展台沿用微缩的 3:4 外框和均分行，每格单独按片源比例容纳视频。 */
 .video-player {
-  position: relative;
-  width: 100%;
-  max-height: 100%;
-  aspect-ratio: 16 / 9;
-  overflow: hidden;
+  container-type: size;
+  --film-ratio: 1.777778;
   background: #000;
-  box-shadow: var(--shadow-stage), 0 0 0 1px var(--border);
 }
 
-@supports (width: 1cqw) {
-  .video-player {
-    width: min(100cqw, 177.7778cqh);
+/* 只延展虚化的封面背景，保持正片和字幕完整。 */
+.video-player:not(:fullscreen)::before {
+  content: "";
+  position: absolute;
+  inset: -32px;
+  background: var(--film-poster, none) center / cover;
+  filter: blur(24px) brightness(0.45);
+  pointer-events: none;
+}
+
+.video-player:not(:fullscreen) video {
+  width: min(100cqw, 100cqh * var(--film-ratio));
+  height: min(100cqh, 100cqw / var(--film-ratio));
+  margin: auto;
+}
+
+/* 双屏时将模型、操作和进度条分别放到画面上下的可用空间。 */
+.video-stack[data-count="2"] .video-player:not(:fullscreen) {
+  --rail: max(0px, (100cqh - 100cqw / var(--film-ratio)) / 2);
+}
+
+.video-stack[data-count="2"] .video-player:not(:fullscreen) :is(.pane-tag, .pane-actions) {
+  top: max(16px, var(--rail) / 2);
+  transform: translateY(-50%);
+}
+
+.video-stack[data-count="2"] .video-player:not(:fullscreen) .vp-bar {
+  height: max(24px, var(--rail));
+  padding-block: 0;
+}
+
+@container (width < 670px) {
+  .video-stack[data-count="2"] .video-player:not(:fullscreen) :is(.pane-tag, .pane-actions) {
+    top: max(9px, var(--rail) / 2);
+  }
+
+  .video-stack[data-count="2"] .video-player:not(:fullscreen) .pane-tag {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+  }
+
+  .video-stack[data-count="2"] .video-player:not(:fullscreen) .vp-bar {
+    height: max(18px, var(--rail));
   }
 }
 
+.video-matrix {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+  font-size: 11px;
+  line-height: 1.5;
+  color: var(--secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.video-matrix :is(th, td) {
+  padding: 6px 4px;
+  border-bottom: 1px solid var(--line);
+  font-weight: 400;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.video-matrix th[scope="row"] {
+  width: 58px;
+  padding-left: 0;
+  color: var(--muted);
+  text-align: left;
+}
+
+.video-matrix [data-variant] {
+  cursor: pointer;
+  color: var(--muted);
+}
+
+.video-matrix .is-active {
+  background: var(--card-bg);
+  color: var(--ink);
+}
+
+.video-matrix label {
+  display: block;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.video-matrix input {
+  width: 13px;
+  height: 13px;
+  vertical-align: -2px;
+  margin: 0 4px 0 0;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+
+.video-matrix label span {
+  display: block;
+  font-weight: 400;
+  margin-top: 2px;
+}
+
+.video-matrix td[colspan] {
+  padding-left: 0;
+  text-align: left;
+}
+
+.video-matrix details {
+  color: var(--muted);
+  line-height: 1.65;
+}
+
+.video-matrix summary {
+  cursor: pointer;
+  color: var(--secondary);
+}
+
+.video-matrix strong {
+  display: block;
+  margin-top: 8px;
+  color: var(--ink);
+  font-weight: 500;
+}
+
+/* 矮窗口中让右栏滚动，为题头、内边距和至少 160px 的原文留位，避免垫图遮住原文。 */
+.video-view .prompt {
+  min-height: 228px;
+}
+
+#video-prompt-text mark {
+  background: color-mix(in srgb, var(--accent) 19%, transparent);
+  color: var(--ink);
+  font-weight: 500;
+  border-radius: 2px;
+}
+
+.video-view .prompt-head {
+  position: relative;
+}
+
+#video-prompt-version {
+  min-width: 0;
+  max-width: calc(100% - 82px);
+  height: 28px;
+  margin-right: auto;
+  gap: 6px;
+  padding-inline: 8px;
+}
+
+#video-prompt-version:disabled {
+  cursor: default;
+  border-color: var(--field-line);
+  color: var(--muted);
+}
+
+#video-prompt-version:disabled .model-filter-chevron {
+  display: none;
+}
+
+#video-prompt-menu {
+  left: 45px;
+  right: auto;
+  width: max-content;
+  min-width: 148px;
+  max-width: calc(100% - 45px);
+}
+
+#video-prompt-menu .model-option-label {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  padding-block: 6px;
+}
+
+.video-player:fullscreen {
+  width: 100%;
+  height: 100%;
+}
+
 .video-player video {
+  position: absolute;
+  inset: 0;
   display: block;
   width: 100%;
   height: 100%;
+  object-fit: contain;
   background: #000;
   cursor: pointer;
+}
+
+/* 目录封面可能自带黑边。仅在等比例的预览格中铺满封面，全屏仍完整显示。 */
+.video-player:not(:fullscreen) video.showing-poster {
+  object-fit: cover;
 }
 
 /* ── 播放器控制条 ───────────────────────────────────────────
@@ -1700,52 +1877,21 @@ html[data-theme="light"] .apple-pulse-dot {
   outline-offset: 1px;
 }
 
-/* 多版本作品：播放器左上角的版本切换条，和右上角的下载图标同一层级。 */
-.video-versions {
-  position: absolute;
-  top: 10px;
-  left: 12px;
-  z-index: 4;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  max-width: calc(100% - 60px);
+.vp-mute:disabled {
+  opacity: 0.45;
+  cursor: default;
 }
 
-.video-version {
-  display: inline-flex;
-  align-items: baseline;
-  gap: 6px;
-  padding: 4px 9px;
-  border: 1px solid rgba(255, 255, 255, 0.22);
-  border-radius: 999px;
-  background: rgba(0, 0, 0, 0.42);
-  color: rgba(255, 255, 255, 0.72);
-  font: inherit;
-  font-size: 10px;
-  line-height: 1.4;
-  letter-spacing: 0.02em;
-  cursor: pointer;
-  transition: color var(--dur) var(--ease), border-color var(--dur) var(--ease), background var(--dur) var(--ease);
+.video-stack:not([data-count="1"]) .vp-mute:not(.is-on) {
+  color: #ff885b;
+  opacity: 1;
 }
 
-.video-version:hover {
-  color: #fff;
-  border-color: rgba(255, 255, 255, 0.55);
-}
-
-.video-version[aria-pressed="true"] {
-  color: #fff;
-  border-color: rgba(255, 255, 255, 0.85);
-  background: rgba(0, 0, 0, 0.62);
-}
-
-.video-version-agent {
-  color: rgba(255, 255, 255, 0.5);
-}
-
-.video-version[aria-pressed="true"] .video-version-agent {
-  color: rgba(255, 255, 255, 0.75);
+#video-credits {
+  display: block;
+  margin-top: 10px;
+  font-size: 11px;
+  line-height: 1.5;
 }
 
 /* 垫图：整张等比显示，点击看原图。 */
@@ -1768,27 +1914,130 @@ html[data-theme="light"] .apple-pulse-dot {
   height: auto;
 }
 
-/* 切到「视频」时收起微缩的展台、右栏与左栏列表，只留顶栏与分栏。 */
+/* 两栏共享模型筛选、搜索和空结果提示。 */
 html[data-section="video"] .workbench > .stage,
 html[data-section="video"] .workbench > .inspector,
-html[data-section="video"] .search-row,
-html[data-section="video"] #collection-list,
-html[data-section="video"] .empty {
+html[data-section="video"] #collection-list {
   display: none;
 }
 
-/* 视频列表：一行两张 16:9 封面。 */
+/* 分类按内容宽度显示，长模型名给同一行的搜索框留出空间。 */
+html[data-section="video"] .model-filter {
+  gap: 2px;
+  padding-inline: 6px;
+}
+
+html[data-section="video"] #model-filter {
+  max-width: min(130px, 37%);
+}
+
+html[data-section="video"] .search {
+  gap: 4px;
+  padding-inline: 7px 4px;
+}
+
+html[data-section="video"] .search:has(#search-clear:not([hidden])) .search-icon {
+  display: none;
+}
+
+/* 视频目录沿用 Wise Motion 的折叠分区和双列网格。 */
+html[data-section="video"] .sidebar-body {
+  padding: 12px 0 0;
+}
+
+html[data-section="video"] .sidebar-body > :is(.kind-tabs, .search-row, .empty) {
+  margin-inline: 12px;
+}
+
 #video-list {
   display: none;
 }
 
 html[data-section="video"] #video-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 12px 24px;
+  border-top: 1px solid var(--line);
+}
+
+.video-group {
+  flex: none;
+  min-width: 0;
+}
+
+.video-group-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  height: 30px;
+  padding: 0 8px;
+  border-radius: var(--r-sm);
+  color: var(--secondary);
+  font-size: 12px;
+  letter-spacing: .01em;
+  transition: background var(--dur) var(--ease), color var(--dur) var(--ease);
+}
+
+.video-group-head:hover {
+  background: var(--hover);
+  color: var(--ink);
+}
+
+.video-group-head svg {
+  width: 14px;
+  height: 14px;
+  color: var(--ink);
+  transition: transform var(--dur) var(--ease);
+}
+
+.video-group-head[aria-expanded="true"] svg {
+  transform: rotate(90deg);
+}
+
+.video-group-head .group-name {
+  flex: 1;
+  text-align: left;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.video-group-head[aria-expanded="false"] + .video-cards {
+  display: none;
+}
+
+.video-cards {
   display: grid;
+  gap: 8px;
+  padding: 4px 2px 10px;
   grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.video-cards .card {
+  content-visibility: visible;
+  border: 0;
 }
 
 .video-list .card-thumb {
   aspect-ratio: 16 / 9;
+}
+
+.video-list .card-title {
+  white-space: normal;
+  letter-spacing: 0;
+  font-weight: 400;
+  color: var(--secondary);
+}
+
+.video-list .card[aria-pressed="true"] .card-title {
+  color: var(--ink);
+}
+
+@media (pointer: coarse) {
+  .video-group-head {
+    height: 40px;
+  }
 }
 
 @media (max-width: 1240px) {
@@ -1821,7 +2070,41 @@ html[data-section="video"] #video-list {
   }
 
   html[data-section="video"] #video-list {
+    flex-direction: row;
+    gap: 12px;
+    padding-bottom: 6px;
+    scroll-padding-inline: 14px;
+  }
+
+  /* 横滑时，箭头、标题和数量分别停在分区可见部分的两端。 */
+  .video-group-head[aria-expanded="true"] svg {
+    position: sticky;
+    left: 8px;
+  }
+
+  .video-group-head[aria-expanded="true"] .group-name {
+    position: sticky;
+    left: 28px;
+    flex: none;
+  }
+
+  .video-group-head[aria-expanded="true"] .pill-count {
+    position: sticky;
+    right: 8px;
+    margin-left: auto;
+  }
+
+  .video-group:has([aria-expanded="false"]) {
+    scroll-snap-align: start;
+  }
+
+  .video-cards {
     display: flex;
+    align-items: flex-start;
+  }
+
+  .video-cards .card {
+    width: min(220px, calc((100vw - 36px) / 2));
   }
 
   /* 窄屏保持一行两张，横向滑动，避免纵向裁切 */
