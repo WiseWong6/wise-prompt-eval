@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "repository": "https://github.com/WiseWong6/wise-prompt-eval",
-  "workCount": 150,
+  "workCount": 154,
   "variantCount": 257,
   "counts": {
     "miniature": {
@@ -9,7 +9,7 @@
       "variantCount": 183
     },
     "video": {
-      "workCount": 33,
+      "workCount": 37,
       "variantCount": 74
     }
   },
@@ -3497,22 +3497,21 @@
       ]
     },
     {
-      "id": "resonance",
-      "title": "吉祥物奇遇记",
-      "subtitle": "《游光》《共振》与《Clawd Compiles a World》 · 一分钟无对白吉祥物短片",
+      "id": "youguang",
+      "title": "游光",
+      "subtitle": "《吉祥物奇遇记》· 一分钟无对白 IP 吉祥物与锦鲤奇幻短片",
       "category": "影视动画",
-      "keywords": "三维动画：吉祥物奇遇记",
+      "keywords": "三维动画：游光 吉祥物奇遇记 锦鲤",
       "source": "X @LexnLin（snapdesign.app 收录），参考改良",
       "sourceUrl": "https://www.snapdesign.app/opus-5-5/lexnlin-2110389810258968965",
       "reference": "videos/resonance/reference.webp",
-      "prompt": "Make a one-minute video about the mascot in the attachment. You can find assets online, like SVGs, then recreate and animate them yourself. Be as creative as you possibly can. Render 3D objects: MiniMax Code CLI terminals, nature, whatever fits, and make it as good as you can. I don't want any text, just animation, and I mean a real video, not just motion graphics.\n\nThink of crazy ideas I would never come up with, and make every scene look phenomenal: clean and detailed. I want people to watch it and think \"yo, this is crazy, how did AI make this?\" You can take inspiration from things online, but don't copy anything. Invent your own stuff.\n\nFor the sound, no sounds made in code. Only use free, professional sounds and assets from online. Make it satisfying and high quality.\n\nDon't create slop, I want to see art and creativity. No fonts, no text, only clean animations of the mascot.",
+      "prompt": "Make a one-minute video about the mascot in the attachment. You can find assets online, like SVGs, then recreate and animate them yourself. Be as creative as you possibly can. Render 3D objects:CodeX CLI terminals, nature, whatever fits, and make it as good as you can. I don't want any text, just animation, and I mean a real video, not just motion graphics.\n\nThink of crazy ideas I would never come up with, and make every scene look phenomenal: clean and detailed. I want people to watch it and think \"yo, this is crazy, how did AI make this?\" You can take inspiration from things online, but don't copy anything. Invent your own stuff.\n\nFor the sound, no sounds made in code. Only use free, professional sounds and assets from online. Make it satisfying and high quality.\n\nDon't create slop, I want to see art and creativity. No fonts, no text, only clean animations of the mascot.---你的IP形象自己画，参考图",
       "kind": "video",
       "workDir": "videos/resonance",
       "variants": [
         {
           "id": "gpt-6.3-astra-ultra",
           "label": "游光 · 面罩修正版",
-          "edition": "游光",
           "model": "GPT-6.3 Astra Ultra",
           "agent": "Codex",
           "date": "2026-12-13 07:02:15 PST",
@@ -3522,13 +3521,11 @@
           "tokensNote": "含缓存读取及 4 个子代理",
           "src": "videos/resonance/youguang-astra-720p.mp4",
           "poster": "videos/resonance/poster-astra.webp",
-          "projectZip": "videos/resonance/_local/outputs/游光-面罩修正版-制作工程.zip",
-          "prompt": "Make a one-minute video about the mascot in the attachment. You can find assets online, like SVGs, then recreate and animate them yourself. Be as creative as you possibly can. Render 3D objects:CodeX CLI terminals, nature, whatever fits, and make it as good as you can. I don't want any text, just animation, and I mean a real video, not just motion graphics.\n\nThink of crazy ideas I would never come up with, and make every scene look phenomenal: clean and detailed. I want people to watch it and think \"yo, this is crazy, how did AI make this?\" You can take inspiration from things online, but don't copy anything. Invent your own stuff.\n\nFor the sound, no sounds made in code. Only use free, professional sounds and assets from online. Make it satisfying and high quality.\n\nDon't create slop, I want to see art and creativity. No fonts, no text, only clean animations of the mascot.---你的IP形象自己画，参考图"
+          "projectZip": "videos/resonance/_local/outputs/游光-面罩修正版-制作工程.zip"
         },
         {
           "id": "deepseek-harness-youguang",
           "label": "Lumi / 游光",
-          "edition": "游光",
           "model": "DeepSeek V4.1 Flash 1214 Max",
           "modelNote": "会话日志模型为 cchub / deepseek-v4.1-flash-1214，推理档位 max",
           "agent": "DeepSeek Harness",
@@ -3538,13 +3535,26 @@
           "tokens": "55,563,590",
           "tokensNote": "含缓存读取、会话摘要及 1 个子代理",
           "src": "videos/resonance/youguang-deepseek-720p.mp4",
-          "poster": "videos/resonance/poster-deepseek-youguang.webp",
-          "prompt": "Make a one-minute video about the mascot in the attachment. You can find assets online, like SVGs, then recreate and animate them yourself. Be as creative as you possibly can. Render 3D objects:CodeX CLI terminals, nature, whatever fits, and make it as good as you can. I don't want any text, just animation, and I mean a real video, not just motion graphics.\n\nThink of crazy ideas I would never come up with, and make every scene look phenomenal: clean and detailed. I want people to watch it and think \"yo, this is crazy, how did AI make this?\" You can take inspiration from things online, but don't copy anything. Invent your own stuff.\n\nFor the sound, no sounds made in code. Only use free, professional sounds and assets from online. Make it satisfying and high quality.\n\nDon't create slop, I want to see art and creativity. No fonts, no text, only clean animations of the mascot.---你的IP形象自己画，参考图"
-        },
+          "poster": "videos/resonance/poster-deepseek-youguang.webp"
+        }
+      ]
+    },
+    {
+      "id": "resonance",
+      "title": "共振",
+      "subtitle": "《吉祥物奇遇记》· 一分钟无对白吉祥物短片",
+      "category": "影视动画",
+      "keywords": "三维动画：共振 Resonance 吉祥物奇遇记",
+      "source": "X @LexnLin（snapdesign.app 收录），参考改良",
+      "sourceUrl": "https://www.snapdesign.app/opus-5-5/lexnlin-2110389810258968965",
+      "reference": "videos/resonance/reference.webp",
+      "prompt": "Make a one-minute video about the mascot in the attachment. You can find assets online, like SVGs, then recreate and animate them yourself. Be as creative as you possibly can. Render 3D objects: MiniMax Code CLI terminals, nature, whatever fits, and make it as good as you can. I don't want any text, just animation, and I mean a real video, not just motion graphics.\n\nThink of crazy ideas I would never come up with, and make every scene look phenomenal: clean and detailed. I want people to watch it and think \"yo, this is crazy, how did AI make this?\" You can take inspiration from things online, but don't copy anything. Invent your own stuff.\n\nFor the sound, no sounds made in code. Only use free, professional sounds and assets from online. Make it satisfying and high quality.\n\nDon't create slop, I want to see art and creativity. No fonts, no text, only clean animations of the mascot.",
+      "kind": "video",
+      "workDir": "videos/resonance",
+      "variants": [
         {
           "id": "minimax-m4-max",
           "label": "Resonance",
-          "edition": "共振",
           "model": "MiniMax-M4 Max",
           "agent": "MiniMax Code",
           "duration": "8 小时 47 分",
@@ -3557,7 +3567,6 @@
         {
           "id": "deepseek-harness-resonance",
           "label": "Resonance",
-          "edition": "共振",
           "model": "DeepSeek V4.1 Flash 1214 Max",
           "modelNote": "会话日志模型为 cchub / deepseek-v4.1-flash-1214，推理档位 max",
           "agent": "DeepSeek Harness",
@@ -3568,11 +3577,24 @@
           "tokensNote": "含缓存读取，含会话摘要模型用量",
           "src": "videos/resonance/resonance-deepseek-720p.mp4",
           "poster": "videos/resonance/poster-deepseek-resonance.webp"
-        },
+        }
+      ]
+    },
+    {
+      "id": "clawd",
+      "title": "Clawd",
+      "subtitle": "《吉祥物奇遇记》· Clawd Compiles a World · 60 秒无对白 3D 吉祥物短片",
+      "category": "影视动画",
+      "keywords": "三维动画：Clawd Claude 吉祥物 Clawd Compiles a World",
+      "source": "X @LexnLin（snapdesign.app 收录）",
+      "sourceUrl": "https://www.snapdesign.app/opus-5-5/lexnlin-2110389810258968965",
+      "prompt": "Make a one-minute video about the Claude mascot, Clawd. You can find assets online, like SVGs, then recreate and animate them yourself. Be as creative as you possibly can. Render 3D objects: Claude Code terminals, nature, whatever fits, and make it as good as you can. I don't want any text, just animation, and I mean a real video, not just motion graphics.\n\nThink of crazy ideas I would never come up with, and make every scene look phenomenal: clean and detailed. I want people to watch it and think \"yo, this is crazy, how did AI make this?\" You can take inspiration from things online, but don't copy anything. Invent your own stuff.\n\nFor the sound, no sounds made in code. Only use free, professional sounds and assets from online. Make it satisfying and high quality.\n\ndon't create slop, I want to see art and creativity. No fonts, no text, only clean animations of Clawd.",
+      "kind": "video",
+      "workDir": "videos/clawd-compiles-a-world",
+      "variants": [
         {
           "id": "clawd-compiles-a-world",
           "label": "Clawd Compiles a World",
-          "edition": "Clawd",
           "subtitle": "60 秒无对白 3D 吉祥物短片 · Blender 渲染",
           "model": "GLM-5.4 Max",
           "modelNote": "log 中模型名为 GLM-5.4，推理档位 max",
@@ -3582,15 +3604,11 @@
           "tokens": "123.82M",
           "src": "videos/clawd-compiles-a-world/clawd-compiles-a-world-1080p.mp4",
           "poster": "videos/clawd-compiles-a-world/poster.webp",
-          "projectZip": "https://github.com/WiseWong6/wise-prompt-eval/releases/download/projects-v1/clawd-compiles-a-world-project.zip",
-          "source": "X @LexnLin（snapdesign.app 收录）",
-          "sourceUrl": "https://www.snapdesign.app/opus-5-5/lexnlin-2110389810258968965",
-          "prompt": "Make a one-minute video about the Claude mascot, Clawd. You can find assets online, like SVGs, then recreate and animate them yourself. Be as creative as you possibly can. Render 3D objects: Claude Code terminals, nature, whatever fits, and make it as good as you can. I don't want any text, just animation, and I mean a real video, not just motion graphics.\n\nThink of crazy ideas I would never come up with, and make every scene look phenomenal: clean and detailed. I want people to watch it and think \"yo, this is crazy, how did AI make this?\" You can take inspiration from things online, but don't copy anything. Invent your own stuff.\n\nFor the sound, no sounds made in code. Only use free, professional sounds and assets from online. Make it satisfying and high quality.\n\ndon't create slop, I want to see art and creativity. No fonts, no text, only clean animations of Clawd."
+          "projectZip": "https://github.com/WiseWong6/wise-prompt-eval/releases/download/projects-v1/clawd-compiles-a-world-project.zip"
         },
         {
           "id": "deepseek-harness-clawd",
           "label": "Clawd & the Star Seed",
-          "edition": "Clawd",
           "model": "DeepSeek V4.1 Flash 1214 Max",
           "modelNote": "会话日志模型为 cchub / deepseek-v4.1-flash-1214，推理档位 max",
           "agent": "DeepSeek Harness",
@@ -3600,8 +3618,7 @@
           "tokens": "72,789,863",
           "tokensNote": "含缓存读取，含会话摘要模型用量",
           "src": "videos/clawd-compiles-a-world/clawd-deepseek-720p.mp4",
-          "poster": "videos/clawd-compiles-a-world/poster-deepseek.webp",
-          "prompt": "Make a one-minute video about the Claude mascot, Clawd. You can find assets online, like SVGs, then recreate and animate them yourself. Be as creative as you possibly can. Render 3D objects: Claude Code terminals, nature, whatever fits, and make it as good as you can. I don't want any text, just animation, and I mean a real video, not just motion graphics.\n\nThink of crazy ideas I would never come up with, and make every scene look phenomenal: clean and detailed. I want people to watch it and think \"yo, this is crazy, how did AI make this?\" You can take inspiration from things online, but don't copy anything. Invent your own stuff.\n\nFor the sound, no sounds made in code. Only use free, professional sounds and assets from online. Make it satisfying and high quality.\n\ndon't create slop, I want to see art and creativity. No fonts, no text, only clean animations of Clawd."
+          "poster": "videos/clawd-compiles-a-world/poster-deepseek.webp"
         }
       ]
     },
@@ -3911,22 +3928,21 @@
       ]
     },
     {
-      "id": "ji-think-in-light",
-      "title": "悬浮卡片",
-      "subtitle": "弥散极光中的液态透镜与六张轮转卡片上的玻璃折射",
+      "id": "glass-cards",
+      "title": "玻璃卡片",
+      "subtitle": "7.2 秒六卡空间轮转与凸泡折射 · 1066×600 · 60 fps",
       "category": "界面动效",
-      "keywords": "玻璃拟态 折射 界面动效 UI 液态玻璃界面 液态玻璃：悬浮卡片 Remotion WISE MOTION GlassMotion",
+      "keywords": "玻璃拟态 折射 界面动效 UI 液态玻璃界面 玻璃卡片 悬浮卡片 Remotion WISE MOTION GlassMotion",
       "coverVariant": "glass-cards",
       "source": "GitHub @WiseWong6/wise-motion",
       "sourceUrl": "https://github.com/WiseWong6/wise-motion/blob/main/references/effects/glass-interface-sequence.md",
       "prompt": "请使用 Remotion 实现以下动效，交付可预览并可渲染为 MP4 的完整工程。按以下文字定义画面与动作，所有运动由当前帧和帧率计算；同一帧始终呈现相同画面，随机序列使用固定种子并能按帧复现。\n\n# 动效说明\n\n玻璃卡片显现折射\n\n# 整体意图\n\n组合片段；六张苹果空间黑银玻璃卡侧转展开，音乐、天气和控制中心依次向前，凸泡放大短信文字后收成字标\n\n# 画面与对象\n\n六张黑银空间玻璃卡、黑色环境柔光、地面投影、最后的字标与落入字母O的柔镜凸泡\n\n# 构图与配色\n\n苹果空间界面，黑银玻璃材质、圆角浮窗、前后空间层次和柔和投影；1066×600画板等比显示，侧壁厚10像素，透视焦距1250；卡内英文使用 Oswald Bold，中文使用思源黑体，保留自然大小写，白色文字和中性高光；卡面随统一时间更新，任意定位都得到同一状态；六张卡侧转与前后穿行；音乐、天气、控制中心依次来到前景，其他卡退后；片尾 WISE MOTION 使用 Oswald Bold 原生字形，两枚 O 保留字形轮廓，凸泡在第一个 O 的真实中心淡出\n\n# 起始状态\n\n黑色环境与六卡入场姿态\n\n# 动作步骤\n\n1. 0–1.05秒：六卡错峰进入空间位置\n\n2. 1.05–3.6秒：音乐、天气、控制中心按先后接到前景\n\n3. 3.6–5.35秒：回到群卡，再将对话卡带到前景\n\n4. 5.35–6.325秒：玻璃卡错峰退出，凸泡在6.3秒结束，字标承接\n\n5. 6.325–7.2秒：字标保留在黑银环境\n\n# 时间\n\n7.20 秒的片段；结束画面按最后一步及收尾说明呈现。\n\n# 动作时钟\n\nt 为动作秒数 = 当前帧 / 帧率 × 1；正文中未另注明设计时钟 u 的阶段秒数、间隔、运动速度和频率按此 1 倍动作时钟计算。总时长、下方时间安排和图层表为实际播放秒数，不再次变速。\n\n# 时间口径补充\n\n以下秒数为目录当前1倍动作时间t；所有部件共用这一个时间，暂停与回拖保持同一状态\n\n# 制作细节\n\n六卡分别为语音、对话、专注、音乐、天气、控制中心，内容与10像素厚侧壁同面投影\n\n音乐1.05–1.55秒到前景，天气1.9–2.4秒接手，控制中心2.75–3.25秒接手；3.6–4.15秒回到群卡，4.4–4.9秒对话前移\n\n所有卡5.4秒起错峰退出，最后一张控制中心卡在6.325秒完全透明；字标5.45秒开始建立，凸泡5.35–6.3秒由45×48扩到250×132再落入首个O\n\n# 动作节拍\n\n完整组合7.2秒；卡片连续平滑滑行，音乐、天气和控制中心按0.85秒间隔交接；卡面变化随前景顺序依次发生，所有运动由同一帧时刻计算\n\n# 衔接关系\n\n同一空间中的卡片轮流前移，镜头从−8°缓移到+8°再回正；卡片退出时字标与凸泡接入，凸泡采样实际画面并落入O\n\n# 收尾状态\n\n6.325秒起玻璃卡全部透明，末尾保留黑银环境与字标\n\n# 需要保留\n\n1066×600设计画板，完整组合7.2秒；针孔透视焦距1250；每卡绕三轴旋转，前后表面相距10像素；8×6网格投影正面，圆角侧壁真实连接；按相机空间深度由远到近绘制；1.05–1.9秒音乐，1.9–2.75秒天气，2.75–3.6秒控制中心，3.6–4.4秒六卡展开，4.4–5.35秒短信卡接回，5.35–6.3秒凸泡折射与退场，6.3–7.2秒字标收尾；每次交接约0.5秒，以连续平滑曲线连接，展示阶段轻微漂移；各卡相差16毫秒进入，无反复回弹和镜头顶动；字标使用“字色依次轮换”中的 Oswald Bold 原生轮廓；WISE 与 MOTION 同一字重、56像素大写高度、同一基线，字距按参考字标的负20字体单位缩放；两个 O 均采用字体本身轮廓，凸泡在首个 O 的真实中心淡出；Siri 空间卡从左向右进场并显示监听波形；音乐封面三圈涟漪以1.35秒周期向外扩散并淡出，前景时增强，进度同步推进；控制面板亮度先由32%升至86%再回74%，音量稍后由18%升至66%再回46%；蓝牙保持竖直中轴与交叉双三角；四条短信从4.28秒起按0.25秒间隔逐条逐字输出，每条0.21秒\n\n# 实现限制\n\n不使用平面剪切冒充透视，不将六张卡压成平铺列表，不引入紫绿青配色，不增加凸泡深色内圈、整圈描边或外部网络素材；界面统一采用苹果空间风格；对话使用短信或 Siri，不使用创作助手对话\n\n# 组成图层\n\n（实际播放秒数，正文参数按动作时钟）\n\n黑银环境光 · 0.00–7.20 秒：银灰弥散光与顶部柔光构成暗色环境，亮度克制，衬托玻璃侧壁和白色界面\n\n地面柔光与投影 · 0.00–6.40 秒：投影按六张卡的空间位置、距离和显隐变化，在卡片下方建立高度参照\n\n粗体字标 · 5.45–7.20 秒：卡片退出时 WISE MOTION 在后方显现；凸泡在第一个 O 中心淡出，由原生字形接管，双语短句随后出现\n\nSiri 空间卡 · 0.00–6.40 秒：Siri 从左向右滑入，银白语音光球和监听波形随时间变化，播放音乐的语音指令随后出现；圆角前后表面连接为有厚度的玻璃边缘\n\n短信空间卡 · 0.00–6.40 秒：短信窗口含联系人、时间、左右消息气泡与底部输入栏；4.9秒前后再次向前，四条日常回复逐条逐字输出后承接凸泡折射\n\n系统设置空间卡 · 0.00–6.40 秒：系统设置在左下方提供空间层次，展示勿扰开关和74%亮度滑杆，随后侧转退出\n\n音乐玻璃卡 · 0.00–6.40 秒：1.05–1.9秒从右后方沿空间弧线来到前景，封面三圈涟漪扩散淡出，进度同步推进，再让位给天气卡\n\n天气玻璃卡 · 0.00–6.40 秒：1.9–2.75秒向前并向另一侧轻转，让当前温度和小时预报清楚可读，随后退回右侧\n\n玻璃控制中心 · 0.00–6.40 秒：2.75–3.6秒来到前景，亮度先上升再回落，音量稍后跟随，蓝牙图标采用竖直中轴与交叉双三角；随后参与六卡展开\n\n柔光凸泡 · 5.35–6.30 秒：采样已经完成空间投影与遮挡排序的画面，放大对话卡文字，收缩到字标首个 O；保持无深色内圈和整圈描边",
       "kind": "video",
-      "workDir": "videos/ji-think-in-light",
+      "workDir": "videos/glass-cards",
       "variants": [
         {
           "id": "gpt-6.3-astra-extra-high",
           "label": "玻璃卡片显现折射",
-          "edition": "玻璃卡片",
           "subtitle": "7.2 秒六卡空间轮转与凸泡折射 · 1066×600 · 60 fps",
           "model": "GPT-6.3 Astra Extra High",
           "modelNote": "制作日志记录为 gpt-6.3-astra，推理档位 xhigh",
@@ -3944,7 +3960,6 @@
         {
           "id": "glass-cards",
           "label": "玻璃卡片显现折射",
-          "edition": "玻璃卡片",
           "subtitle": "7.2 秒六卡空间轮转与凸泡折射 · 1066×600 · 60 fps",
           "model": "MiniMax-M4 Max",
           "modelNote": "log 中模型名为 MiniMax-M4，推理档位 max",
@@ -3961,7 +3976,6 @@
         {
           "id": "deepseek-harness-glass",
           "label": "玻璃卡片显现折射",
-          "edition": "玻璃卡片",
           "model": "DeepSeek V4.1 Flash 1214 Max",
           "modelNote": "会话日志模型为 cchub / deepseek-v4.1-flash-1214，推理档位 max",
           "agent": "DeepSeek Harness",
@@ -3973,11 +3987,24 @@
           "src": "videos/glass-cards/glass-cards-deepseek-600p.mp4",
           "poster": "videos/glass-cards/poster-deepseek.webp",
           "silent": true
-        },
+        }
+      ]
+    },
+    {
+      "id": "ji-think-in-light",
+      "title": "极光透镜",
+      "subtitle": "霁 · think in light · 10 秒弥散渐变 / 玻璃拟态影片",
+      "category": "界面动效",
+      "keywords": "弥散渐变 玻璃拟态 极光 液态玻璃 界面动效 UI 极光透镜 液态玻璃：悬浮卡片",
+      "source": "GitHub @Vincentwei1021（snapdesign.app 收录）",
+      "sourceUrl": "https://www.snapdesign.app/opus-5-5/local-12-aurora-glass",
+      "prompt": "You are the director, motion designer, engineer and sound designer of ONE 10-second motion-design film.\nThe goal is the most classic, yet most stunning form of this style — award-shortlist / high-end commercial quality. A clean,\ntemplate-looking result is a fail. Benchmarks: Buck, ManvsMachine, Ordinary Folk, Giant Ant, Territory Studio, Apple keynote\nmotion, Pentagram motion identities, top Behance/Motionographer features, top 抖音/B站 designer accounts.\n\n# Style\n弥散渐变 / 玻璃拟态 Gradient Blur (Aurora) & Glassmorphism\n\n# Output (fixed)\n- 1920×1080, 30 fps, exactly 10.000 s (300 frames), H.264 MP4 with stereo AAC audio (48 kHz), mastered to −14 LUFS\n  integrated, true peak ≤ −1 dBTP. Final file: video.mp4.\n\n# Suggested technical route\nHTML WebGL: aurora mesh-gradient shader + glass refraction (SDF lens, chromatic dispersion) + DOM/CSS backdrop-filter glass cards\n(You may choose a better route if it clearly raises quality; say why.)\n\n# Creative seed\n「Liquid Glass」2025–26 AI-product-launch aesthetic: slow, translucent, expensive.\n- Deep indigo-black base; 4–5 aurora blobs (violet/blue/cyan/magenta, adjacent hues only) drifting on bezier paths, blending into a mesh gradient, 3–5% noise dithering (no banding).\n- Frosted glass cards (backdrop blur ~30px, 5–10% white fill, 1px 30% white inner highlight, large radius) float in with parallax depth and slight 3D tilt; micro-UI inside (chat bubble, voice waveform, toggles) animates with opacity + 8px rise.\n- WOW: a Liquid-Glass lens (true refraction, chromatic dispersion on the rim, specular edge) glides across and magnifies the aurora and the cards.\n- Title (invented product, e.g. \"Aurora — think in light\") in a light elegant sans; sine/breathing easing everywhere; nothing fast.\nSound: ambient cinematic pad, soft shimmer, very subtle UI ticks.\n\nYou are the director: you may change the concept, copy, story beats and brand names if you find a stronger idea, but the result must remain the CANONICAL, instantly-recognisable form of this style and must hit its signature features below.\n\n# Signature features and key techniques (the result is judged against these)\n大面积高斯模糊的彩色光斑（aurora/mesh gradient）缓慢漂移作底，磨砂半透明玻璃卡片浮在其上。苹果 iOS 26 Liquid Glass 与各家 AI 产品发布把这一风格推成 2024-2026 科技品牌片的默认视觉，气质是'慢、透、高级'。\n视觉特征 大色斑高斯模糊漂移, 磨砂玻璃卡片, 1px高光描边, 邻近色低对比配色, 缓慢呼吸感节奏\n关键技法 底层 aurora：3~5 个纯色大圆 blur 80~150px，各自沿贝塞尔路径 20~40 秒漂移循环，彼此 blend 出 mesh gradient 感\n玻璃卡片配方：backdrop-filter blur(20~40px) + 白色 5~10% 填充 + 1px 白色 30% 内描边 + 大半径圆角\n配色用邻近色 2~3 色（紫蓝青/橙粉红），撞色会脏；暗底亮斑比亮底更出效果\n全局叠 3~5% 噪点防 banding（与颗粒质感技法交叉）\n缓动接近 linear 或 sine 呼吸曲线，一切都慢——快动作会立刻破坏气质；文字入场也只用 opacity+8px 位移\n\n# How to work\n1. Treatment. Write down one clear idea: a hook in the first 0.5 s (never open on more than 0.3 s of empty or black), an\n   escalation, one unmistakable hero moment at ~60–75 % of the runtime, and a composed end frame held ~0.8–1.2 s with living\n   micro-motion. Map every signature feature above to a moment. Keep one cue sheet (beats and hit times) that both the\n   picture and the sound read from.\n2. Key frames before motion. Build the look, render stills at 6–10 key times and actually look at them. Each still should be\n   poster-worthy: composition, hierarchy, negative space, type set properly (kerning, line-height, weight contrast, CJK\n   punctuation, ~5 % safe margins). Iterate until nothing looks default, generic, cramped or \"AI-template\".\n3. Motion. Build the choreography and preview at low resolution. Step through the fastest moves frame by frame: spacing,\n   easing, arcs, overlap, anticipation and follow-through, motion blur. No unintended dead spans; the energy follows the music.\n4. Sound. Write genre-correct music and sound design locked to the cue sheet. Check that visual hits land on audio onsets.\n   Master to the output spec.\n5. Final. Render at full resolution (motion blur where apt), then check: exactly 10.00 s, resolution, fps, audio present and at\n   the right loudness, no black frames, no fallback fonts or tofu, no clipped elements at the frame edges, no shimmer on thin\n   lines, no gradient banding. Fix and repeat until you would submit it to a festival.\n6. Write an honest self-critique: what is strongest, what is weakest, what you would do with more time.\n\n# Rules\n- Rendering must be deterministic: every frame is a pure function of time t. Seeded randomness only; physics and particles\n  precomputed or closed-form; no real-time clocks; no state-triggered CSS transitions. A reliable route: a web page that can\n  draw any time t on request, captured frame by frame with a headless browser and encoded with ffmpeg (or a Blender script\n  that renders a PNG sequence).\n- Assets: only CC0 / public domain / OFL / Apache / free-for-commercial-use. Record each source and licence in CREDITS.md.\n  No real brand trademarks; invent brand names.\n- On-screen text must be correct and natural: idiomatic Chinese, proper CJK punctuation, no typos.\n\n# Craft checklist (what a jury looks for)\n- Style authenticity: an expert names the style in one second; every signature technique is present and executed correctly.\n- Motion craft: purposeful easing (no linear unless mechanical by design), overlap and stagger, anticipation and\n  follow-through, arcs, squash and stretch where the style allows, consistent physics, motion blur where apt; transitions\n  carried by elements, not crossfades.\n- Rhythm: hits locked to the music; contrast between busy and calm; no monotony.\n- Design: strong composition, grid, typographic hierarchy, controlled palette; texture and finishing (grain, glow, vignette)\n  only where the style wants it; nothing looks accidental.\n- Technical polish: no jitter (unless intended), no popping, no aliasing, no banding, no fallback fonts, no half-loaded images.\n- Sound: genre-correct, musical, synced, mastered.\n\n# Before you deliver, score yourself honestly\n1–10 on style fidelity, concept wow, motion craft, design & typography, finish & texture, sound & sync, technical\n(6 = template-level, 8 = high-end agency, 9 = award shortlist). Aim for 9; fix whatever scores lowest first.\n\n# Deliver\nvideo.mp4, plus a short report: the concept in two sentences; a beat sheet with timecodes; how each signature feature is\nrealised; the tech route; check numbers (duration, resolution, fps, loudness, true peak); your honest top-3 weaknesses.",
+      "kind": "video",
+      "workDir": "videos/ji-think-in-light",
+      "variants": [
         {
           "id": "ji-think-in-light",
           "label": "霁 · think in light",
-          "edition": "极光透镜",
           "subtitle": "10 秒弥散渐变 / 玻璃拟态影片 · WebGL 液态玻璃镜头",
           "model": "MiniMax-M4 Max",
           "modelNote": "log 中模型名为 MiniMax-M4，推理档位 max",
@@ -3988,15 +4015,11 @@
           "tokensNote": "含缓存读取",
           "src": "videos/ji-think-in-light/ji-think-in-light-1080p.mp4",
           "poster": "videos/ji-think-in-light/poster.webp",
-          "projectZip": "https://github.com/WiseWong6/wise-prompt-eval/releases/download/projects-v1/ji-think-in-light-project.zip",
-          "source": "GitHub @Vincentwei1021（snapdesign.app 收录）",
-          "sourceUrl": "https://www.snapdesign.app/opus-5-5/local-12-aurora-glass",
-          "prompt": "You are the director, motion designer, engineer and sound designer of ONE 10-second motion-design film.\nThe goal is the most classic, yet most stunning form of this style — award-shortlist / high-end commercial quality. A clean,\ntemplate-looking result is a fail. Benchmarks: Buck, ManvsMachine, Ordinary Folk, Giant Ant, Territory Studio, Apple keynote\nmotion, Pentagram motion identities, top Behance/Motionographer features, top 抖音/B站 designer accounts.\n\n# Style\n弥散渐变 / 玻璃拟态 Gradient Blur (Aurora) & Glassmorphism\n\n# Output (fixed)\n- 1920×1080, 30 fps, exactly 10.000 s (300 frames), H.264 MP4 with stereo AAC audio (48 kHz), mastered to −14 LUFS\n  integrated, true peak ≤ −1 dBTP. Final file: video.mp4.\n\n# Suggested technical route\nHTML WebGL: aurora mesh-gradient shader + glass refraction (SDF lens, chromatic dispersion) + DOM/CSS backdrop-filter glass cards\n(You may choose a better route if it clearly raises quality; say why.)\n\n# Creative seed\n「Liquid Glass」2025–26 AI-product-launch aesthetic: slow, translucent, expensive.\n- Deep indigo-black base; 4–5 aurora blobs (violet/blue/cyan/magenta, adjacent hues only) drifting on bezier paths, blending into a mesh gradient, 3–5% noise dithering (no banding).\n- Frosted glass cards (backdrop blur ~30px, 5–10% white fill, 1px 30% white inner highlight, large radius) float in with parallax depth and slight 3D tilt; micro-UI inside (chat bubble, voice waveform, toggles) animates with opacity + 8px rise.\n- WOW: a Liquid-Glass lens (true refraction, chromatic dispersion on the rim, specular edge) glides across and magnifies the aurora and the cards.\n- Title (invented product, e.g. \"Aurora — think in light\") in a light elegant sans; sine/breathing easing everywhere; nothing fast.\nSound: ambient cinematic pad, soft shimmer, very subtle UI ticks.\n\nYou are the director: you may change the concept, copy, story beats and brand names if you find a stronger idea, but the result must remain the CANONICAL, instantly-recognisable form of this style and must hit its signature features below.\n\n# Signature features and key techniques (the result is judged against these)\n大面积高斯模糊的彩色光斑（aurora/mesh gradient）缓慢漂移作底，磨砂半透明玻璃卡片浮在其上。苹果 iOS 26 Liquid Glass 与各家 AI 产品发布把这一风格推成 2024-2026 科技品牌片的默认视觉，气质是'慢、透、高级'。\n视觉特征 大色斑高斯模糊漂移, 磨砂玻璃卡片, 1px高光描边, 邻近色低对比配色, 缓慢呼吸感节奏\n关键技法 底层 aurora：3~5 个纯色大圆 blur 80~150px，各自沿贝塞尔路径 20~40 秒漂移循环，彼此 blend 出 mesh gradient 感\n玻璃卡片配方：backdrop-filter blur(20~40px) + 白色 5~10% 填充 + 1px 白色 30% 内描边 + 大半径圆角\n配色用邻近色 2~3 色（紫蓝青/橙粉红），撞色会脏；暗底亮斑比亮底更出效果\n全局叠 3~5% 噪点防 banding（与颗粒质感技法交叉）\n缓动接近 linear 或 sine 呼吸曲线，一切都慢——快动作会立刻破坏气质；文字入场也只用 opacity+8px 位移\n\n# How to work\n1. Treatment. Write down one clear idea: a hook in the first 0.5 s (never open on more than 0.3 s of empty or black), an\n   escalation, one unmistakable hero moment at ~60–75 % of the runtime, and a composed end frame held ~0.8–1.2 s with living\n   micro-motion. Map every signature feature above to a moment. Keep one cue sheet (beats and hit times) that both the\n   picture and the sound read from.\n2. Key frames before motion. Build the look, render stills at 6–10 key times and actually look at them. Each still should be\n   poster-worthy: composition, hierarchy, negative space, type set properly (kerning, line-height, weight contrast, CJK\n   punctuation, ~5 % safe margins). Iterate until nothing looks default, generic, cramped or \"AI-template\".\n3. Motion. Build the choreography and preview at low resolution. Step through the fastest moves frame by frame: spacing,\n   easing, arcs, overlap, anticipation and follow-through, motion blur. No unintended dead spans; the energy follows the music.\n4. Sound. Write genre-correct music and sound design locked to the cue sheet. Check that visual hits land on audio onsets.\n   Master to the output spec.\n5. Final. Render at full resolution (motion blur where apt), then check: exactly 10.00 s, resolution, fps, audio present and at\n   the right loudness, no black frames, no fallback fonts or tofu, no clipped elements at the frame edges, no shimmer on thin\n   lines, no gradient banding. Fix and repeat until you would submit it to a festival.\n6. Write an honest self-critique: what is strongest, what is weakest, what you would do with more time.\n\n# Rules\n- Rendering must be deterministic: every frame is a pure function of time t. Seeded randomness only; physics and particles\n  precomputed or closed-form; no real-time clocks; no state-triggered CSS transitions. A reliable route: a web page that can\n  draw any time t on request, captured frame by frame with a headless browser and encoded with ffmpeg (or a Blender script\n  that renders a PNG sequence).\n- Assets: only CC0 / public domain / OFL / Apache / free-for-commercial-use. Record each source and licence in CREDITS.md.\n  No real brand trademarks; invent brand names.\n- On-screen text must be correct and natural: idiomatic Chinese, proper CJK punctuation, no typos.\n\n# Craft checklist (what a jury looks for)\n- Style authenticity: an expert names the style in one second; every signature technique is present and executed correctly.\n- Motion craft: purposeful easing (no linear unless mechanical by design), overlap and stagger, anticipation and\n  follow-through, arcs, squash and stretch where the style allows, consistent physics, motion blur where apt; transitions\n  carried by elements, not crossfades.\n- Rhythm: hits locked to the music; contrast between busy and calm; no monotony.\n- Design: strong composition, grid, typographic hierarchy, controlled palette; texture and finishing (grain, glow, vignette)\n  only where the style wants it; nothing looks accidental.\n- Technical polish: no jitter (unless intended), no popping, no aliasing, no banding, no fallback fonts, no half-loaded images.\n- Sound: genre-correct, musical, synced, mastered.\n\n# Before you deliver, score yourself honestly\n1–10 on style fidelity, concept wow, motion craft, design & typography, finish & texture, sound & sync, technical\n(6 = template-level, 8 = high-end agency, 9 = award shortlist). Aim for 9; fix whatever scores lowest first.\n\n# Deliver\nvideo.mp4, plus a short report: the concept in two sentences; a beat sheet with timecodes; how each signature feature is\nrealised; the tech route; check numbers (duration, resolution, fps, loudness, true peak); your honest top-3 weaknesses."
+          "projectZip": "https://github.com/WiseWong6/wise-prompt-eval/releases/download/projects-v1/ji-think-in-light-project.zip"
         },
         {
           "id": "deepseek-harness-ji",
           "label": "霁 · think in light",
-          "edition": "极光透镜",
           "model": "DeepSeek V4.1 Flash 1214 Max",
           "modelNote": "会话日志模型为 cchub / deepseek-v4.1-flash-1214，推理档位 max",
           "agent": "DeepSeek Harness",
@@ -4006,8 +4029,7 @@
           "tokens": "47,801,302",
           "tokensNote": "含缓存读取",
           "src": "videos/ji-think-in-light/ji-think-in-light-deepseek-720p.mp4",
-          "poster": "videos/ji-think-in-light/poster-deepseek.webp",
-          "prompt": "You are the director, motion designer, engineer and sound designer of ONE 10-second motion-design film.\nThe goal is the most classic, yet most stunning form of this style — award-shortlist / high-end commercial quality. A clean,\ntemplate-looking result is a fail. Benchmarks: Buck, ManvsMachine, Ordinary Folk, Giant Ant, Territory Studio, Apple keynote\nmotion, Pentagram motion identities, top Behance/Motionographer features, top 抖音/B站 designer accounts.\n\n# Style\n弥散渐变 / 玻璃拟态 Gradient Blur (Aurora) & Glassmorphism\n\n# Output (fixed)\n- 1920×1080, 30 fps, exactly 10.000 s (300 frames), H.264 MP4 with stereo AAC audio (48 kHz), mastered to −14 LUFS\n  integrated, true peak ≤ −1 dBTP. Final file: video.mp4.\n\n# Suggested technical route\nHTML WebGL: aurora mesh-gradient shader + glass refraction (SDF lens, chromatic dispersion) + DOM/CSS backdrop-filter glass cards\n(You may choose a better route if it clearly raises quality; say why.)\n\n# Creative seed\n「Liquid Glass」2025–26 AI-product-launch aesthetic: slow, translucent, expensive.\n- Deep indigo-black base; 4–5 aurora blobs (violet/blue/cyan/magenta, adjacent hues only) drifting on bezier paths, blending into a mesh gradient, 3–5% noise dithering (no banding).\n- Frosted glass cards (backdrop blur ~30px, 5–10% white fill, 1px 30% white inner highlight, large radius) float in with parallax depth and slight 3D tilt; micro-UI inside (chat bubble, voice waveform, toggles) animates with opacity + 8px rise.\n- WOW: a Liquid-Glass lens (true refraction, chromatic dispersion on the rim, specular edge) glides across and magnifies the aurora and the cards.\n- Title (invented product, e.g. \"Aurora — think in light\") in a light elegant sans; sine/breathing easing everywhere; nothing fast.\nSound: ambient cinematic pad, soft shimmer, very subtle UI ticks.\n\nYou are the director: you may change the concept, copy, story beats and brand names if you find a stronger idea, but the result must remain the CANONICAL, instantly-recognisable form of this style and must hit its signature features below.\n\n# Signature features and key techniques (the result is judged against these)\n大面积高斯模糊的彩色光斑（aurora/mesh gradient）缓慢漂移作底，磨砂半透明玻璃卡片浮在其上。苹果 iOS 26 Liquid Glass 与各家 AI 产品发布把这一风格推成 2024-2026 科技品牌片的默认视觉，气质是'慢、透、高级'。\n视觉特征 大色斑高斯模糊漂移, 磨砂玻璃卡片, 1px高光描边, 邻近色低对比配色, 缓慢呼吸感节奏\n关键技法 底层 aurora：3~5 个纯色大圆 blur 80~150px，各自沿贝塞尔路径 20~40 秒漂移循环，彼此 blend 出 mesh gradient 感\n玻璃卡片配方：backdrop-filter blur(20~40px) + 白色 5~10% 填充 + 1px 白色 30% 内描边 + 大半径圆角\n配色用邻近色 2~3 色（紫蓝青/橙粉红），撞色会脏；暗底亮斑比亮底更出效果\n全局叠 3~5% 噪点防 banding（与颗粒质感技法交叉）\n缓动接近 linear 或 sine 呼吸曲线，一切都慢——快动作会立刻破坏气质；文字入场也只用 opacity+8px 位移\n\n# How to work\n1. Treatment. Write down one clear idea: a hook in the first 0.5 s (never open on more than 0.3 s of empty or black), an\n   escalation, one unmistakable hero moment at ~60–75 % of the runtime, and a composed end frame held ~0.8–1.2 s with living\n   micro-motion. Map every signature feature above to a moment. Keep one cue sheet (beats and hit times) that both the\n   picture and the sound read from.\n2. Key frames before motion. Build the look, render stills at 6–10 key times and actually look at them. Each still should be\n   poster-worthy: composition, hierarchy, negative space, type set properly (kerning, line-height, weight contrast, CJK\n   punctuation, ~5 % safe margins). Iterate until nothing looks default, generic, cramped or \"AI-template\".\n3. Motion. Build the choreography and preview at low resolution. Step through the fastest moves frame by frame: spacing,\n   easing, arcs, overlap, anticipation and follow-through, motion blur. No unintended dead spans; the energy follows the music.\n4. Sound. Write genre-correct music and sound design locked to the cue sheet. Check that visual hits land on audio onsets.\n   Master to the output spec.\n5. Final. Render at full resolution (motion blur where apt), then check: exactly 10.00 s, resolution, fps, audio present and at\n   the right loudness, no black frames, no fallback fonts or tofu, no clipped elements at the frame edges, no shimmer on thin\n   lines, no gradient banding. Fix and repeat until you would submit it to a festival.\n6. Write an honest self-critique: what is strongest, what is weakest, what you would do with more time.\n\n# Rules\n- Rendering must be deterministic: every frame is a pure function of time t. Seeded randomness only; physics and particles\n  precomputed or closed-form; no real-time clocks; no state-triggered CSS transitions. A reliable route: a web page that can\n  draw any time t on request, captured frame by frame with a headless browser and encoded with ffmpeg (or a Blender script\n  that renders a PNG sequence).\n- Assets: only CC0 / public domain / OFL / Apache / free-for-commercial-use. Record each source and licence in CREDITS.md.\n  No real brand trademarks; invent brand names.\n- On-screen text must be correct and natural: idiomatic Chinese, proper CJK punctuation, no typos.\n\n# Craft checklist (what a jury looks for)\n- Style authenticity: an expert names the style in one second; every signature technique is present and executed correctly.\n- Motion craft: purposeful easing (no linear unless mechanical by design), overlap and stagger, anticipation and\n  follow-through, arcs, squash and stretch where the style allows, consistent physics, motion blur where apt; transitions\n  carried by elements, not crossfades.\n- Rhythm: hits locked to the music; contrast between busy and calm; no monotony.\n- Design: strong composition, grid, typographic hierarchy, controlled palette; texture and finishing (grain, glow, vignette)\n  only where the style wants it; nothing looks accidental.\n- Technical polish: no jitter (unless intended), no popping, no aliasing, no banding, no fallback fonts, no half-loaded images.\n- Sound: genre-correct, musical, synced, mastered.\n\n# Before you deliver, score yourself honestly\n1–10 on style fidelity, concept wow, motion craft, design & typography, finish & texture, sound & sync, technical\n(6 = template-level, 8 = high-end agency, 9 = award shortlist). Aim for 9; fix whatever scores lowest first.\n\n# Deliver\nvideo.mp4, plus a short report: the concept in two sentences; a beat sheet with timecodes; how each signature feature is\nrealised; the tech route; check numbers (duration, resolution, fps, loudness, true peak); your honest top-3 weaknesses."
+          "poster": "videos/ji-think-in-light/poster-deepseek.webp"
         }
       ]
     },
@@ -4039,11 +4061,10 @@
     },
     {
       "id": "target-locked",
-      "title": "雷达锁定",
-      "subtitle": "赛博朋克雷达与星巡界面 · 从扫描到锁定的两种演绎",
+      "title": "霓虹雷达",
+      "subtitle": "赛博朋克 HUD / FUI · 从青色扫描到橙色目标锁定的 10 秒短片",
       "category": "界面动效",
-      "keywords": "雷达扫描与锁定 数据看板：雷达锁定 ECHO 09 ECHO-09 Cyberpunk 全息地球",
-      "coverVariant": "scan-lock",
+      "keywords": "雷达扫描与锁定 数据看板：霓虹雷达 ECHO 09 ECHO-09 Cyberpunk 全息地球",
       "source": "GitHub @Vincentwei1021（snapdesign.app 收录）",
       "sourceUrl": "https://www.snapdesign.app/opus-5-5/local-22-hud",
       "prompt": "You are the director, motion designer, engineer and sound designer of ONE 10-second motion-design film.\nThe goal is the most classic, yet most stunning form of this style — award-shortlist / high-end commercial quality. A clean,\ntemplate-looking result is a fail. Benchmarks: Buck, ManvsMachine, Ordinary Folk, Giant Ant, Territory Studio, Apple keynote\nmotion, Pentagram motion identities, top Behance/Motionographer features, top 抖音/B站 designer accounts.\n\n# Style\n赛博朋克 HUD / FUI Cyberpunk HUD / FUI (Fictional UI)\n\n# Output (fixed)\n- 1920×1080, 30 fps, exactly 10.000 s (300 frames), H.264 MP4 with stereo AAC audio (48 kHz), mastered to −14 LUFS\n  integrated, true peak ≤ −1 dBTP. Final file: video.mp4.\n\n# Suggested technical route\nHTML: SVG/Canvas FUI layers + Three.js wireframe hologram; seeded random data; glow/scanline post pass\n(You may choose a better route if it clearly raises quality; say why.)\n\n# Creative seed\n「目标锁定 TARGET ACQUIRED」Cyberpunk HUD / FUI, film-UI grade (Territory Studio-level density & restraint).\n- Deep teal-black; cyan #00E5FF linework with orange/red #FF6A00 alert state; hex grid, concentric rotating rings with ticks, radar sweep (conic) with blips, data columns (monospace numbers rolling 3–5 frames then settling), typewriter status lines with cursor, sparkline graphs, a central Three.js wireframe hologram (globe or drone) with scanlines.\n- Layered build-up: lines draw on in hierarchical staggered order → data comes alive → a target is found → lock brackets snap 1.4 → 1.0 (fast-out slow-in) → everything flips to alert orange with 'TARGET LOCKED / 目标锁定', coordinates \"N31°14′ E121°29′\".\n- Glow, slight chromatic aberration, scanlines, restrained micro-glitches.\nSound: darksynth pulse + HUD beeps, scan sweeps, ascending lock-on tone, alarm on lock.\n\nYou are the director: you may change the concept, copy, story beats and brand names if you find a stronger idea, but the result must remain the CANONICAL, instantly-recognisable form of this style and must hit its signature features below.\n\n# Signature features and key techniques (the result is judged against these)\n模拟科幻电影/游戏界面的抬头显示包装：青橙霓虹线框、目标锁定框、雷达扫描、数据流小字。在科技数码测评、游戏剪辑（赛博朋克2077、EVA 二创）、军事航天科普和 AI 产品演示中作为『科技感』的默认皮肤，B 站 AE HUD 案例教程播放量达 20 万。\n视觉特征 青色/橙色霓虹线框, 目标锁定框与十字准星, 雷达/环形扫描 loop, 等宽小字数据流与打字机文字, 六边形网格与辉光\n关键技法 线框生长：SVG stroke-dasharray/dashoffset 描边动画，元素按层级错帧展开\n环形雷达：conic-gradient 扫描扇区旋转 loop + 目标点闪烁\n数字滚动：随机数快速跳变 3~5 帧后落定真实值；文字打字机 + 光标闪烁\n锁定框：四角括号从大到小收缩吸附目标（scale 1.4→1.0 + 快出缓入）\n全局外发光（glow）+ 轻微色差 + 扫描线叠加统一质感\n\n# How to work\n1. Treatment. Write down one clear idea: a hook in the first 0.5 s (never open on more than 0.3 s of empty or black), an\n   escalation, one unmistakable hero moment at ~60–75 % of the runtime, and a composed end frame held ~0.8–1.2 s with living\n   micro-motion. Map every signature feature above to a moment. Keep one cue sheet (beats and hit times) that both the\n   picture and the sound read from.\n2. Key frames before motion. Build the look, render stills at 6–10 key times and actually look at them. Each still should be\n   poster-worthy: composition, hierarchy, negative space, type set properly (kerning, line-height, weight contrast, CJK\n   punctuation, ~5 % safe margins). Iterate until nothing looks default, generic, cramped or \"AI-template\".\n3. Motion. Build the choreography and preview at low resolution. Step through the fastest moves frame by frame: spacing,\n   easing, arcs, overlap, anticipation and follow-through, motion blur. No unintended dead spans; the energy follows the music.\n4. Sound. Write genre-correct music and sound design locked to the cue sheet. Check that visual hits land on audio onsets.\n   Master to the output spec.\n5. Final. Render at full resolution (motion blur where apt), then check: exactly 10.00 s, resolution, fps, audio present and at\n   the right loudness, no black frames, no fallback fonts or tofu, no clipped elements at the frame edges, no shimmer on thin\n   lines, no gradient banding. Fix and repeat until you would submit it to a festival.\n6. Write an honest self-critique: what is strongest, what is weakest, what you would do with more time.\n\n# Rules\n- Rendering must be deterministic: every frame is a pure function of time t. Seeded randomness only; physics and particles\n  precomputed or closed-form; no real-time clocks; no state-triggered CSS transitions. A reliable route: a web page that can\n  draw any time t on request, captured frame by frame with a headless browser and encoded with ffmpeg (or a Blender script\n  that renders a PNG sequence).\n- Assets: only CC0 / public domain / OFL / Apache / free-for-commercial-use. Record each source and licence in CREDITS.md.\n  No real brand trademarks; invent brand names.\n- On-screen text must be correct and natural: idiomatic Chinese, proper CJK punctuation, no typos.\n\n# Craft checklist (what a jury looks for)\n- Style authenticity: an expert names the style in one second; every signature technique is present and executed correctly.\n- Motion craft: purposeful easing (no linear unless mechanical by design), overlap and stagger, anticipation and\n  follow-through, arcs, squash and stretch where the style allows, consistent physics, motion blur where apt; transitions\n  carried by elements, not crossfades.\n- Rhythm: hits locked to the music; contrast between busy and calm; no monotony.\n- Design: strong composition, grid, typographic hierarchy, controlled palette; texture and finishing (grain, glow, vignette)\n  only where the style wants it; nothing looks accidental.\n- Technical polish: no jitter (unless intended), no popping, no aliasing, no banding, no fallback fonts, no half-loaded images.\n- Sound: genre-correct, musical, synced, mastered.\n\n# Before you deliver, score yourself honestly\n1–10 on style fidelity, concept wow, motion craft, design & typography, finish & texture, sound & sync, technical\n(6 = template-level, 8 = high-end agency, 9 = award shortlist). Aim for 9; fix whatever scores lowest first.\n\n# Deliver\nvideo.mp4, plus a short report: the concept in two sentences; a beat sheet with timecodes; how each signature feature is\nrealised; the tech route; check numbers (duration, resolution, fps, loudness, true peak); your honest top-3 weaknesses.",
@@ -4053,7 +4074,6 @@
         {
           "id": "gpt-6.3-astra-extra-high",
           "label": "ECHO / 09 · 目标锁定",
-          "edition": "霓虹雷达",
           "subtitle": "10 秒赛博朋克 HUD / FUI · 6.5 秒随重拍从青色切换为橙色 · 1920×1080 · 30 fps",
           "model": "GPT-6.3 Astra Extra High",
           "modelNote": "制作日志记录为 gpt-6.3-astra，推理档位 xhigh",
@@ -4070,7 +4090,6 @@
         {
           "id": "target-locked",
           "label": "TARGET LOCKED 目标锁定",
-          "edition": "霓虹雷达",
           "subtitle": "10 秒赛博朋克 HUD / FUI 影片 · 锁定瞬间整屏换色",
           "model": "MiniMax-M4 Max",
           "modelNote": "log 中模型名为 MiniMax-M4，推理档位 max",
@@ -4086,7 +4105,6 @@
         {
           "id": "deepseek-harness-target",
           "label": "VESPER / 夜巡 · 目标锁定",
-          "edition": "霓虹雷达",
           "model": "DeepSeek V4.1 Flash 1214 Max",
           "modelNote": "会话日志模型为 cchub / deepseek-v4.1-flash-1214，推理档位 max",
           "agent": "DeepSeek Harness",
@@ -4097,11 +4115,24 @@
           "tokensNote": "含缓存读取",
           "src": "videos/target-locked/target-locked-deepseek-720p.mp4",
           "poster": "videos/target-locked/poster-deepseek.webp"
-        },
+        }
+      ]
+    },
+    {
+      "id": "scan-lock",
+      "title": "星巡",
+      "subtitle": "3.73 秒星巡界面扫描锁定 · 1920×1080 · 60 fps",
+      "category": "界面动效",
+      "keywords": "雷达扫描与锁定 数据看板：星巡 目标扫描捕获锁定 HUD 地球 地中海 狙击镜",
+      "source": "GitHub @WiseWong6/wise-motion",
+      "sourceUrl": "https://github.com/WiseWong6/wise-motion/blob/main/references/effects/hud-acquisition-sequence.md",
+      "prompt": "请使用 Remotion 实现以下动效，交付可预览并可渲染为 MP4 的完整工程。按以下文字定义画面与动作，所有运动由当前帧和帧率计算；同一帧始终呈现相同画面，随机序列使用固定种子并能按帧复现。\n\n# 动效说明\n\n目标扫描捕获锁定\n\n# 整体意图\n\n组合片段；把搜寻、发现、聚焦与锁定组织成可拆解的完整界面动效\n\n# 画面与对象\n\n中心地球与五层圆弧、一百二十刻度、左右读数仪表、定位轨迹、热力格、频谱、字符流与中心红准星\n\n# 构图与配色\n\n16:9，1066×600设计坐标等比缩放；黑色背景，明亮银白#e5ebf2主线与纯白高光，锁定后重点变为红色#ff434d；球心(533,300)、左右栏x=52和848；细线网格与小字号等宽读数；银白主线提高不透明度，金属渐变扩大纯白区域并带局部柔光，面板内容左右向内收10；左侧接收强度、遥测仪表采用完整闭框，顶部名称为星巡，其余栏目文案改为轨迹定位、通道占比、回波热力、频段能量、遥测链路，主状态为锁定目标；接收强度采用填充面积曲线，回波热力采用八列五行矩阵；遥测短条替换为三组弧形仪表，雷达圆盘替换为七点轨迹图，双波形替换为三类通道占比分区；中央保留地球开场，锁定定格改为地中海、意大利一带；使用狙击镜式十字准星、测距刻度和中心红点，锁定目标状态与坐标位于下方\n\n# 起始状态\n\n黑色画面上各组银白线与刻度正在建立\n\n# 动作步骤\n\n1. 环圈先展开，接收强度曲线与两翼数据面板依次显现\n\n2. 地球轮廓和扫描光束进入，斜距变化；捕获后视角推近、金属银切为红色\n\n3. 狙击镜准星与锁定目标状态稳定，最后所有界面退出，横线收短并熄灭\n\n# 时间\n\n3.73 秒的片段；结束画面按最后一步及收尾说明呈现。\n\n# 动作时钟\n\nt 为动作秒数 = 当前帧 / 帧率 × 1；正文中未另注明设计时钟 u 的阶段秒数、间隔、运动速度和频率按此 1 倍动作时钟计算。总时长、下方时间安排和图层表为实际播放秒数，不再次变速。\n\n# 时间口径补充\n\n总长3.733334秒，保留固定读数刷新与51柱频谱采样；下列各组时间可重叠，不是十四次镜头切换\n\n# 动作节拍\n\n本段局部0–3.733秒；按各图层给定时间接续\n\n# 衔接关系\n\n圆弧与外围读数先建立，扫描球面逐渐推近，2.1秒起准星变红锁定；锁定时地理区域与数值同步停稳，最后同一界面收线\n\n# 收尾状态\n\n3.41665–3.57秒收线退出，末尾保持黑场\n\n# 需要保留\n\n0.12–0.53秒展环，0.4–0.75秒显现面板，0.66–0.99秒显现球体，2.22–2.40秒锁定，3.41665秒界面隐去并收短中心横线，3.57秒全部熄灭；2.22至2.72秒平滑聚焦同一份国家轮廓至3.6倍，目标为北纬42°30′、东经12°30′，完成后静止；中央放大1.24倍，两侧围绕自身栏心放大1.04倍\n\n# 实现限制\n\n不加入片外介绍，不把各图层改成互不关联的循环，不截取图像代替绘制\n\n# 组成图层\n\n（实际播放秒数，正文参数按动作时钟）\n\n标题与边角 · 0.15–3.42 秒：顶栏状态、时间与四角边线\n\n环圈分层展开 · 0.00–3.42 秒：五层圆弧沿周长展开，一百二十根刻度依次建立；短弧不同向缓转\n\n球面扫描推近 · 0.60–3.42 秒：地球与扫描光束保持不变，锁定时平滑推近地中海、意大利一带，地图停稳并淡出扫描光束\n\n面积曲线推进 · 0.35–3.42 秒：接收强度曲线向右展开，半透明面积随曲线填充，显示当前强度与采样窗口\n\n斜距递减与变倍 · 0.80–3.42 秒：斜距先滚码，再缓降，锁定时迅速减小；倍率上升且视场收窄，保留前导零\n\n弧形仪表联动 · 0.80–3.42 秒：方位、仰角与信噪比驱动三组弧形仪表，亮弧与白色端点按各自量程推进，数值居中显示\n\n轨迹逐点定位 · 0.75–3.42 秒：轨迹依次连接七个采样点，白色菱形带着投影线前进；到达末端后显示已定位并停稳\n\n通道占比分区 · 0.80–3.42 秒：矩形按主波、杂波与底噪占比分区，面积和读数同步变化；锁定后稳定在68%、21%与11%\n\n热力矩阵聚焦 · 0.80–3.42 秒：八列五行回波热力格逐渐显现，强信号向固定单元集中，锁定后描亮峰值格\n\n频谱柱列跳动 · 0.80–3.42 秒：五十一根细柱按固定采样时钟改变高度，保留高低峰与共同基线\n\n链路字符刷新 · 0.80–3.42 秒：五行九列十六进制字符按固定时钟刷新，十二格链路指示按顺序点亮\n\n准星锁定变色 · 2.10–3.42 秒：圆形镜缘与十字测距准星显现，中心红点对准目标；锁定目标与坐标移到下方，保持瞄准中心清楚\n\n外围读数与标尺 · 0.12–3.42 秒：倍率、视场、航向、俯仰和底部标尺随统一时间更新\n\n收线退出 · 3.42–3.57 秒：3.41665秒其余界面图层同时隐去，只留下画面中央带红色柔光的细横线；3.41665–3.43332秒横线宽度从970缩至64设计像素，随后保持短线；3.51665–3.57秒短线平滑淡至透明，3.57秒后只保留#060709近黑底色",
+      "kind": "video",
+      "workDir": "videos/scan-lock",
+      "variants": [
         {
           "id": "scan-lock",
           "label": "目标扫描捕获锁定",
-          "edition": "星巡",
           "subtitle": "3.73 秒星巡界面扫描锁定 · 1920×1080 · 60 fps",
           "model": "MiniMax-M4 Max",
           "modelNote": "log 中模型名为 MiniMax-M4，推理档位 max",
@@ -4113,15 +4144,11 @@
           "src": "videos/scan-lock/scan-lock-1080p.mp4",
           "poster": "videos/scan-lock/poster.webp",
           "projectZip": "https://github.com/WiseWong6/wise-prompt-eval/releases/download/projects-v1/scan-lock-project.zip",
-          "source": "GitHub @WiseWong6/wise-motion",
-          "sourceUrl": "https://github.com/WiseWong6/wise-motion/blob/main/references/effects/hud-acquisition-sequence.md",
-          "silent": true,
-          "prompt": "请使用 Remotion 实现以下动效，交付可预览并可渲染为 MP4 的完整工程。按以下文字定义画面与动作，所有运动由当前帧和帧率计算；同一帧始终呈现相同画面，随机序列使用固定种子并能按帧复现。\n\n# 动效说明\n\n目标扫描捕获锁定\n\n# 整体意图\n\n组合片段；把搜寻、发现、聚焦与锁定组织成可拆解的完整界面动效\n\n# 画面与对象\n\n中心地球与五层圆弧、一百二十刻度、左右读数仪表、定位轨迹、热力格、频谱、字符流与中心红准星\n\n# 构图与配色\n\n16:9，1066×600设计坐标等比缩放；黑色背景，明亮银白#e5ebf2主线与纯白高光，锁定后重点变为红色#ff434d；球心(533,300)、左右栏x=52和848；细线网格与小字号等宽读数；银白主线提高不透明度，金属渐变扩大纯白区域并带局部柔光，面板内容左右向内收10；左侧接收强度、遥测仪表采用完整闭框，顶部名称为星巡，其余栏目文案改为轨迹定位、通道占比、回波热力、频段能量、遥测链路，主状态为锁定目标；接收强度采用填充面积曲线，回波热力采用八列五行矩阵；遥测短条替换为三组弧形仪表，雷达圆盘替换为七点轨迹图，双波形替换为三类通道占比分区；中央保留地球开场，锁定定格改为地中海、意大利一带；使用狙击镜式十字准星、测距刻度和中心红点，锁定目标状态与坐标位于下方\n\n# 起始状态\n\n黑色画面上各组银白线与刻度正在建立\n\n# 动作步骤\n\n1. 环圈先展开，接收强度曲线与两翼数据面板依次显现\n\n2. 地球轮廓和扫描光束进入，斜距变化；捕获后视角推近、金属银切为红色\n\n3. 狙击镜准星与锁定目标状态稳定，最后所有界面退出，横线收短并熄灭\n\n# 时间\n\n3.73 秒的片段；结束画面按最后一步及收尾说明呈现。\n\n# 动作时钟\n\nt 为动作秒数 = 当前帧 / 帧率 × 1；正文中未另注明设计时钟 u 的阶段秒数、间隔、运动速度和频率按此 1 倍动作时钟计算。总时长、下方时间安排和图层表为实际播放秒数，不再次变速。\n\n# 时间口径补充\n\n总长3.733334秒，保留固定读数刷新与51柱频谱采样；下列各组时间可重叠，不是十四次镜头切换\n\n# 动作节拍\n\n本段局部0–3.733秒；按各图层给定时间接续\n\n# 衔接关系\n\n圆弧与外围读数先建立，扫描球面逐渐推近，2.1秒起准星变红锁定；锁定时地理区域与数值同步停稳，最后同一界面收线\n\n# 收尾状态\n\n3.41665–3.57秒收线退出，末尾保持黑场\n\n# 需要保留\n\n0.12–0.53秒展环，0.4–0.75秒显现面板，0.66–0.99秒显现球体，2.22–2.40秒锁定，3.41665秒界面隐去并收短中心横线，3.57秒全部熄灭；2.22至2.72秒平滑聚焦同一份国家轮廓至3.6倍，目标为北纬42°30′、东经12°30′，完成后静止；中央放大1.24倍，两侧围绕自身栏心放大1.04倍\n\n# 实现限制\n\n不加入片外介绍，不把各图层改成互不关联的循环，不截取图像代替绘制\n\n# 组成图层\n\n（实际播放秒数，正文参数按动作时钟）\n\n标题与边角 · 0.15–3.42 秒：顶栏状态、时间与四角边线\n\n环圈分层展开 · 0.00–3.42 秒：五层圆弧沿周长展开，一百二十根刻度依次建立；短弧不同向缓转\n\n球面扫描推近 · 0.60–3.42 秒：地球与扫描光束保持不变，锁定时平滑推近地中海、意大利一带，地图停稳并淡出扫描光束\n\n面积曲线推进 · 0.35–3.42 秒：接收强度曲线向右展开，半透明面积随曲线填充，显示当前强度与采样窗口\n\n斜距递减与变倍 · 0.80–3.42 秒：斜距先滚码，再缓降，锁定时迅速减小；倍率上升且视场收窄，保留前导零\n\n弧形仪表联动 · 0.80–3.42 秒：方位、仰角与信噪比驱动三组弧形仪表，亮弧与白色端点按各自量程推进，数值居中显示\n\n轨迹逐点定位 · 0.75–3.42 秒：轨迹依次连接七个采样点，白色菱形带着投影线前进；到达末端后显示已定位并停稳\n\n通道占比分区 · 0.80–3.42 秒：矩形按主波、杂波与底噪占比分区，面积和读数同步变化；锁定后稳定在68%、21%与11%\n\n热力矩阵聚焦 · 0.80–3.42 秒：八列五行回波热力格逐渐显现，强信号向固定单元集中，锁定后描亮峰值格\n\n频谱柱列跳动 · 0.80–3.42 秒：五十一根细柱按固定采样时钟改变高度，保留高低峰与共同基线\n\n链路字符刷新 · 0.80–3.42 秒：五行九列十六进制字符按固定时钟刷新，十二格链路指示按顺序点亮\n\n准星锁定变色 · 2.10–3.42 秒：圆形镜缘与十字测距准星显现，中心红点对准目标；锁定目标与坐标移到下方，保持瞄准中心清楚\n\n外围读数与标尺 · 0.12–3.42 秒：倍率、视场、航向、俯仰和底部标尺随统一时间更新\n\n收线退出 · 3.42–3.57 秒：3.41665秒其余界面图层同时隐去，只留下画面中央带红色柔光的细横线；3.41665–3.43332秒横线宽度从970缩至64设计像素，随后保持短线；3.51665–3.57秒短线平滑淡至透明，3.57秒后只保留#060709近黑底色"
+          "silent": true
         },
         {
           "id": "deepseek-harness-xingxun",
           "label": "星巡 · 目标扫描捕获锁定",
-          "edition": "星巡",
           "model": "DeepSeek V4.1 Flash 1214 Max",
           "modelNote": "会话日志模型为 cchub / deepseek-v4.1-flash-1214，推理档位 max",
           "agent": "DeepSeek Harness",
@@ -4132,8 +4159,7 @@
           "tokensNote": "含缓存读取",
           "src": "videos/scan-lock/scan-lock-deepseek-720p.mp4",
           "poster": "videos/scan-lock/poster-deepseek.webp",
-          "silent": true,
-          "prompt": "请使用 Remotion 实现以下动效，交付可预览并可渲染为 MP4 的完整工程。按以下文字定义画面与动作，所有运动由当前帧和帧率计算；同一帧始终呈现相同画面，随机序列使用固定种子并能按帧复现。\n\n# 动效说明\n\n目标扫描捕获锁定\n\n# 整体意图\n\n组合片段；把搜寻、发现、聚焦与锁定组织成可拆解的完整界面动效\n\n# 画面与对象\n\n中心地球与五层圆弧、一百二十刻度、左右读数仪表、定位轨迹、热力格、频谱、字符流与中心红准星\n\n# 构图与配色\n\n16:9，1066×600设计坐标等比缩放；黑色背景，明亮银白#e5ebf2主线与纯白高光，锁定后重点变为红色#ff434d；球心(533,300)、左右栏x=52和848；细线网格与小字号等宽读数；银白主线提高不透明度，金属渐变扩大纯白区域并带局部柔光，面板内容左右向内收10；左侧接收强度、遥测仪表采用完整闭框，顶部名称为星巡，其余栏目文案改为轨迹定位、通道占比、回波热力、频段能量、遥测链路，主状态为锁定目标；接收强度采用填充面积曲线，回波热力采用八列五行矩阵；遥测短条替换为三组弧形仪表，雷达圆盘替换为七点轨迹图，双波形替换为三类通道占比分区；中央保留地球开场，锁定定格改为地中海、意大利一带；使用狙击镜式十字准星、测距刻度和中心红点，锁定目标状态与坐标位于下方\n\n# 起始状态\n\n黑色画面上各组银白线与刻度正在建立\n\n# 动作步骤\n\n1. 环圈先展开，接收强度曲线与两翼数据面板依次显现\n\n2. 地球轮廓和扫描光束进入，斜距变化；捕获后视角推近、金属银切为红色\n\n3. 狙击镜准星与锁定目标状态稳定，最后所有界面退出，横线收短并熄灭\n\n# 时间\n\n3.73 秒的片段；结束画面按最后一步及收尾说明呈现。\n\n# 动作时钟\n\nt 为动作秒数 = 当前帧 / 帧率 × 1；正文中未另注明设计时钟 u 的阶段秒数、间隔、运动速度和频率按此 1 倍动作时钟计算。总时长、下方时间安排和图层表为实际播放秒数，不再次变速。\n\n# 时间口径补充\n\n总长3.733334秒，保留固定读数刷新与51柱频谱采样；下列各组时间可重叠，不是十四次镜头切换\n\n# 动作节拍\n\n本段局部0–3.733秒；按各图层给定时间接续\n\n# 衔接关系\n\n圆弧与外围读数先建立，扫描球面逐渐推近，2.1秒起准星变红锁定；锁定时地理区域与数值同步停稳，最后同一界面收线\n\n# 收尾状态\n\n3.41665–3.57秒收线退出，末尾保持黑场\n\n# 需要保留\n\n0.12–0.53秒展环，0.4–0.75秒显现面板，0.66–0.99秒显现球体，2.22–2.40秒锁定，3.41665秒界面隐去并收短中心横线，3.57秒全部熄灭；2.22至2.72秒平滑聚焦同一份国家轮廓至3.6倍，目标为北纬42°30′、东经12°30′，完成后静止；中央放大1.24倍，两侧围绕自身栏心放大1.04倍\n\n# 实现限制\n\n不加入片外介绍，不把各图层改成互不关联的循环，不截取图像代替绘制\n\n# 组成图层\n\n（实际播放秒数，正文参数按动作时钟）\n\n标题与边角 · 0.15–3.42 秒：顶栏状态、时间与四角边线\n\n环圈分层展开 · 0.00–3.42 秒：五层圆弧沿周长展开，一百二十根刻度依次建立；短弧不同向缓转\n\n球面扫描推近 · 0.60–3.42 秒：地球与扫描光束保持不变，锁定时平滑推近地中海、意大利一带，地图停稳并淡出扫描光束\n\n面积曲线推进 · 0.35–3.42 秒：接收强度曲线向右展开，半透明面积随曲线填充，显示当前强度与采样窗口\n\n斜距递减与变倍 · 0.80–3.42 秒：斜距先滚码，再缓降，锁定时迅速减小；倍率上升且视场收窄，保留前导零\n\n弧形仪表联动 · 0.80–3.42 秒：方位、仰角与信噪比驱动三组弧形仪表，亮弧与白色端点按各自量程推进，数值居中显示\n\n轨迹逐点定位 · 0.75–3.42 秒：轨迹依次连接七个采样点，白色菱形带着投影线前进；到达末端后显示已定位并停稳\n\n通道占比分区 · 0.80–3.42 秒：矩形按主波、杂波与底噪占比分区，面积和读数同步变化；锁定后稳定在68%、21%与11%\n\n热力矩阵聚焦 · 0.80–3.42 秒：八列五行回波热力格逐渐显现，强信号向固定单元集中，锁定后描亮峰值格\n\n频谱柱列跳动 · 0.80–3.42 秒：五十一根细柱按固定采样时钟改变高度，保留高低峰与共同基线\n\n链路字符刷新 · 0.80–3.42 秒：五行九列十六进制字符按固定时钟刷新，十二格链路指示按顺序点亮\n\n准星锁定变色 · 2.10–3.42 秒：圆形镜缘与十字测距准星显现，中心红点对准目标；锁定目标与坐标移到下方，保持瞄准中心清楚\n\n外围读数与标尺 · 0.12–3.42 秒：倍率、视场、航向、俯仰和底部标尺随统一时间更新\n\n收线退出 · 3.42–3.57 秒：3.41665秒其余界面图层同时隐去，只留下画面中央带红色柔光的细横线；3.41665–3.43332秒横线宽度从970缩至64设计像素，随后保持短线；3.51665–3.57秒短线平滑淡至透明，3.57秒后只保留#060709近黑底色"
+          "silent": true
         }
       ]
     },

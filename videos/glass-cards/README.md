@@ -4,14 +4,14 @@
 
 ## 观看
 
-在[作品目录](../../目录.html#video/ji-think-in-light)的「视频 → 界面动效 → 悬浮卡片」中取消勾选「极光透镜」，即可同步播放两版玻璃卡片。拖到 5.64 秒附近可以比较短信折射。两版均为 1066×600、60 fps、7.20 秒，无音轨。
+在[作品目录](../../目录.html#video/glass-cards)的「视频 → 界面动效 → 玻璃卡片」中即可并排播放两版玻璃卡片。拖到 5.64 秒附近可以比较短信折射。两版均为 1066×600、60 fps、7.20 秒，无音轨。
 
 | 成片 | 制作工具 | 制作耗时 | Token |
 | --- | --- | --- | --- |
 | [GPT-6.3 Astra Extra High](glass-cards-astra-600p.mp4) | Codex | 16 分 18 秒 | 4,173,742 |
 | [MiniMax-M4 Max](glass-cards-600p.mp4) | MiniMax Code | 1 小时 13 分 14 秒（两段有效执行） | 16.74M |
 
-两版共用 [Wise Motion 原题](https://github.com/WiseWong6/wise-motion/blob/main/references/effects/glass-interface-sequence.md)。「极光透镜」使用另一份题面。
+两版共用 [Wise Motion 原题](https://github.com/WiseWong6/wise-motion/blob/main/references/effects/glass-interface-sequence.md)。原同组的「极光透镜」使用另一份题面，已拆分为独立条目。
 
 ## Codex 版制作记录
 

@@ -14,15 +14,15 @@
   <a href="#许可与来源说明">许可与来源说明</a>
 </p>
 
-**共收录 150 件作品 · 257 次实测 · 16 个模型 · 9 个 Agent**，覆盖 **微缩 3D 场景（117 件 / 183 版）** 与 **AI 编程视频（33 件 / 74 版）** 两大类型。
+**共收录 154 件作品 · 257 次实测 · 16 个模型 · 9 个 Agent**，覆盖 **微缩 3D 场景（117 件 / 183 版）** 与 **AI 编程视频（37 件 / 74 版）** 两大类型。
 
 同一个提示词，交给不同的模型、Agent 和推理档位在独立空目录里从零重做，最终的画面、交互、耗时和 Token 到底差多少？这里把可交互单文件网页、代码渲染视频成片、完整提示词原文和实测数据放进同一个展台并排对照。
 
 | 覆盖类型 | 作品数 | 实测版本数 | 同题多版本对照 | 覆盖模型数 | 细分类别与产物形态 |
 | --- | ---: | ---: | ---: | ---: | --- |
 | **微缩 3D 场景** | 117 | 183 | 58 件 | 13 个 | 可拖拽旋转、缩放观察的单文件交互网页（`works/`） |
-| **AI 编程视频** | 33 | 74 | 22 件 | 6 个 | 界面动效（11）· 影视动画（9）· 图形动画（4）· 文字标志（4）· 三维物体（3）· 数学可视化（2），全部由代码生成画面并渲染成片（`videos/`） |
-| **合计** | **150** | **257** | **80 件** | **16 个**（去重） | 覆盖 9 个 Agent（按模型本体去重，不含推理档位）；完整画廊见 [在线展台](https://wisewong.com/projects/prompt-eval/) 或本地 [目录.html](目录.html) |
+| **AI 编程视频** | 37 | 74 | 26 件 | 6 个 | 界面动效（13）· 影视动画（11）· 图形动画（4）· 文字标志（4）· 三维物体（3）· 数学可视化（2），全部由代码生成画面并渲染成片（`videos/`） |
+| **合计** | **154** | **257** | **84 件** | **16 个**（去重） | 覆盖 9 个 Agent（按模型本体去重，不含推理档位）；完整画廊见 [在线展台](https://wisewong.com/projects/prompt-eval/) 或本地 [目录.html](目录.html) |
 
 ## 精选预览
 
@@ -57,8 +57,8 @@
   </tr>
   <tr>
     <td width="33.33%" valign="top"><a href="https://wisewong.com/projects/prompt-eval/#video/motion-oasis"><img src="videos/bit-city/poster-astra.webp" alt="BIT CITY 微缩智慧城视频封面" width="100%"></a><sub><b>BIT CITY 微缩智慧城</b> · 等距微缩<br>方格里长出的环线智慧小城与立体交通</sub></td>
-    <td width="33.33%" valign="top"><a href="https://wisewong.com/projects/prompt-eval/#video/target-locked"><img src="videos/target-locked/poster-astra.webp" alt="雷达锁定视频封面" width="100%"></a><sub><b>雷达锁定</b> · BI 看板<br>赛博朋克全球轨道监控界面从扫描到锁定</sub></td>
-    <td width="33.33%" valign="top"><a href="https://wisewong.com/projects/prompt-eval/#video/resonance"><img src="videos/resonance/poster-astra.webp" alt="游光吉祥物奇遇记视频封面" width="100%"></a><sub><b>游光 · 吉祥物奇遇记</b> · 角色动画<br>一分钟无对白 IP 吉祥物与锦鲤奇幻短片</sub></td>
+    <td width="33.33%" valign="top"><a href="https://wisewong.com/projects/prompt-eval/#video/target-locked"><img src="videos/target-locked/poster-astra.webp" alt="霓虹雷达视频封面" width="100%"></a><sub><b>霓虹雷达</b> · BI 看板<br>赛博朋克全球轨道监控界面从扫描到锁定</sub></td>
+    <td width="33.33%" valign="top"><a href="https://wisewong.com/projects/prompt-eval/#video/youguang"><img src="videos/resonance/poster-astra.webp" alt="游光吉祥物奇遇记视频封面" width="100%"></a><sub><b>游光 · 吉祥物奇遇记</b> · 角色动画<br>一分钟无对白 IP 吉祥物与锦鲤奇幻短片</sub></td>
   </tr>
 </table>
 

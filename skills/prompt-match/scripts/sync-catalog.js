@@ -154,7 +154,7 @@ function loadVideos() {
         "notice"
       ]),
       kind: "video",
-      workDir: `videos/${video.id}`,
+      workDir: video.workDir || `videos/${video.id}`,
       variants
     };
   });

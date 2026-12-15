@@ -12,7 +12,7 @@ version: "2.0.0"
 node "<技能目录>/scripts/catalog.js" <子命令> [参数]
 ```
 
-> **权限与离线边界**：本技能不需要账号登录、浏览器自动化、API Key、读取本地隐私数据或任何平台运营权限。全部 150 道题（117 件微缩 3D / 183 个版本 + 33 件编程视频 / 74 个版本）的元数据与完整提示词均已内联在 `assets/catalog.json`，离线即可完成检索（`index`/`grep`）、查看实测指标（`show`）与获取提示词（`prompt`）；在按需拉取缩略图（`show --fetch-thumbs`）或下载 HTML 源码、视频成片与工程包（`code`）时，优先读取本地仓库文件，否则以只读 HTTPS 从 CDN 镜像（`cdn.jsdelivr.net` → `fastly.jsdelivr.net` → `raw.githubusercontent.com`）或公开 GitHub Releases 获取对应文件（可用 `--base` 指定镜像）。
+> **权限与离线边界**：本技能不需要账号登录、浏览器自动化、API Key、读取本地隐私数据或任何平台运营权限。全部 154 道题（117 件微缩 3D / 183 个版本 + 37 件编程视频 / 74 个版本）的元数据与完整提示词均已内联在 `assets/catalog.json`，离线即可完成检索（`index`/`grep`）、查看实测指标（`show`）与获取提示词（`prompt`）；在按需拉取缩略图（`show --fetch-thumbs`）或下载 HTML 源码、视频成片与工程包（`code`）时，优先读取本地仓库文件，否则以只读 HTTPS 从 CDN 镜像（`cdn.jsdelivr.net` → `fastly.jsdelivr.net` → `raw.githubusercontent.com`）或公开 GitHub Releases 获取对应文件（可用 `--base` 指定镜像）。
 
 ## 1. 明确风格或目标
 

@@ -4,14 +4,14 @@
 
 ## 观看
 
-打开[作品目录](../../目录.html#video/target-locked)，在「视频 → 界面动效 → 雷达锁定」中取消勾选「星巡」，即可对照两版「霓虹雷达」。点各自的扬声器切换声音。要对照同一时刻的画面，可暂停后把任意进度条拖到 65%。
+打开[作品目录](../../目录.html#video/target-locked)，在「视频 → 界面动效 → 霓虹雷达」中即可并排对照两版「霓虹雷达」。点各自的扬声器切换声音。要对照同一时刻的画面，可暂停后把任意进度条拖到 65%。
 
 | 成片 | 制作工具 | 制作耗时 | Token | 目录播放规格 |
 | --- | --- | --- | --- | --- |
 | [GPT-6.3 Astra Extra High](target-locked-astra-1080p.mp4) | Codex | 25 分 31 秒 | 6,786,193 | 1920×1080，30 fps |
 | [MiniMax-M4 Max](target-locked-1080p.mp4) | MiniMax Code | 53 分 59 秒 | 15.54M | 1280×720，30 fps |
 
-两版均为 10 秒，共用 [Vincentwei1021 的原题](https://www.snapdesign.app/opus-5-5/local-22-hud)。「星巡」另有题面。
+两版均为 10 秒，共用 [Vincentwei1021 的原题](https://www.snapdesign.app/opus-5-5/local-22-hud)。原同组的「星巡」另有题面，已拆分为独立条目。
 
 ## Codex 版制作记录
 

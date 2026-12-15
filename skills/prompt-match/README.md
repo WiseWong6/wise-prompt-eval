@@ -1,6 +1,6 @@
 # prompt-match
 
-按风格匹配已实测的**微缩 3D 场景**与 **AI 编程视频**提示词风格库（共 150 件作品 / 257 个版本：117 件微缩 183 版 + 33 件视频 74 版），返回各版本缩略图/封面与实测数据（模型、Agent、耗时、Token），支持原样获取完整提示词，以及按需导出微缩单文件 HTML 源码、视频成片与工程包。
+按风格匹配已实测的**微缩 3D 场景**与 **AI 编程视频**提示词风格库（共 154 件作品 / 257 个版本：117 件微缩 183 版 + 37 件视频 74 版），返回各版本缩略图/封面与实测数据（模型、Agent、耗时、Token），支持原样获取完整提示词，以及按需导出微缩单文件 HTML 源码、视频成片与工程包。
 
 ## 目录结构
 
@@ -28,7 +28,7 @@ node scripts/catalog.js show resonance --fetch-thumbs
 
 # 原样获取完整提示词（多版本独立提示词支持 --variant 过滤）
 node scripts/catalog.js prompt steampunk-clock-tower
-node scripts/catalog.js prompt resonance --variant 游光
+node scripts/catalog.js prompt youguang
 
 # 获取微缩单文件 HTML 或视频成片与工程包
 node scripts/catalog.js code steampunk-clock-tower --out-dir ./demo
