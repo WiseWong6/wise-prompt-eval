@@ -2,7 +2,7 @@
   "schemaVersion": 2,
   "repository": "https://github.com/WiseWong6/wise-prompt-eval",
   "workCount": 154,
-  "variantCount": 257,
+  "variantCount": 260,
   "counts": {
     "miniature": {
       "workCount": 117,
@@ -10,7 +10,7 @@
     },
     "video": {
       "workCount": 37,
-      "variantCount": 74
+      "variantCount": 77
     }
   },
   "works": [
@@ -4661,6 +4661,7 @@
       "workDir": "videos/every-frame",
       "variants": [
         {
+          "id": "every-frame",
           "model": "GPT-6.3 Astra Ultra",
           "agent": "Codex",
           "date": "2026-12-13 21:43:20 PST",
@@ -4670,6 +4671,20 @@
           "src": "videos/every-frame/every-frame-astra.mp4",
           "poster": "videos/every-frame/poster-astra.webp",
           "projectZip": "videos/every-frame/project-astra.zip"
+        },
+        {
+          "id": "deepseek-harness",
+          "label": "is this all code? · 22 秒方形循环",
+          "model": "DeepSeek V4.1 Flash 1214 Max",
+          "modelNote": "会话日志模型为 cchub / deepseek-v4.1-flash-1214，推理档位 max",
+          "agent": "DeepSeek Harness",
+          "date": "2026-12-15 00:53:02 PST",
+          "duration": "58 分 50 秒",
+          "durationNote": "首轮按提示词询问输入（约 35 秒），20:22 以原会话恢复完成；耗时为两段实际用时合计，不含等待输入时间。",
+          "tokens": "55,475,411",
+          "tokensNote": "含缓存读取（含首轮输入询问与恢复后会话）",
+          "src": "videos/every-frame/every-frame-deepseek-1440p.mp4",
+          "poster": "videos/every-frame/poster-deepseek.webp"
         }
       ]
     },
@@ -4727,6 +4742,7 @@
       "workDir": "videos/nightshift",
       "variants": [
         {
+          "id": "nightshift",
           "model": "GPT-6.3 Astra Ultra",
           "agent": "Codex",
           "date": "2026-12-13 22:23:00 PST",
@@ -4736,6 +4752,20 @@
           "src": "videos/nightshift/nightshift-astra.mp4",
           "poster": "videos/nightshift/poster-astra.webp",
           "projectZip": "videos/nightshift/project-astra.zip"
+        },
+        {
+          "id": "deepseek-harness",
+          "label": "wise-prompt-eval launch · 24 秒",
+          "model": "DeepSeek V4.1 Flash 1214 Max",
+          "modelNote": "会话日志模型为 cchub / deepseek-v4.1-flash-1214，推理档位 max",
+          "agent": "DeepSeek Harness",
+          "date": "2026-12-15 00:53:51 PST",
+          "duration": "1 小时 24 分 29 秒",
+          "durationNote": "首轮按提示词询问输入（约 8 秒），20:22 以原会话恢复完成；耗时为两段实际用时合计，不含等待输入时间。",
+          "tokens": "79,933,553",
+          "tokensNote": "含缓存读取（含首轮输入询问与恢复后会话）",
+          "src": "videos/nightshift/nightshift-deepseek-1440p.mp4",
+          "poster": "videos/nightshift/poster-deepseek.webp"
         }
       ]
     },
@@ -4753,6 +4783,7 @@
       "workDir": "videos/castr",
       "variants": [
         {
+          "id": "castr",
           "model": "GPT-6.3 Astra Ultra",
           "agent": "Codex",
           "date": "2026-12-13 22:31:44 PST",
@@ -4762,8 +4793,21 @@
           "tokensNote": "含缓存读取",
           "src": "videos/castr/castr-astra.mp4",
           "poster": "videos/castr/poster-astra.webp",
-          "projectZip": "videos/castr/project-astra.zip",
-          "notice": "选角数据和发布日期为演示内容"
+          "projectZip": "videos/castr/project-astra.zip"
+        },
+        {
+          "id": "deepseek-harness",
+          "label": "Castr 选角 · 25 秒发布片",
+          "model": "DeepSeek V4.1 Flash 1214 Max",
+          "modelNote": "会话日志模型为 cchub / deepseek-v4.1-flash-1214，推理档位 max",
+          "agent": "DeepSeek Harness",
+          "date": "2026-12-15 00:54:00 PST",
+          "duration": "1 小时 5 分 17 秒",
+          "durationNote": "首轮按提示词询问输入（约 10 秒），20:58 以原会话恢复完成；耗时为两段实际用时合计，不含等待输入时间。",
+          "tokens": "49,998,087",
+          "tokensNote": "含缓存读取（含首轮输入询问与恢复后会话）",
+          "src": "videos/castr/castr-deepseek-1440p.mp4",
+          "poster": "videos/castr/poster-deepseek.webp"
         }
       ]
     },

@@ -1,6 +1,6 @@
 # DeepSeek Harness 视频复测版（2026-12-15）
 
-本页记录 2026-12-15 视频提示词批量测试中 **DeepSeek Harness** 完成的 23 条视频成片，以及它们的用时、Token 口径与第三方素材署名。测试原始目录在本机 `~/Downloads/video-prompt-test-20261215/`（完整工程与原始日志不在本仓库内）；本仓库只收录网页播放用的 720p/原比例压缩成片与封面。
+本页记录 2026-12-15 视频提示词批量测试中 **DeepSeek Harness** 完成的 26 条视频成片，以及它们的用时、Token 口径与第三方素材署名。测试原始目录在本机 `~/Downloads/video-prompt-test-20261215/`（完整工程与原始日志不在本仓库内）；本仓库只收录网页播放用的 720p/原比例压缩成片与封面。
 
 ## 测试条件与口径
 
@@ -8,8 +8,8 @@
 - **模型与档位**：`cchub / deepseek-v4.1-flash-1214`，`reasoningEffort=max`；目录显示名按接入规范写作 **DeepSeek V4.1 Flash 1214 Max**。
 - **设备**：Apple M4 · 24 GB。
 - **隔离方式**：各题使用独立空目录与空白会话；权限为 `danger-full-access`、审批 `never`，未做文件系统读取隔离，属「仅提示词约束」。
-- **耗时**：独立会话从开工到首次交付的墙钟时间，包含制作、渲染与自验，目录接入不计入。01-1/01-2/01-3 首次尝试被外部 SIGTERM 中断，记录为两次尝试实际耗时之和（间隔不计）；07-一叶成城曾暂停，记录为恢复后 26 分 53 秒（不含暂停前约 10 分钟）；11-Frame-by-Frame 与 14-Orbit-一键渲染首轮按提示词停在输入询问（约 12 秒），之后以原会话续跑完成，记录为两段实际用时合计（不含等待输入时间）。
-- **Token**：取主会话及全部子代理会话日志中每条模型响应（含会话摘要 `compaction/summary`）的 `totalTokens` 合计，已包含缓存读取；01-1、03-2、18、20 含子代理会话。07-一叶成城、11-Frame-by-Frame、14-Orbit-一键渲染的 Token 含首轮会话与恢复后全部会话。
+- **耗时**：独立会话从开工到首次交付的墙钟时间，包含制作、渲染与自验，目录接入不计入。01-1/01-2/01-3 首次尝试被外部 SIGTERM 中断，记录为两次尝试实际耗时之和（间隔不计）；07-一叶成城曾暂停，记录为恢复后 26 分 53 秒（不含暂停前约 10 分钟）；11/13/14/15/16 首轮按提示词停在输入询问，之后以原会话续跑完成，记录为两段实际用时合计（不含等待输入时间）。
+- **Token**：取主会话及全部子代理会话日志中每条模型响应（含会话摘要 `compaction/summary`）的 `totalTokens` 合计，已包含缓存读取；01-1、03-2、18、20 含子代理会话。07-一叶成城及 11/13/14/15/16 的 Token 含首轮会话与恢复后全部会话。
 - **并行任务**：制作期间存在子代理或并发后台任务记为「存在」。
 - **成片规格**：横版 1920×1080 成片压为 1280×720（H.264 CRF23、保留帧率与音轨、faststart）；竖版/方形与 1066×600 成片保持原分辨率重编码，便于网页直接播放。
 
@@ -40,8 +40,11 @@
 | 20-拆解未来手机 | orbit-2056 | — | 2026-12-15 01:36:46 PST | 1 小时 27 分 28 秒 | 181,719,767 | 2 | 存在 | `session-173d3459-c16d-4e51-87ae-b457c269c0f6` |
 | 11-Frame-by-Frame | frame-by-frame | — | 2026-12-15 00:32:15 PST | 40 分 27 秒 | 35,588,581 | 0 | 不存在 | `session-21cce40a-ece4-4861-8245-ce50a555d090` |
 | 14-Orbit-一键渲染 | orbit-render | — | 2026-12-15 00:53:38 PST | 35 分 28 秒 | 27,493,735 | 0 | 不存在 | `session-759815aa-e090-4c1b-8fda-a706d94127d3` |
+| 13-从聊天到播放器 | every-frame | — | 2026-12-15 00:53:02 PST | 58 分 50 秒 | 55,475,411 | 0 | 存在 | `session-66400a10-dcfd-4fa6-b08a-0f2a689e16f3` |
+| 15-Nightshift | nightshift | — | 2026-12-15 00:53:51 PST | 1 小时 24 分 29 秒 | 79,933,553 | 0 | 存在 | `session-6d8f7be5-dd15-4c8a-926b-e3350cffdc6c` |
+| 16-Castr-选角 | castr | — | 2026-12-15 00:54:00 PST | 1 小时 5 分 17 秒 | 49,998,087 | 0 | 存在 | `session-04226276-f30f-40d1-8448-075e07c0e119` |
 
-说明：上述 23 条按原提示词一一对应到既有作品条目，作为新的变体保留原版本。其余三条 13-从聊天到播放器、15-Nightshift、16-Castr-选角 在提交接入时仍在原会话续跑，待交付后再另行接入。
+说明：上述 26 条按原提示词一一对应到既有作品条目，作为新的变体保留原版本；全部 26 条提示词测试均已交付并收入目录（11/13/14/15/16 五条在首轮按题面要求询问输入后，均以原会话补充默认输入完成）。
 
 ## 第三方素材与配乐署名
 
@@ -70,5 +73,8 @@
 - **20 拆解未来手机**：画面、Blender 场景与原创合成配乐；字体 Inter、JetBrains Mono（SIL OFL 1.1），中文使用 macOS 系统字体 PingFang SC。
 - **11 Frame by Frame**：配乐 “Rising Forest” by Diego Nava（Mixkit Stock Music Free License），音效为代码合成；字体 Inter（SIL OFL 1.1）；画面素材为程序生成。
 - **14 Orbit 一键渲染**：配乐 “Electro Dreams” by Arulo（Mixkit Stock Music Free License），音效为代码合成；字体 Inter（SIL OFL 1.1）；画面素材为程序生成。
+- **13 从聊天到播放器**：配乐 “Head Bang” by Arulo（Mixkit Stock Music Free License），18 个 Mixkit 音效；专辑封面为 Unsplash 照片（Unsplash License）；字体 Geist（SIL OFL 1.1）；片尾使用 Claude spark 标志（Simple Icons CC0 路径，商标归 Anthropic）。
+- **15 Nightshift**：配乐 “Tech House vibes” by Alejandro Magaña（Mixkit Stock Music Free License），音效来自 Mixkit；照片来自 Wikimedia Commons 的 Dllu（匹兹堡夜景/日景）与 Maoileann（爱尔兰山景），均按 CC BY-SA 4.0 署名；字体 Geist / Geist Mono（SIL OFL 1.1）；使用 macOS 系统指针图形（Apple 系统素材）。
+- **16 Castr 选角**：配乐 “Cat Walk” by Arulo 与 80 个 Mixkit 音效；4 条竖版视频与 12 张头像来自 Pexels（Pexels License，编号见测试目录 `beat-map.md`）；6 张透明贴纸来自 Pixabay（Pixabay Content License）；字体为本地打包 OFL 字体。
 
 完整提示词原文、来源与各版本对照见 [`目录.html`](../目录.html) 的「视频」分栏。
