@@ -2294,6 +2294,27 @@
   const WORKS = EXISTING_WORKS.concat(PENDING_WORKS).filter(
     (work) => !CATALOG_WITHDRAWN_IDS.has(work.id)
   );
+  // 新增独立作品放在末尾，保留原有目录编号。
+  WORKS.push({
+    id: "guimiao-village",
+    title: "桂庙新村",
+    subtitle: "深圳大学西南侧的旧村复原与翰熙典居更新规划",
+    source: "本工作室原创",
+    workDir: "works/guimiao-village",
+    thumb: "preview/hero-thumb.webp",
+    showViewerHint: false,
+    prompt: "帮我用blender的方式制作一个深圳大学桂庙新村的高精度数字孪生城市，你可以参考公用数据库\n\n两个时期都做，分图层切换",
+    variants: [{
+      id: "codex", agent: "Codex", model: "GPT-6.3 Astra Ultra",
+      date: "2026-12-13 07:49:00 PST",
+      dateNote: "截至 08:22:02，含建模、渲染及查询页验收，不含目录接入。",
+      duration: "33 分 02 秒", tokens: "22,546,532", parallelTasks: true,
+      tokensNote: "含缓存读取及 3 个子代理",
+      uniquePoint: "拖动分界线对照拆迁前的村落与更新规划。按门牌或编号查询楼层、高度和数据依据。模型为街区级复原与规划推演。",
+      href: "index.html", sceneHref: "index.html?embed=1",
+      poster: "preview/hero-stage.webp"
+    }]
+  });
   // 目录标题统一为纯中文：覆盖提示词存档里带外文/日文的旧标题。
   const TITLE_OVERRIDES = {
     "harukaze-station": "乡村车站",

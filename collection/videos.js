@@ -383,11 +383,52 @@ window.CITY_COLLECTION_VIDEOS =
     "category": "界面动效",
     "coverVariant": "glass-cards",
     "subtitle": "弥散极光中的液态透镜与六张轮转卡片上的玻璃折射",
-    "source": "GitHub @Vincentwei1021（snapdesign.app 收录）",
-    "sourceUrl": "https://www.snapdesign.app/opus-5-5/local-12-aurora-glass",
-    "prompt": "You are the director, motion designer, engineer and sound designer of ONE 10-second motion-design film.\nThe goal is the most classic, yet most stunning form of this style — award-shortlist / high-end commercial quality. A clean,\ntemplate-looking result is a fail. Benchmarks: Buck, ManvsMachine, Ordinary Folk, Giant Ant, Territory Studio, Apple keynote\nmotion, Pentagram motion identities, top Behance/Motionographer features, top 抖音/B站 designer accounts.\n\n# Style\n弥散渐变 / 玻璃拟态 Gradient Blur (Aurora) & Glassmorphism\n\n# Output (fixed)\n- 1920×1080, 30 fps, exactly 10.000 s (300 frames), H.264 MP4 with stereo AAC audio (48 kHz), mastered to −14 LUFS\n  integrated, true peak ≤ −1 dBTP. Final file: video.mp4.\n\n# Suggested technical route\nHTML WebGL: aurora mesh-gradient shader + glass refraction (SDF lens, chromatic dispersion) + DOM/CSS backdrop-filter glass cards\n(You may choose a better route if it clearly raises quality; say why.)\n\n# Creative seed\n「Liquid Glass」2025–26 AI-product-launch aesthetic: slow, translucent, expensive.\n- Deep indigo-black base; 4–5 aurora blobs (violet/blue/cyan/magenta, adjacent hues only) drifting on bezier paths, blending into a mesh gradient, 3–5% noise dithering (no banding).\n- Frosted glass cards (backdrop blur ~30px, 5–10% white fill, 1px 30% white inner highlight, large radius) float in with parallax depth and slight 3D tilt; micro-UI inside (chat bubble, voice waveform, toggles) animates with opacity + 8px rise.\n- WOW: a Liquid-Glass lens (true refraction, chromatic dispersion on the rim, specular edge) glides across and magnifies the aurora and the cards.\n- Title (invented product, e.g. \"Aurora — think in light\") in a light elegant sans; sine/breathing easing everywhere; nothing fast.\nSound: ambient cinematic pad, soft shimmer, very subtle UI ticks.\n\nYou are the director: you may change the concept, copy, story beats and brand names if you find a stronger idea, but the result must remain the CANONICAL, instantly-recognisable form of this style and must hit its signature features below.\n\n# Signature features and key techniques (the result is judged against these)\n大面积高斯模糊的彩色光斑（aurora/mesh gradient）缓慢漂移作底，磨砂半透明玻璃卡片浮在其上。苹果 iOS 26 Liquid Glass 与各家 AI 产品发布把这一风格推成 2024-2026 科技品牌片的默认视觉，气质是'慢、透、高级'。\n视觉特征 大色斑高斯模糊漂移, 磨砂玻璃卡片, 1px高光描边, 邻近色低对比配色, 缓慢呼吸感节奏\n关键技法 底层 aurora：3~5 个纯色大圆 blur 80~150px，各自沿贝塞尔路径 20~40 秒漂移循环，彼此 blend 出 mesh gradient 感\n玻璃卡片配方：backdrop-filter blur(20~40px) + 白色 5~10% 填充 + 1px 白色 30% 内描边 + 大半径圆角\n配色用邻近色 2~3 色（紫蓝青/橙粉红），撞色会脏；暗底亮斑比亮底更出效果\n全局叠 3~5% 噪点防 banding（与颗粒质感技法交叉）\n缓动接近 linear 或 sine 呼吸曲线，一切都慢——快动作会立刻破坏气质；文字入场也只用 opacity+8px 位移\n\n# How to work\n1. Treatment. Write down one clear idea: a hook in the first 0.5 s (never open on more than 0.3 s of empty or black), an\n   escalation, one unmistakable hero moment at ~60–75 % of the runtime, and a composed end frame held ~0.8–1.2 s with living\n   micro-motion. Map every signature feature above to a moment. Keep one cue sheet (beats and hit times) that both the\n   picture and the sound read from.\n2. Key frames before motion. Build the look, render stills at 6–10 key times and actually look at them. Each still should be\n   poster-worthy: composition, hierarchy, negative space, type set properly (kerning, line-height, weight contrast, CJK\n   punctuation, ~5 % safe margins). Iterate until nothing looks default, generic, cramped or \"AI-template\".\n3. Motion. Build the choreography and preview at low resolution. Step through the fastest moves frame by frame: spacing,\n   easing, arcs, overlap, anticipation and follow-through, motion blur. No unintended dead spans; the energy follows the music.\n4. Sound. Write genre-correct music and sound design locked to the cue sheet. Check that visual hits land on audio onsets.\n   Master to the output spec.\n5. Final. Render at full resolution (motion blur where apt), then check: exactly 10.00 s, resolution, fps, audio present and at\n   the right loudness, no black frames, no fallback fonts or tofu, no clipped elements at the frame edges, no shimmer on thin\n   lines, no gradient banding. Fix and repeat until you would submit it to a festival.\n6. Write an honest self-critique: what is strongest, what is weakest, what you would do with more time.\n\n# Rules\n- Rendering must be deterministic: every frame is a pure function of time t. Seeded randomness only; physics and particles\n  precomputed or closed-form; no real-time clocks; no state-triggered CSS transitions. A reliable route: a web page that can\n  draw any time t on request, captured frame by frame with a headless browser and encoded with ffmpeg (or a Blender script\n  that renders a PNG sequence).\n- Assets: only CC0 / public domain / OFL / Apache / free-for-commercial-use. Record each source and licence in CREDITS.md.\n  No real brand trademarks; invent brand names.\n- On-screen text must be correct and natural: idiomatic Chinese, proper CJK punctuation, no typos.\n\n# Craft checklist (what a jury looks for)\n- Style authenticity: an expert names the style in one second; every signature technique is present and executed correctly.\n- Motion craft: purposeful easing (no linear unless mechanical by design), overlap and stagger, anticipation and\n  follow-through, arcs, squash and stretch where the style allows, consistent physics, motion blur where apt; transitions\n  carried by elements, not crossfades.\n- Rhythm: hits locked to the music; contrast between busy and calm; no monotony.\n- Design: strong composition, grid, typographic hierarchy, controlled palette; texture and finishing (grain, glow, vignette)\n  only where the style wants it; nothing looks accidental.\n- Technical polish: no jitter (unless intended), no popping, no aliasing, no banding, no fallback fonts, no half-loaded images.\n- Sound: genre-correct, musical, synced, mastered.\n\n# Before you deliver, score yourself honestly\n1–10 on style fidelity, concept wow, motion craft, design & typography, finish & texture, sound & sync, technical\n(6 = template-level, 8 = high-end agency, 9 = award shortlist). Aim for 9; fix whatever scores lowest first.\n\n# Deliver\nvideo.mp4, plus a short report: the concept in two sentences; a beat sheet with timecodes; how each signature feature is\nrealised; the tech route; check numbers (duration, resolution, fps, loudness, true peak); your honest top-3 weaknesses.",
+    "source": "GitHub @WiseWong6/wise-motion",
+    "sourceUrl": "https://github.com/WiseWong6/wise-motion/blob/main/references/effects/glass-interface-sequence.md",
+    "prompt": "请使用 Remotion 实现以下动效，交付可预览并可渲染为 MP4 的完整工程。按以下文字定义画面与动作，所有运动由当前帧和帧率计算；同一帧始终呈现相同画面，随机序列使用固定种子并能按帧复现。\n\n# 动效说明\n\n玻璃卡片显现折射\n\n# 整体意图\n\n组合片段；六张苹果空间黑银玻璃卡侧转展开，音乐、天气和控制中心依次向前，凸泡放大短信文字后收成字标\n\n# 画面与对象\n\n六张黑银空间玻璃卡、黑色环境柔光、地面投影、最后的字标与落入字母O的柔镜凸泡\n\n# 构图与配色\n\n苹果空间界面，黑银玻璃材质、圆角浮窗、前后空间层次和柔和投影；1066×600画板等比显示，侧壁厚10像素，透视焦距1250；卡内英文使用 Oswald Bold，中文使用思源黑体，保留自然大小写，白色文字和中性高光；卡面随统一时间更新，任意定位都得到同一状态；六张卡侧转与前后穿行；音乐、天气、控制中心依次来到前景，其他卡退后；片尾 WISE MOTION 使用 Oswald Bold 原生字形，两枚 O 保留字形轮廓，凸泡在第一个 O 的真实中心淡出\n\n# 起始状态\n\n黑色环境与六卡入场姿态\n\n# 动作步骤\n\n1. 0–1.05秒：六卡错峰进入空间位置\n\n2. 1.05–3.6秒：音乐、天气、控制中心按先后接到前景\n\n3. 3.6–5.35秒：回到群卡，再将对话卡带到前景\n\n4. 5.35–6.325秒：玻璃卡错峰退出，凸泡在6.3秒结束，字标承接\n\n5. 6.325–7.2秒：字标保留在黑银环境\n\n# 时间\n\n7.20 秒的片段；结束画面按最后一步及收尾说明呈现。\n\n# 动作时钟\n\nt 为动作秒数 = 当前帧 / 帧率 × 1；正文中未另注明设计时钟 u 的阶段秒数、间隔、运动速度和频率按此 1 倍动作时钟计算。总时长、下方时间安排和图层表为实际播放秒数，不再次变速。\n\n# 时间口径补充\n\n以下秒数为目录当前1倍动作时间t；所有部件共用这一个时间，暂停与回拖保持同一状态\n\n# 制作细节\n\n六卡分别为语音、对话、专注、音乐、天气、控制中心，内容与10像素厚侧壁同面投影\n\n音乐1.05–1.55秒到前景，天气1.9–2.4秒接手，控制中心2.75–3.25秒接手；3.6–4.15秒回到群卡，4.4–4.9秒对话前移\n\n所有卡5.4秒起错峰退出，最后一张控制中心卡在6.325秒完全透明；字标5.45秒开始建立，凸泡5.35–6.3秒由45×48扩到250×132再落入首个O\n\n# 动作节拍\n\n完整组合7.2秒；卡片连续平滑滑行，音乐、天气和控制中心按0.85秒间隔交接；卡面变化随前景顺序依次发生，所有运动由同一帧时刻计算\n\n# 衔接关系\n\n同一空间中的卡片轮流前移，镜头从−8°缓移到+8°再回正；卡片退出时字标与凸泡接入，凸泡采样实际画面并落入O\n\n# 收尾状态\n\n6.325秒起玻璃卡全部透明，末尾保留黑银环境与字标\n\n# 需要保留\n\n1066×600设计画板，完整组合7.2秒；针孔透视焦距1250；每卡绕三轴旋转，前后表面相距10像素；8×6网格投影正面，圆角侧壁真实连接；按相机空间深度由远到近绘制；1.05–1.9秒音乐，1.9–2.75秒天气，2.75–3.6秒控制中心，3.6–4.4秒六卡展开，4.4–5.35秒短信卡接回，5.35–6.3秒凸泡折射与退场，6.3–7.2秒字标收尾；每次交接约0.5秒，以连续平滑曲线连接，展示阶段轻微漂移；各卡相差16毫秒进入，无反复回弹和镜头顶动；字标使用“字色依次轮换”中的 Oswald Bold 原生轮廓；WISE 与 MOTION 同一字重、56像素大写高度、同一基线，字距按参考字标的负20字体单位缩放；两个 O 均采用字体本身轮廓，凸泡在首个 O 的真实中心淡出；Siri 空间卡从左向右进场并显示监听波形；音乐封面三圈涟漪以1.35秒周期向外扩散并淡出，前景时增强，进度同步推进；控制面板亮度先由32%升至86%再回74%，音量稍后由18%升至66%再回46%；蓝牙保持竖直中轴与交叉双三角；四条短信从4.28秒起按0.25秒间隔逐条逐字输出，每条0.21秒\n\n# 实现限制\n\n不使用平面剪切冒充透视，不将六张卡压成平铺列表，不引入紫绿青配色，不增加凸泡深色内圈、整圈描边或外部网络素材；界面统一采用苹果空间风格；对话使用短信或 Siri，不使用创作助手对话\n\n# 组成图层\n\n（实际播放秒数，正文参数按动作时钟）\n\n黑银环境光 · 0.00–7.20 秒：银灰弥散光与顶部柔光构成暗色环境，亮度克制，衬托玻璃侧壁和白色界面\n\n地面柔光与投影 · 0.00–6.40 秒：投影按六张卡的空间位置、距离和显隐变化，在卡片下方建立高度参照\n\n粗体字标 · 5.45–7.20 秒：卡片退出时 WISE MOTION 在后方显现；凸泡在第一个 O 中心淡出，由原生字形接管，双语短句随后出现\n\nSiri 空间卡 · 0.00–6.40 秒：Siri 从左向右滑入，银白语音光球和监听波形随时间变化，播放音乐的语音指令随后出现；圆角前后表面连接为有厚度的玻璃边缘\n\n短信空间卡 · 0.00–6.40 秒：短信窗口含联系人、时间、左右消息气泡与底部输入栏；4.9秒前后再次向前，四条日常回复逐条逐字输出后承接凸泡折射\n\n系统设置空间卡 · 0.00–6.40 秒：系统设置在左下方提供空间层次，展示勿扰开关和74%亮度滑杆，随后侧转退出\n\n音乐玻璃卡 · 0.00–6.40 秒：1.05–1.9秒从右后方沿空间弧线来到前景，封面三圈涟漪扩散淡出，进度同步推进，再让位给天气卡\n\n天气玻璃卡 · 0.00–6.40 秒：1.9–2.75秒向前并向另一侧轻转，让当前温度和小时预报清楚可读，随后退回右侧\n\n玻璃控制中心 · 0.00–6.40 秒：2.75–3.6秒来到前景，亮度先上升再回落，音量稍后跟随，蓝牙图标采用竖直中轴与交叉双三角；随后参与六卡展开\n\n柔光凸泡 · 5.35–6.30 秒：采样已经完成空间投影与遮挡排序的画面，放大对话卡文字，收缩到字标首个 O；保持无深色内圈和整圈描边",
     "poster": "videos/ji-think-in-light/poster.webp",
     "variants": [
+      {
+        "id": "gpt-6.3-astra-extra-high",
+        "edition": "玻璃卡片",
+        "label": "玻璃卡片显现折射",
+        "subtitle": "7.2 秒六卡空间轮转与凸泡折射 · 1066×600 · 60 fps",
+        "model": "GPT-6.3 Astra Extra High",
+        "modelNote": "制作日志记录为 gpt-6.3-astra，推理档位 xhigh",
+        "agent": "Codex",
+        "date": "2026-12-14 01:18:45 PST",
+        "duration": "16 分 18 秒",
+        "durationNote": "含 1066×600 成片渲染与自验，不含目录接入。同期有其他任务运行。",
+        "parallelTasks": true,
+        "tokens": "4,173,742",
+        "tokensNote": "含缓存读取 4,059,392，无子代理",
+        "chip": "Apple M2 Pro",
+        "memory": "16 GB",
+        "src": "videos/glass-cards/glass-cards-astra-600p.mp4",
+        "poster": "videos/glass-cards/poster-astra.webp",
+        "projectZip": "videos/glass-cards/project-astra.zip",
+        "silent": true
+      },
+      {
+        "id": "glass-cards",
+        "edition": "玻璃卡片",
+        "label": "玻璃卡片显现折射",
+        "subtitle": "7.2 秒六卡空间轮转与凸泡折射 · 1066×600 · 60 fps",
+        "src": "videos/glass-cards/glass-cards-600p.mp4",
+        "poster": "videos/glass-cards/poster.webp",
+        "projectZip": "https://github.com/WiseWong6/wise-prompt-eval/releases/download/projects-v1/glass-cards-project.zip",
+        "model": "MiniMax-M4 Max",
+        "modelNote": "log 中模型名为 MiniMax-M4，推理档位 max",
+        "agent": "MiniMax Code",
+        "duration": "1 小时 13 分 14 秒（有效执行）",
+        "durationNote": "含 600p 渲染耗时；首段 48 分 20 秒中断，续跑 24 分 54 秒完成，两段累加",
+        "parallelTasks": true,
+        "tokens": "16.74M",
+        "tokensNote": "含缓存读取",
+        "chip": "Apple M4",
+        "memory": "24 GB",
+        "silent": true
+      },
       {
         "id": "ji-think-in-light",
         "edition": "极光透镜",
@@ -405,43 +446,23 @@ window.CITY_COLLECTION_VIDEOS =
         "tokens": "17.18M",
         "tokensNote": "含缓存读取",
         "chip": "Apple M4",
-        "memory": "24 GB"
-      },
-      {
-        "id": "glass-cards",
-        "edition": "玻璃卡片",
-        "label": "玻璃卡片显现折射",
-        "subtitle": "7.2 秒六卡空间轮转与凸泡折射 · 1066×600 · 60 fps",
-        "source": "GitHub @WiseWong6/wise-motion",
-        "sourceUrl": "https://github.com/WiseWong6/wise-motion/blob/main/references/effects/glass-interface-sequence.md",
-        "prompt": "请使用 Remotion 实现以下动效，交付可预览并可渲染为 MP4 的完整工程。按以下文字定义画面与动作，所有运动由当前帧和帧率计算；同一帧始终呈现相同画面，随机序列使用固定种子并能按帧复现。\n\n# 动效说明\n\n玻璃卡片显现折射\n\n# 整体意图\n\n组合片段；六张苹果空间黑银玻璃卡侧转展开，音乐、天气和控制中心依次向前，凸泡放大短信文字后收成字标\n\n# 画面与对象\n\n六张黑银空间玻璃卡、黑色环境柔光、地面投影、最后的字标与落入字母O的柔镜凸泡\n\n# 构图与配色\n\n苹果空间界面，黑银玻璃材质、圆角浮窗、前后空间层次和柔和投影；1066×600画板等比显示，侧壁厚10像素，透视焦距1250；卡内英文使用 Oswald Bold，中文使用思源黑体，保留自然大小写，白色文字和中性高光；卡面随统一时间更新，任意定位都得到同一状态；六张卡侧转与前后穿行；音乐、天气、控制中心依次来到前景，其他卡退后；片尾 WISE MOTION 使用 Oswald Bold 原生字形，两枚 O 保留字形轮廓，凸泡在第一个 O 的真实中心淡出\n\n# 起始状态\n\n黑色环境与六卡入场姿态\n\n# 动作步骤\n\n1. 0–1.05秒：六卡错峰进入空间位置\n\n2. 1.05–3.6秒：音乐、天气、控制中心按先后接到前景\n\n3. 3.6–5.35秒：回到群卡，再将对话卡带到前景\n\n4. 5.35–6.325秒：玻璃卡错峰退出，凸泡在6.3秒结束，字标承接\n\n5. 6.325–7.2秒：字标保留在黑银环境\n\n# 时间\n\n7.20 秒的片段；结束画面按最后一步及收尾说明呈现。\n\n# 动作时钟\n\nt 为动作秒数 = 当前帧 / 帧率 × 1；正文中未另注明设计时钟 u 的阶段秒数、间隔、运动速度和频率按此 1 倍动作时钟计算。总时长、下方时间安排和图层表为实际播放秒数，不再次变速。\n\n# 时间口径补充\n\n以下秒数为目录当前1倍动作时间t；所有部件共用这一个时间，暂停与回拖保持同一状态\n\n# 制作细节\n\n六卡分别为语音、对话、专注、音乐、天气、控制中心，内容与10像素厚侧壁同面投影\n\n音乐1.05–1.55秒到前景，天气1.9–2.4秒接手，控制中心2.75–3.25秒接手；3.6–4.15秒回到群卡，4.4–4.9秒对话前移\n\n所有卡5.4秒起错峰退出，最后一张控制中心卡在6.325秒完全透明；字标5.45秒开始建立，凸泡5.35–6.3秒由45×48扩到250×132再落入首个O\n\n# 动作节拍\n\n完整组合7.2秒；卡片连续平滑滑行，音乐、天气和控制中心按0.85秒间隔交接；卡面变化随前景顺序依次发生，所有运动由同一帧时刻计算\n\n# 衔接关系\n\n同一空间中的卡片轮流前移，镜头从−8°缓移到+8°再回正；卡片退出时字标与凸泡接入，凸泡采样实际画面并落入O\n\n# 收尾状态\n\n6.325秒起玻璃卡全部透明，末尾保留黑银环境与字标\n\n# 需要保留\n\n1066×600设计画板，完整组合7.2秒；针孔透视焦距1250；每卡绕三轴旋转，前后表面相距10像素；8×6网格投影正面，圆角侧壁真实连接；按相机空间深度由远到近绘制；1.05–1.9秒音乐，1.9–2.75秒天气，2.75–3.6秒控制中心，3.6–4.4秒六卡展开，4.4–5.35秒短信卡接回，5.35–6.3秒凸泡折射与退场，6.3–7.2秒字标收尾；每次交接约0.5秒，以连续平滑曲线连接，展示阶段轻微漂移；各卡相差16毫秒进入，无反复回弹和镜头顶动；字标使用“字色依次轮换”中的 Oswald Bold 原生轮廓；WISE 与 MOTION 同一字重、56像素大写高度、同一基线，字距按参考字标的负20字体单位缩放；两个 O 均采用字体本身轮廓，凸泡在首个 O 的真实中心淡出；Siri 空间卡从左向右进场并显示监听波形；音乐封面三圈涟漪以1.35秒周期向外扩散并淡出，前景时增强，进度同步推进；控制面板亮度先由32%升至86%再回74%，音量稍后由18%升至66%再回46%；蓝牙保持竖直中轴与交叉双三角；四条短信从4.28秒起按0.25秒间隔逐条逐字输出，每条0.21秒\n\n# 实现限制\n\n不使用平面剪切冒充透视，不将六张卡压成平铺列表，不引入紫绿青配色，不增加凸泡深色内圈、整圈描边或外部网络素材；界面统一采用苹果空间风格；对话使用短信或 Siri，不使用创作助手对话\n\n# 组成图层\n\n（实际播放秒数，正文参数按动作时钟）\n\n黑银环境光 · 0.00–7.20 秒：银灰弥散光与顶部柔光构成暗色环境，亮度克制，衬托玻璃侧壁和白色界面\n\n地面柔光与投影 · 0.00–6.40 秒：投影按六张卡的空间位置、距离和显隐变化，在卡片下方建立高度参照\n\n粗体字标 · 5.45–7.20 秒：卡片退出时 WISE MOTION 在后方显现；凸泡在第一个 O 中心淡出，由原生字形接管，双语短句随后出现\n\nSiri 空间卡 · 0.00–6.40 秒：Siri 从左向右滑入，银白语音光球和监听波形随时间变化，播放音乐的语音指令随后出现；圆角前后表面连接为有厚度的玻璃边缘\n\n短信空间卡 · 0.00–6.40 秒：短信窗口含联系人、时间、左右消息气泡与底部输入栏；4.9秒前后再次向前，四条日常回复逐条逐字输出后承接凸泡折射\n\n系统设置空间卡 · 0.00–6.40 秒：系统设置在左下方提供空间层次，展示勿扰开关和74%亮度滑杆，随后侧转退出\n\n音乐玻璃卡 · 0.00–6.40 秒：1.05–1.9秒从右后方沿空间弧线来到前景，封面三圈涟漪扩散淡出，进度同步推进，再让位给天气卡\n\n天气玻璃卡 · 0.00–6.40 秒：1.9–2.75秒向前并向另一侧轻转，让当前温度和小时预报清楚可读，随后退回右侧\n\n玻璃控制中心 · 0.00–6.40 秒：2.75–3.6秒来到前景，亮度先上升再回落，音量稍后跟随，蓝牙图标采用竖直中轴与交叉双三角；随后参与六卡展开\n\n柔光凸泡 · 5.35–6.30 秒：采样已经完成空间投影与遮挡排序的画面，放大对话卡文字，收缩到字标首个 O；保持无深色内圈和整圈描边",
-        "src": "videos/glass-cards/glass-cards-600p.mp4",
-        "poster": "videos/glass-cards/poster.webp",
-        "projectZip": "https://github.com/WiseWong6/wise-prompt-eval/releases/download/projects-v1/glass-cards-project.zip",
-        "model": "MiniMax-M4 Max",
-        "modelNote": "log 中模型名为 MiniMax-M4，推理档位 max",
-        "agent": "MiniMax Code",
-        "duration": "1 小时 13 分 14 秒（有效执行）",
-        "durationNote": "含 600p 渲染耗时；首段 48 分 20 秒中断，续跑 24 分 54 秒完成，两段累加",
-        "parallelTasks": true,
-        "tokens": "16.74M",
-        "tokensNote": "含缓存读取",
-        "chip": "Apple M4",
         "memory": "24 GB",
-        "silent": true,
+        "source": "GitHub @Vincentwei1021（snapdesign.app 收录）",
+        "sourceUrl": "https://www.snapdesign.app/opus-5-5/local-12-aurora-glass",
+        "prompt": "You are the director, motion designer, engineer and sound designer of ONE 10-second motion-design film.\nThe goal is the most classic, yet most stunning form of this style — award-shortlist / high-end commercial quality. A clean,\ntemplate-looking result is a fail. Benchmarks: Buck, ManvsMachine, Ordinary Folk, Giant Ant, Territory Studio, Apple keynote\nmotion, Pentagram motion identities, top Behance/Motionographer features, top 抖音/B站 designer accounts.\n\n# Style\n弥散渐变 / 玻璃拟态 Gradient Blur (Aurora) & Glassmorphism\n\n# Output (fixed)\n- 1920×1080, 30 fps, exactly 10.000 s (300 frames), H.264 MP4 with stereo AAC audio (48 kHz), mastered to −14 LUFS\n  integrated, true peak ≤ −1 dBTP. Final file: video.mp4.\n\n# Suggested technical route\nHTML WebGL: aurora mesh-gradient shader + glass refraction (SDF lens, chromatic dispersion) + DOM/CSS backdrop-filter glass cards\n(You may choose a better route if it clearly raises quality; say why.)\n\n# Creative seed\n「Liquid Glass」2025–26 AI-product-launch aesthetic: slow, translucent, expensive.\n- Deep indigo-black base; 4–5 aurora blobs (violet/blue/cyan/magenta, adjacent hues only) drifting on bezier paths, blending into a mesh gradient, 3–5% noise dithering (no banding).\n- Frosted glass cards (backdrop blur ~30px, 5–10% white fill, 1px 30% white inner highlight, large radius) float in with parallax depth and slight 3D tilt; micro-UI inside (chat bubble, voice waveform, toggles) animates with opacity + 8px rise.\n- WOW: a Liquid-Glass lens (true refraction, chromatic dispersion on the rim, specular edge) glides across and magnifies the aurora and the cards.\n- Title (invented product, e.g. \"Aurora — think in light\") in a light elegant sans; sine/breathing easing everywhere; nothing fast.\nSound: ambient cinematic pad, soft shimmer, very subtle UI ticks.\n\nYou are the director: you may change the concept, copy, story beats and brand names if you find a stronger idea, but the result must remain the CANONICAL, instantly-recognisable form of this style and must hit its signature features below.\n\n# Signature features and key techniques (the result is judged against these)\n大面积高斯模糊的彩色光斑（aurora/mesh gradient）缓慢漂移作底，磨砂半透明玻璃卡片浮在其上。苹果 iOS 26 Liquid Glass 与各家 AI 产品发布把这一风格推成 2024-2026 科技品牌片的默认视觉，气质是'慢、透、高级'。\n视觉特征 大色斑高斯模糊漂移, 磨砂玻璃卡片, 1px高光描边, 邻近色低对比配色, 缓慢呼吸感节奏\n关键技法 底层 aurora：3~5 个纯色大圆 blur 80~150px，各自沿贝塞尔路径 20~40 秒漂移循环，彼此 blend 出 mesh gradient 感\n玻璃卡片配方：backdrop-filter blur(20~40px) + 白色 5~10% 填充 + 1px 白色 30% 内描边 + 大半径圆角\n配色用邻近色 2~3 色（紫蓝青/橙粉红），撞色会脏；暗底亮斑比亮底更出效果\n全局叠 3~5% 噪点防 banding（与颗粒质感技法交叉）\n缓动接近 linear 或 sine 呼吸曲线，一切都慢——快动作会立刻破坏气质；文字入场也只用 opacity+8px 位移\n\n# How to work\n1. Treatment. Write down one clear idea: a hook in the first 0.5 s (never open on more than 0.3 s of empty or black), an\n   escalation, one unmistakable hero moment at ~60–75 % of the runtime, and a composed end frame held ~0.8–1.2 s with living\n   micro-motion. Map every signature feature above to a moment. Keep one cue sheet (beats and hit times) that both the\n   picture and the sound read from.\n2. Key frames before motion. Build the look, render stills at 6–10 key times and actually look at them. Each still should be\n   poster-worthy: composition, hierarchy, negative space, type set properly (kerning, line-height, weight contrast, CJK\n   punctuation, ~5 % safe margins). Iterate until nothing looks default, generic, cramped or \"AI-template\".\n3. Motion. Build the choreography and preview at low resolution. Step through the fastest moves frame by frame: spacing,\n   easing, arcs, overlap, anticipation and follow-through, motion blur. No unintended dead spans; the energy follows the music.\n4. Sound. Write genre-correct music and sound design locked to the cue sheet. Check that visual hits land on audio onsets.\n   Master to the output spec.\n5. Final. Render at full resolution (motion blur where apt), then check: exactly 10.00 s, resolution, fps, audio present and at\n   the right loudness, no black frames, no fallback fonts or tofu, no clipped elements at the frame edges, no shimmer on thin\n   lines, no gradient banding. Fix and repeat until you would submit it to a festival.\n6. Write an honest self-critique: what is strongest, what is weakest, what you would do with more time.\n\n# Rules\n- Rendering must be deterministic: every frame is a pure function of time t. Seeded randomness only; physics and particles\n  precomputed or closed-form; no real-time clocks; no state-triggered CSS transitions. A reliable route: a web page that can\n  draw any time t on request, captured frame by frame with a headless browser and encoded with ffmpeg (or a Blender script\n  that renders a PNG sequence).\n- Assets: only CC0 / public domain / OFL / Apache / free-for-commercial-use. Record each source and licence in CREDITS.md.\n  No real brand trademarks; invent brand names.\n- On-screen text must be correct and natural: idiomatic Chinese, proper CJK punctuation, no typos.\n\n# Craft checklist (what a jury looks for)\n- Style authenticity: an expert names the style in one second; every signature technique is present and executed correctly.\n- Motion craft: purposeful easing (no linear unless mechanical by design), overlap and stagger, anticipation and\n  follow-through, arcs, squash and stretch where the style allows, consistent physics, motion blur where apt; transitions\n  carried by elements, not crossfades.\n- Rhythm: hits locked to the music; contrast between busy and calm; no monotony.\n- Design: strong composition, grid, typographic hierarchy, controlled palette; texture and finishing (grain, glow, vignette)\n  only where the style wants it; nothing looks accidental.\n- Technical polish: no jitter (unless intended), no popping, no aliasing, no banding, no fallback fonts, no half-loaded images.\n- Sound: genre-correct, musical, synced, mastered.\n\n# Before you deliver, score yourself honestly\n1–10 on style fidelity, concept wow, motion craft, design & typography, finish & texture, sound & sync, technical\n(6 = template-level, 8 = high-end agency, 9 = award shortlist). Aim for 9; fix whatever scores lowest first.\n\n# Deliver\nvideo.mp4, plus a short report: the concept in two sentences; a beat sheet with timecodes; how each signature feature is\nrealised; the tech route; check numbers (duration, resolution, fps, loudness, true peak); your honest top-3 weaknesses.",
         "promptHighlights": [
-          "六张苹果空间黑银玻璃卡侧转展开",
-          "凸泡放大短信文字后收成字标"
+          "弥散渐变 / 玻璃拟态",
+          "4–5 aurora blobs",
+          "glides across and magnifies the aurora and the cards",
+          "大色斑高斯模糊漂移, 磨砂玻璃卡片"
         ]
       }
     ],
     "promptHighlights": [
-      "弥散渐变 / 玻璃拟态",
-      "4–5 aurora blobs",
-      "glides across and magnifies the aurora and the cards",
-      "大色斑高斯模糊漂移, 磨砂玻璃卡片"
+      "六张苹果空间黑银玻璃卡侧转展开",
+      "凸泡放大短信文字后收成字标"
     ],
-    "keywords": "玻璃拟态 折射 界面动效 UI 液态玻璃界面 液态玻璃：悬浮卡片"
+    "keywords": "玻璃拟态 折射 界面动效 UI 液态玻璃界面 液态玻璃：悬浮卡片 Remotion WISE MOTION GlassMotion"
   },
   {
     "id": "popwise",
@@ -486,6 +507,49 @@ window.CITY_COLLECTION_VIDEOS =
     "coverVariant": "scan-lock",
     "variants": [
       {
+        "id": "gpt-6.3-astra-extra-high",
+        "edition": "霓虹雷达",
+        "label": "ECHO / 09 · 目标锁定",
+        "subtitle": "10 秒赛博朋克 HUD / FUI · 6.5 秒随重拍从青色切换为橙色 · 1920×1080 · 30 fps",
+        "model": "GPT-6.3 Astra Extra High",
+        "modelNote": "制作日志记录为 gpt-6.3-astra，推理档位 xhigh",
+        "agent": "Codex",
+        "date": "2026-12-14 01:17:04 PST",
+        "duration": "25 分 31 秒",
+        "durationNote": "含 1080p 渲染、原创配乐、音效与自验，不含目录接入。同期有其他任务运行。",
+        "parallelTasks": true,
+        "tokens": "6,786,193",
+        "tokensNote": "含缓存读取 6,636,160，无子代理",
+        "chip": "Apple M2 Pro",
+        "memory": "16 GB",
+        "src": "videos/target-locked/target-locked-astra-1080p.mp4",
+        "poster": "videos/target-locked/poster-astra.webp",
+        "projectZip": "videos/target-locked/_local/outputs/ECHO-09-source.zip",
+        "original": "videos/target-locked/_local/outputs/video.mp4",
+        "openLabel": "打开《ECHO / 09》1080p 原片",
+        "credits": "videos/target-locked/CREDITS.md",
+        "music": "ECHO / 09 · 原创配乐与素材来源"
+      },
+      {
+        "id": "target-locked",
+        "edition": "霓虹雷达",
+        "label": "TARGET LOCKED 目标锁定",
+        "subtitle": "10 秒赛博朋克 HUD / FUI 影片 · 锁定瞬间整屏换色",
+        "src": "videos/target-locked/target-locked-1080p.mp4",
+        "poster": "videos/target-locked/poster.webp",
+        "projectZip": "https://github.com/WiseWong6/wise-prompt-eval/releases/download/projects-v1/target-locked-project.zip",
+        "model": "MiniMax-M4 Max",
+        "modelNote": "log 中模型名为 MiniMax-M4，推理档位 max",
+        "agent": "MiniMax Code",
+        "duration": "53 分 59 秒",
+        "durationNote": "含 1080p 渲染耗时",
+        "parallelTasks": true,
+        "tokens": "15.54M",
+        "tokensNote": "含缓存读取",
+        "chip": "Apple M4",
+        "memory": "24 GB"
+      },
+      {
         "id": "scan-lock",
         "edition": "星巡",
         "label": "目标扫描捕获锁定",
@@ -512,25 +576,6 @@ window.CITY_COLLECTION_VIDEOS =
           "金属银切为红色",
           "横线收短并熄灭"
         ]
-      },
-      {
-        "id": "target-locked",
-        "edition": "霓虹雷达",
-        "label": "TARGET LOCKED 目标锁定",
-        "subtitle": "10 秒赛博朋克 HUD / FUI 影片 · 锁定瞬间整屏换色",
-        "src": "videos/target-locked/target-locked-1080p.mp4",
-        "poster": "videos/target-locked/poster.webp",
-        "projectZip": "https://github.com/WiseWong6/wise-prompt-eval/releases/download/projects-v1/target-locked-project.zip",
-        "model": "MiniMax-M4 Max",
-        "modelNote": "log 中模型名为 MiniMax-M4，推理档位 max",
-        "agent": "MiniMax Code",
-        "duration": "53 分 59 秒",
-        "durationNote": "含 1080p 渲染耗时",
-        "parallelTasks": true,
-        "tokens": "15.54M",
-        "tokensNote": "含缓存读取",
-        "chip": "Apple M4",
-        "memory": "24 GB"
       }
     ],
     "promptHighlights": [
@@ -539,7 +584,7 @@ window.CITY_COLLECTION_VIDEOS =
       "everything flips to alert orange",
       "青色/橙色霓虹线框"
     ],
-    "keywords": "雷达扫描与锁定 数据看板：雷达锁定"
+    "keywords": "雷达扫描与锁定 数据看板：雷达锁定 ECHO 09 ECHO-09 Cyberpunk 全息地球"
   },
   {
     "id": "golden-rectangle-growth",
