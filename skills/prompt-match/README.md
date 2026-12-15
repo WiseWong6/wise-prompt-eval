@@ -8,7 +8,7 @@
 - `scripts/catalog.js`：目录检索、指标展示、提示词提取与按需源码/成片/封面下载脚本（仅依赖 Node.js 标准库）
 - `scripts/sync-catalog.js`：将仓库根目录的 `collection/collection.js`（含 `pending-works.js`）与 `collection/videos.js` 一键同步生成 `assets/catalog.json`
 - `assets/catalog.json`：已实测作品目录元数据与完整提示词（`schemaVersion: 2`）
-- `LICENSE.txt` / `NOTICE.txt`：MIT 许可与第三方提示词/模型输出归属说明
+- `LICENSE.txt` / `NOTICE.txt`：MIT 许可范围、原创作品开源口径与第三方来源说明
 
 ## 常用命令
 

@@ -30,14 +30,14 @@
 
 <table>
   <tr>
-    <td width="33.33%" valign="top"><a href="https://wisewong.com/projects/prompt-eval/#changqing-apartment"><img src="works/changqing-apartment/preview/sol-stage.webp" alt="常青公寓微缩场景" width="100%"></a><sub><b>常青公寓</b> · 老榕树穿过三层公寓废墟，街面裂缝汇成鱼群水潭</sub></td>
-    <td width="33.33%" valign="top"><a href="https://wisewong.com/projects/prompt-eval/#rainy-konbini"><img src="works/tsukimi-mart/preview/hero-stage.webp" alt="雨夜便利店街角微缩场景" width="100%"></a><sub><b>雨夜便利店街角</b> · 三渲二日式雨夜街角，暖光落在路面积水与斑马线上</sub></td>
-    <td width="33.33%" valign="top"><a href="https://wisewong.com/projects/prompt-eval/#ship-in-bottle"><img src="works/ship-in-bottle/preview/sol-stage.webp" alt="瓶中沧海微缩场景" width="100%"></a><sub><b>瓶中沧海</b> · 玻璃瓶里的体素海岛、三桅帆船、灯塔与跃水鲸鱼</sub></td>
+    <td width="33.33%" valign="top"><a href="https://wisewong.com/projects/prompt-eval/#autumn-treetop-bookstore"><img src="works/autumn-treetop-bookstore/preview/hero-stage.webp" alt="秋日树顶书店微缩场景" width="100%"></a><sub><b>秋日树顶书店</b> · 金黄银杏树冠穿过两层绿框街角书店</sub></td>
+    <td width="33.33%" valign="top"><a href="https://wisewong.com/projects/prompt-eval/#amalfi-in-suitcase"><img src="works/amalfi-in-suitcase/preview/hero-stage.webp" alt="行李箱里的阿马尔菲小镇微缩场景" width="100%"></a><sub><b>行李箱里的阿马尔菲小镇</b> · 敞开的复古皮箱里藏着地中海坡地小镇与海湾</sub></td>
+    <td width="33.33%" valign="top"><a href="https://wisewong.com/projects/prompt-eval/#voxel-mammoth-fortress"><img src="works/voxel-mammoth-fortress/preview/hero-stage.webp" alt="猛犸冰霜堡垒微缩场景" width="100%"></a><sub><b>猛犸冰霜堡垒</b> · 极光雪夜中猛犸巨兽背负霜堡，冰龙掠过云海</sub></td>
   </tr>
   <tr>
-    <td width="33.33%" valign="top"><a href="https://wisewong.com/projects/prompt-eval/#glass-peacock"><img src="works/glass-peacock/preview/hero-stage.webp" alt="琉璃机械孔雀微缩场景" width="100%"></a><sub><b>琉璃机械孔雀</b> · 55 根蓝绿琉璃尾羽逐层开屏、流光扫羽并合拢</sub></td>
-    <td width="33.33%" valign="top"><a href="https://wisewong.com/projects/prompt-eval/#paper-city"><img src="works/paper-city/preview/hero-stage.webp" alt="纸上都市微缩场景" width="100%"></a><sub><b>纸上都市</b> · 拖动珊瑚色纸环，整座微缩街区从立体书页展开</sub></td>
-    <td width="33.33%" valign="top"><a href="https://wisewong.com/projects/prompt-eval/#mogao-caijing-xinghe"><img src="works/mogao-caijing-xinghe/preview/hero-stage.webp" alt="藻井星河莫高窟微缩场景" width="100%"></a><sub><b>藻井星河 · 莫高窟</b> · 仰望敦煌藻井，飞天与纹饰在灯光亮起时苏醒</sub></td>
+    <td width="33.33%" valign="top"><a href="https://wisewong.com/projects/prompt-eval/#dithered-samurai-pagoda"><img src="works/dithered-samurai-pagoda/preview/hero-stage.webp" alt="抖动版画里的武士与塔微缩场景" width="100%"></a><sub><b>抖动版画里的武士与塔</b> · 浮世绘木版画质感里的红日、苍松、古塔与武士</sub></td>
+    <td width="33.33%" valign="top"><a href="https://wisewong.com/projects/prompt-eval/#ship-in-bottle"><img src="works/ship-in-bottle/preview/sol-stage.webp" alt="瓶中沧海微缩场景" width="100%"></a><sub><b>瓶中沧海</b> · 玻璃瓶里的体素海岛、三桅帆船、灯塔与跃水鲸鱼</sub></td>
+    <td width="33.33%" valign="top"><a href="https://wisewong.com/projects/prompt-eval/#north-atlantic-storm"><img src="works/north-atlantic-storm/preview/sol-stage.webp" alt="北大西洋风暴灯塔微缩场景" width="100%"></a><sub><b>北大西洋风暴灯塔</b> · 暴风雨巨浪中拖网渔船驶过探照灯塔礁石</sub></td>
   </tr>
 </table>
 
@@ -47,26 +47,26 @@
 
 <table>
   <tr>
-    <td width="33.33%" valign="top"><a href="https://wisewong.com/projects/prompt-eval/#video/bay-07"><img src="videos/bay-07/poster.webp" alt="高达轨道出击视频封面" width="100%"></a><sub><b>高达轨道出击</b> · 影视动画<br>30 秒高达机库整备与弹射出击短片</sub></td>
-    <td width="33.33%" valign="top"><a href="https://wisewong.com/projects/prompt-eval/#video/orbit-2056"><img src="videos/orbit-2056/poster.webp" alt="拆解未来手机视频封面" width="100%"></a><sub><b>拆解未来手机</b> · 三维物体<br>44 秒概念手机分层拆解与镜组微距</sub></td>
-    <td width="33.33%" valign="top"><a href="https://wisewong.com/projects/prompt-eval/#video/savor"><img src="videos/savor/poster-astra.webp" alt="Savor 点餐视频封面" width="100%"></a><sub><b>Savor 点餐</b> · 界面动效<br>输入框化作炒锅，菜品卡片随节拍一镜到底滑入</sub></td>
+    <td width="33.33%" valign="top"><a href="https://wisewong.com/projects/prompt-eval/#video/bay-07"><img src="videos/bay-07/poster.webp" alt="高达轨道出击视频封面" width="100%"></a><sub><b>高达轨道出击</b> · 机甲动画<br>30 秒高达机库整备与弹射出击短片</sub></td>
+    <td width="33.33%" valign="top"><a href="https://wisewong.com/projects/prompt-eval/#video/waterdrop"><img src="videos/waterdrop/poster-astra.webp" alt="三体水滴视频封面" width="100%"></a><sub><b>三体水滴</b> · 太空特效<br>36 秒三体水滴摧毁太空舰队实时动画</sub></td>
+    <td width="33.33%" valign="top"><a href="https://wisewong.com/projects/prompt-eval/#video/orbit-2056"><img src="videos/orbit-2056/poster.webp" alt="拆解未来手机视频封面" width="100%"></a><sub><b>拆解未来手机</b> · 工业设计<br>44 秒概念手机分层拆解与镜组微距</sub></td>
   </tr>
   <tr>
-    <td width="33.33%" valign="top"><a href="https://wisewong.com/projects/prompt-eval/#video/mind-collage"><img src="videos/mind-collage/poster-astra.webp" alt="脑袋里的宇宙视频封面" width="100%"></a><sub><b>脑袋里的宇宙</b> · 图形动画<br>剪开复古拼贴人像，星球、蜂鸟与纸火箭飞出</sub></td>
-    <td width="33.33%" valign="top"><a href="https://wisewong.com/projects/prompt-eval/#video/dandelion-butterfly-wordmark"><img src="videos/dandelion-butterfly-wordmark/poster-astra.webp" alt="蒲公英化蝶视频封面" width="100%"></a><sub><b>蒲公英化蝶</b> · 文字标志<br>种子长成蒲公英，化蝶旋转并汇成太阳</sub></td>
-    <td width="33.33%" valign="top"><a href="https://wisewong.com/projects/prompt-eval/#video/golden-rectangle-growth"><img src="videos/golden-rectangle-growth/poster.webp" alt="黄金螺旋视频封面" width="100%"></a><sub><b>黄金螺旋</b> · 数学可视化<br>2002 个黄金矩形与方格递归生长铺满画面</sub></td>
+    <td width="33.33%" valign="top"><a href="https://wisewong.com/projects/prompt-eval/#video/motion-oasis"><img src="videos/bit-city/poster-astra.webp" alt="BIT CITY 微缩智慧城视频封面" width="100%"></a><sub><b>BIT CITY 微缩智慧城</b> · 等距微缩<br>方格里长出的环线智慧小城与立体交通</sub></td>
+    <td width="33.33%" valign="top"><a href="https://wisewong.com/projects/prompt-eval/#video/target-locked"><img src="videos/target-locked/poster-astra.webp" alt="雷达锁定视频封面" width="100%"></a><sub><b>雷达锁定</b> · BI 看板<br>赛博朋克全球轨道监控界面从扫描到锁定</sub></td>
+    <td width="33.33%" valign="top"><a href="https://wisewong.com/projects/prompt-eval/#video/resonance"><img src="videos/resonance/poster-astra.webp" alt="游光吉祥物奇遇记视频封面" width="100%"></a><sub><b>游光 · 吉祥物奇遇记</b> · 角色动画<br>一分钟无对白 IP 吉祥物与锦鲤奇幻短片</sub></td>
   </tr>
 </table>
 
 ### 同题多模型对照
 
-以《火山岛 · 造陆模拟》为例，同一道提示词交给三个模型在独立空目录中从零完成的效果与成本对照（展台支持勾选任意版本同屏并排比较）：
+以《黄昏雨后广州骑楼》为例，同一道提示词交给三个模型在独立空目录中从零完成的效果与成本对照（展台支持勾选任意版本同屏并排比较）：
 
 <table>
   <tr>
-    <td width="33.33%" valign="top"><a href="https://wisewong.com/projects/prompt-eval/#volcano-island-playable"><img src="works/volcano-island/preview/sol-stage.webp" alt="火山岛 GPT-6.2-Sol Ultra 版本" width="100%"></a><sub><b>GPT-6.2-Sol Ultra</b> · Codex<br>34 分 57 秒 · 8.83M Token</sub></td>
-    <td width="33.33%" valign="top"><a href="https://wisewong.com/projects/prompt-eval/#volcano-island-playable"><img src="works/volcano-island/preview/hero-stage.webp" alt="火山岛 DeepSeek V4.1 Flash 1017 Max 版本" width="100%"></a><sub><b>DeepSeek V4.1 Flash 1017 Max</b> · DeepSeek Harness<br>2 小时 30 分 31 秒 · 94.30M Token</sub></td>
-    <td width="33.33%" valign="top"><a href="https://wisewong.com/projects/prompt-eval/#volcano-island-playable"><img src="works/volcano-island/preview/hero-stage-zcode.webp" alt="火山岛 GLM-5.4 Max 版本" width="100%"></a><sub><b>GLM-5.4 Max</b> · ZCode<br>4 小时 12 分 · 100.50M Token</sub></td>
+    <td width="33.33%" valign="top"><a href="https://wisewong.com/projects/prompt-eval/#qilou-guangzhou-dusk"><img src="works/guangzhou-arcade/preview/sol-stage.webp" alt="广州骑楼 GPT-6.2-Sol Ultra 版本" width="100%"></a><sub><b>GPT-6.2-Sol Ultra</b> · Codex<br>20 分 31 秒 · 2.31M Token</sub></td>
+    <td width="33.33%" valign="top"><a href="https://wisewong.com/projects/prompt-eval/#qilou-guangzhou-dusk"><img src="works/guangzhou-arcade/preview/hero-stage.webp" alt="广州骑楼 DeepSeek V4.1 Flash 1017 High 版本" width="100%"></a><sub><b>DeepSeek V4.1 Flash 1017 High</b> · DeepSeek Harness<br>51 分 40 秒 · 47.00M Token</sub></td>
+    <td width="33.33%" valign="top"><a href="https://wisewong.com/projects/prompt-eval/#qilou-guangzhou-dusk"><img src="works/guangzhou-arcade/preview/zcode-stage.webp" alt="广州骑楼 GLM-5.4 High 版本" width="100%"></a><sub><b>GLM-5.4 High</b> · ZCode<br>1 小时 38 分 29 秒 · 29.99M Token</sub></td>
   </tr>
 </table>
 
@@ -130,7 +130,7 @@ src/                 部分早期内联作品的开发源码
 scripts/             构建、截图与校验脚本，索引见 scripts/README.md
 复测规范.md          同题换工具 / 模型 / 推理档位的独立隔离复测流程
 接入规范.md          新作品接入的字段口径、目录约定与验收清单
-NOTICE.md            许可范围与第三方提示词 / 作品归属说明
+NOTICE.md            许可范围、原创作品开源口径与第三方来源说明
 ```
 
 ## 复测与收录
@@ -157,4 +157,6 @@ NOTICE.md            许可范围与第三方提示词 / 作品归属说明
 
 [MIT License](LICENSE) © 2026 Wise Wong
 
-MIT 仅覆盖本工作室编写的评测本体（展台页面、规范文档、脚本与 Skill）。仓库收录的公开提示词归各自原作者所有，`works/` 与 `videos/` 下由第三方模型生成的作品不归本工作室所有，两者均不在 MIT 授权范围内；第三方开源库、字体与音频保留各自许可。详见 [NOTICE.md](NOTICE.md)。
+- **MIT 开源范围**：本工作室编写的评测本体（展台页面、规范文档、脚本、Skill 与实测数据），以及目录中标注为本工作室原创的提示词与对应作品（`works/`、`videos/` 及其工程包）。
+- **公开收集提示词与复测产物**：仓库收录的公开提示词归各自原作者所有；`works/` 与 `videos/` 下对应复测产物均由本工作室使用自有额度独立运行生成，但因基于第三方提示词、部分涉及第三方 IP 及 AI 生成物的法域版权边界，不纳入 MIT 授权，仅按现状（AS IS）提供用于评测对比与学习参考。
+- **第三方资源**：内联或随工程包分发的开源库、字体、音频与外部素材均保留各自原许可。详见 [NOTICE.md](NOTICE.md)。
