@@ -2,7 +2,7 @@
   "schemaVersion": 2,
   "repository": "https://github.com/WiseWong6/wise-prompt-eval",
   "workCount": 150,
-  "variantCount": 234,
+  "variantCount": 257,
   "counts": {
     "miniature": {
       "workCount": 117,
@@ -10,7 +10,7 @@
     },
     "video": {
       "workCount": 33,
-      "variantCount": 51
+      "variantCount": 74
     }
   },
   "works": [
@@ -3526,6 +3526,22 @@
           "prompt": "Make a one-minute video about the mascot in the attachment. You can find assets online, like SVGs, then recreate and animate them yourself. Be as creative as you possibly can. Render 3D objects:CodeX CLI terminals, nature, whatever fits, and make it as good as you can. I don't want any text, just animation, and I mean a real video, not just motion graphics.\n\nThink of crazy ideas I would never come up with, and make every scene look phenomenal: clean and detailed. I want people to watch it and think \"yo, this is crazy, how did AI make this?\" You can take inspiration from things online, but don't copy anything. Invent your own stuff.\n\nFor the sound, no sounds made in code. Only use free, professional sounds and assets from online. Make it satisfying and high quality.\n\nDon't create slop, I want to see art and creativity. No fonts, no text, only clean animations of the mascot.---你的IP形象自己画，参考图"
         },
         {
+          "id": "deepseek-harness-youguang",
+          "label": "Lumi / 游光",
+          "edition": "游光",
+          "model": "DeepSeek V4.1 Flash 1214 Max",
+          "modelNote": "会话日志模型为 cchub / deepseek-v4.1-flash-1214，推理档位 max",
+          "agent": "DeepSeek Harness",
+          "date": "2026-12-14 19:37:58 PST",
+          "duration": "1 小时 26 分 10 秒",
+          "durationNote": "含首次尝试与恢复后制作两段实际耗时（首次被外部 SIGTERM 中断，间隔不计），含渲染与自验。",
+          "tokens": "55,563,590",
+          "tokensNote": "含缓存读取、会话摘要及 1 个子代理",
+          "src": "videos/resonance/youguang-deepseek-720p.mp4",
+          "poster": "videos/resonance/poster-deepseek-youguang.webp",
+          "prompt": "Make a one-minute video about the mascot in the attachment. You can find assets online, like SVGs, then recreate and animate them yourself. Be as creative as you possibly can. Render 3D objects:CodeX CLI terminals, nature, whatever fits, and make it as good as you can. I don't want any text, just animation, and I mean a real video, not just motion graphics.\n\nThink of crazy ideas I would never come up with, and make every scene look phenomenal: clean and detailed. I want people to watch it and think \"yo, this is crazy, how did AI make this?\" You can take inspiration from things online, but don't copy anything. Invent your own stuff.\n\nFor the sound, no sounds made in code. Only use free, professional sounds and assets from online. Make it satisfying and high quality.\n\nDon't create slop, I want to see art and creativity. No fonts, no text, only clean animations of the mascot.---你的IP形象自己画，参考图"
+        },
+        {
           "id": "minimax-m4-max",
           "label": "Resonance",
           "edition": "共振",
@@ -3537,6 +3553,21 @@
           "src": "videos/resonance/resonance-720p.mp4",
           "poster": "videos/resonance/poster.webp",
           "projectZip": "https://github.com/WiseWong6/wise-prompt-eval/releases/download/projects-v1/resonance-project.zip"
+        },
+        {
+          "id": "deepseek-harness-resonance",
+          "label": "Resonance",
+          "edition": "共振",
+          "model": "DeepSeek V4.1 Flash 1214 Max",
+          "modelNote": "会话日志模型为 cchub / deepseek-v4.1-flash-1214，推理档位 max",
+          "agent": "DeepSeek Harness",
+          "date": "2026-12-14 19:37:58 PST",
+          "duration": "1 小时 27 分 59 秒",
+          "durationNote": "含首次尝试与恢复后制作两段实际耗时（首次被外部 SIGTERM 中断，间隔不计），含渲染与自验。",
+          "tokens": "62,098,517",
+          "tokensNote": "含缓存读取，含会话摘要模型用量",
+          "src": "videos/resonance/resonance-deepseek-720p.mp4",
+          "poster": "videos/resonance/poster-deepseek-resonance.webp"
         },
         {
           "id": "clawd-compiles-a-world",
@@ -3554,6 +3585,22 @@
           "projectZip": "https://github.com/WiseWong6/wise-prompt-eval/releases/download/projects-v1/clawd-compiles-a-world-project.zip",
           "source": "X @LexnLin（snapdesign.app 收录）",
           "sourceUrl": "https://www.snapdesign.app/opus-5-5/lexnlin-2110389810258968965",
+          "prompt": "Make a one-minute video about the Claude mascot, Clawd. You can find assets online, like SVGs, then recreate and animate them yourself. Be as creative as you possibly can. Render 3D objects: Claude Code terminals, nature, whatever fits, and make it as good as you can. I don't want any text, just animation, and I mean a real video, not just motion graphics.\n\nThink of crazy ideas I would never come up with, and make every scene look phenomenal: clean and detailed. I want people to watch it and think \"yo, this is crazy, how did AI make this?\" You can take inspiration from things online, but don't copy anything. Invent your own stuff.\n\nFor the sound, no sounds made in code. Only use free, professional sounds and assets from online. Make it satisfying and high quality.\n\ndon't create slop, I want to see art and creativity. No fonts, no text, only clean animations of Clawd."
+        },
+        {
+          "id": "deepseek-harness-clawd",
+          "label": "Clawd & the Star Seed",
+          "edition": "Clawd",
+          "model": "DeepSeek V4.1 Flash 1214 Max",
+          "modelNote": "会话日志模型为 cchub / deepseek-v4.1-flash-1214，推理档位 max",
+          "agent": "DeepSeek Harness",
+          "date": "2026-12-14 19:37:58 PST",
+          "duration": "1 小时 27 分 16 秒",
+          "durationNote": "含首次尝试与恢复后制作两段实际耗时（首次被外部 SIGTERM 中断，间隔不计），含渲染与自验。",
+          "tokens": "72,789,863",
+          "tokensNote": "含缓存读取，含会话摘要模型用量",
+          "src": "videos/clawd-compiles-a-world/clawd-deepseek-720p.mp4",
+          "poster": "videos/clawd-compiles-a-world/poster-deepseek.webp",
           "prompt": "Make a one-minute video about the Claude mascot, Clawd. You can find assets online, like SVGs, then recreate and animate them yourself. Be as creative as you possibly can. Render 3D objects: Claude Code terminals, nature, whatever fits, and make it as good as you can. I don't want any text, just animation, and I mean a real video, not just motion graphics.\n\nThink of crazy ideas I would never come up with, and make every scene look phenomenal: clean and detailed. I want people to watch it and think \"yo, this is crazy, how did AI make this?\" You can take inspiration from things online, but don't copy anything. Invent your own stuff.\n\nFor the sound, no sounds made in code. Only use free, professional sounds and assets from online. Make it satisfying and high quality.\n\ndon't create slop, I want to see art and creativity. No fonts, no text, only clean animations of Clawd."
         }
       ]
@@ -3674,6 +3721,21 @@
           "projectZip": "https://github.com/WiseWong6/wise-prompt-eval/releases/download/projects-v1/one-shape-never-cut-project.zip"
         },
         {
+          "id": "deepseek-harness-one-shape",
+          "label": "一个形状，十二种界面",
+          "edition": "音乐播放",
+          "model": "DeepSeek V4.1 Flash 1214 Max",
+          "modelNote": "会话日志模型为 cchub / deepseek-v4.1-flash-1214，推理档位 max",
+          "agent": "DeepSeek Harness",
+          "date": "2026-12-14 23:23:20 PST",
+          "duration": "51 分 55 秒",
+          "durationNote": "独立会话从开工计至首次交付，包含制作、渲染与自验；目录接入不计入。",
+          "tokens": "38,717,412",
+          "tokensNote": "含缓存读取",
+          "src": "videos/one-shape-never-cut/one-shape-deepseek-1440p.mp4",
+          "poster": "videos/one-shape-never-cut/poster-deepseek.webp"
+        },
+        {
           "id": "sprites-ads",
           "label": "Sprites 广告投放",
           "edition": "Sprites",
@@ -3691,6 +3753,22 @@
           "source": "X @AnnaCher___",
           "sourceUrl": "https://x.com/AnnaCher___/status/2103571096549433425",
           "notice": "单次循环 · 仅界面音效",
+          "prompt": "Analyze http://sprites.ai and build a product promo from our own UI, not generic components.\n\n<direction>\nDribbble-level UI motion. One shape, never cut: every state is the same element morphing its size, radius and color while its content swaps with a short blur. A cursor drives every change with real clicks and drags. Warm-gray canvas, black and white components, one accent (#FD9543), Geist. Springs everywhere, a tiny overshoot at most. The camera zooms so each state fills the frame. Last frame = first frame, so it loops.\nBanned: bouncy easing, particles, glows, gradients on UI chrome, mismatched icon strokes, dead time, anything that looks like a template.\n</direction>\n\n<structure>\n120 BPM, 7 bars, something on every beat.\nConnect ad account (Meta, Google, LinkedIn, TikTok, Reddit logos) → loader → check → prompt bar types \"Launch ads that convert\" → island \"Researching 42 competitors\" → Ads Library wall of real ads scrolls and lands on a top performer → approval card → Approve & launch → budget slider that stretches past max → Autopilot toggle → knob becomes a liquid tab indicator across channels → ROAS chart draws itself with hover tooltip → ⌘K → type \"pause\" → toast \"Paused 3 losing ads\" → back to the button.\n</structure>\n\n<build>\n1. One HTML file, 1440x1440. Every style is computed inside seek(t): no CSS transitions, no timers, no state between frames.\n2. Springs are closed-form step responses. A value that changes target many times is a sum of springs, so it stays a pure function of time.\n3. Tab indicator and toggle knob: the two edges ride different springs, so the leading edge stretches ahead.\n4. Drags are direct manipulation: while held, the value follows the cursor. On release it springs back from wherever it was.\n5. No music. Synthesize UI sounds with numpy and place each one by its measured peak on the beat grid.\n6. Render with Playwright: 4 subframes per frame, blended with ffmpeg tmix for motion blur at 60fps.\n7. Render one frame per beat first. Fix anything off-grid, cramped or hard to read.\n</build>\n\n<gotchas>\nNo will-change on anything the camera scales. Swapped text needs its own enter/exit timing. Match the last frame to the first, cursor position and speed included, or the loop stutters.\n</gotchas>\n\nShow me the state list on the beat grid before writing any code."
+        },
+        {
+          "id": "deepseek-harness-sprites",
+          "label": "Sprites 广告投放",
+          "edition": "Sprites",
+          "model": "DeepSeek V4.1 Flash 1214 Max",
+          "modelNote": "会话日志模型为 cchub / deepseek-v4.1-flash-1214，推理档位 max",
+          "agent": "DeepSeek Harness",
+          "date": "2026-12-14 23:23:20 PST",
+          "duration": "1 小时 5 分 38 秒",
+          "durationNote": "独立会话从开工计至首次交付，包含制作、渲染与自验；目录接入不计入。",
+          "tokens": "61,811,372",
+          "tokensNote": "含缓存读取",
+          "src": "videos/sprites-ads/sprites-ads-deepseek-1440p.mp4",
+          "poster": "videos/sprites-ads/poster-deepseek.webp",
           "prompt": "Analyze http://sprites.ai and build a product promo from our own UI, not generic components.\n\n<direction>\nDribbble-level UI motion. One shape, never cut: every state is the same element morphing its size, radius and color while its content swaps with a short blur. A cursor drives every change with real clicks and drags. Warm-gray canvas, black and white components, one accent (#FD9543), Geist. Springs everywhere, a tiny overshoot at most. The camera zooms so each state fills the frame. Last frame = first frame, so it loops.\nBanned: bouncy easing, particles, glows, gradients on UI chrome, mismatched icon strokes, dead time, anything that looks like a template.\n</direction>\n\n<structure>\n120 BPM, 7 bars, something on every beat.\nConnect ad account (Meta, Google, LinkedIn, TikTok, Reddit logos) → loader → check → prompt bar types \"Launch ads that convert\" → island \"Researching 42 competitors\" → Ads Library wall of real ads scrolls and lands on a top performer → approval card → Approve & launch → budget slider that stretches past max → Autopilot toggle → knob becomes a liquid tab indicator across channels → ROAS chart draws itself with hover tooltip → ⌘K → type \"pause\" → toast \"Paused 3 losing ads\" → back to the button.\n</structure>\n\n<build>\n1. One HTML file, 1440x1440. Every style is computed inside seek(t): no CSS transitions, no timers, no state between frames.\n2. Springs are closed-form step responses. A value that changes target many times is a sum of springs, so it stays a pure function of time.\n3. Tab indicator and toggle knob: the two edges ride different springs, so the leading edge stretches ahead.\n4. Drags are direct manipulation: while held, the value follows the cursor. On release it springs back from wherever it was.\n5. No music. Synthesize UI sounds with numpy and place each one by its measured peak on the beat grid.\n6. Render with Playwright: 4 subframes per frame, blended with ffmpeg tmix for motion blur at 60fps.\n7. Render one frame per beat first. Fix anything off-grid, cramped or hard to read.\n</build>\n\n<gotchas>\nNo will-change on anything the camera scales. Swapped text needs its own enter/exit timing. Match the last frame to the first, cursor position and speed included, or the loop stutters.\n</gotchas>\n\nShow me the state list on the beat grid before writing any code."
         }
       ]
@@ -3758,6 +3836,20 @@
           "src": "videos/pixel-quest/pixel-quest-1080p.mp4",
           "poster": "videos/pixel-quest/poster.webp",
           "projectZip": "https://github.com/WiseWong6/wise-prompt-eval/releases/download/projects-v1/pixel-quest-project.zip"
+        },
+        {
+          "id": "deepseek-harness",
+          "label": "PIXEL QUEST · 像素冒险",
+          "model": "DeepSeek V4.1 Flash 1214 Max",
+          "modelNote": "会话日志模型为 cchub / deepseek-v4.1-flash-1214，推理档位 max",
+          "agent": "DeepSeek Harness",
+          "date": "2026-12-14 19:37:58 PST",
+          "duration": "34 分 7 秒",
+          "durationNote": "独立会话从开工计至首次交付，包含制作、渲染与自验；目录接入不计入。",
+          "tokens": "45,874,811",
+          "tokensNote": "含缓存读取",
+          "src": "videos/pixel-quest/pixel-quest-deepseek-720p.mp4",
+          "poster": "videos/pixel-quest/poster-deepseek.webp"
         }
       ]
     },
@@ -3801,6 +3893,20 @@
           "src": "videos/mollo/mollo-1080p.mp4",
           "poster": "videos/mollo/poster.webp",
           "projectZip": "https://github.com/WiseWong6/wise-prompt-eval/releases/download/projects-v1/mollo-project.zip"
+        },
+        {
+          "id": "deepseek-harness",
+          "label": "MOLLO · 软糖弹跳",
+          "model": "DeepSeek V4.1 Flash 1214 Max",
+          "modelNote": "会话日志模型为 cchub / deepseek-v4.1-flash-1214，推理档位 max",
+          "agent": "DeepSeek Harness",
+          "date": "2026-12-15 01:12:33 PST",
+          "duration": "1 小时 25 分 56 秒",
+          "durationNote": "独立会话从开工计至首次交付，包含制作、渲染与自验；目录接入不计入。",
+          "tokens": "66,307,799",
+          "tokensNote": "含缓存读取",
+          "src": "videos/mollo/mollo-deepseek-720p.mp4",
+          "poster": "videos/mollo/poster-deepseek.webp"
         }
       ]
     },
@@ -3853,6 +3959,22 @@
           "silent": true
         },
         {
+          "id": "deepseek-harness-glass",
+          "label": "玻璃卡片显现折射",
+          "edition": "玻璃卡片",
+          "model": "DeepSeek V4.1 Flash 1214 Max",
+          "modelNote": "会话日志模型为 cchub / deepseek-v4.1-flash-1214，推理档位 max",
+          "agent": "DeepSeek Harness",
+          "date": "2026-12-14 23:23:20 PST",
+          "duration": "1 小时 8 分 53 秒",
+          "durationNote": "独立会话从开工计至首次交付，包含制作、渲染与自验；目录接入不计入。",
+          "tokens": "47,762,121",
+          "tokensNote": "含缓存读取",
+          "src": "videos/glass-cards/glass-cards-deepseek-600p.mp4",
+          "poster": "videos/glass-cards/poster-deepseek.webp",
+          "silent": true
+        },
+        {
           "id": "ji-think-in-light",
           "label": "霁 · think in light",
           "edition": "极光透镜",
@@ -3869,6 +3991,22 @@
           "projectZip": "https://github.com/WiseWong6/wise-prompt-eval/releases/download/projects-v1/ji-think-in-light-project.zip",
           "source": "GitHub @Vincentwei1021（snapdesign.app 收录）",
           "sourceUrl": "https://www.snapdesign.app/opus-5-5/local-12-aurora-glass",
+          "prompt": "You are the director, motion designer, engineer and sound designer of ONE 10-second motion-design film.\nThe goal is the most classic, yet most stunning form of this style — award-shortlist / high-end commercial quality. A clean,\ntemplate-looking result is a fail. Benchmarks: Buck, ManvsMachine, Ordinary Folk, Giant Ant, Territory Studio, Apple keynote\nmotion, Pentagram motion identities, top Behance/Motionographer features, top 抖音/B站 designer accounts.\n\n# Style\n弥散渐变 / 玻璃拟态 Gradient Blur (Aurora) & Glassmorphism\n\n# Output (fixed)\n- 1920×1080, 30 fps, exactly 10.000 s (300 frames), H.264 MP4 with stereo AAC audio (48 kHz), mastered to −14 LUFS\n  integrated, true peak ≤ −1 dBTP. Final file: video.mp4.\n\n# Suggested technical route\nHTML WebGL: aurora mesh-gradient shader + glass refraction (SDF lens, chromatic dispersion) + DOM/CSS backdrop-filter glass cards\n(You may choose a better route if it clearly raises quality; say why.)\n\n# Creative seed\n「Liquid Glass」2025–26 AI-product-launch aesthetic: slow, translucent, expensive.\n- Deep indigo-black base; 4–5 aurora blobs (violet/blue/cyan/magenta, adjacent hues only) drifting on bezier paths, blending into a mesh gradient, 3–5% noise dithering (no banding).\n- Frosted glass cards (backdrop blur ~30px, 5–10% white fill, 1px 30% white inner highlight, large radius) float in with parallax depth and slight 3D tilt; micro-UI inside (chat bubble, voice waveform, toggles) animates with opacity + 8px rise.\n- WOW: a Liquid-Glass lens (true refraction, chromatic dispersion on the rim, specular edge) glides across and magnifies the aurora and the cards.\n- Title (invented product, e.g. \"Aurora — think in light\") in a light elegant sans; sine/breathing easing everywhere; nothing fast.\nSound: ambient cinematic pad, soft shimmer, very subtle UI ticks.\n\nYou are the director: you may change the concept, copy, story beats and brand names if you find a stronger idea, but the result must remain the CANONICAL, instantly-recognisable form of this style and must hit its signature features below.\n\n# Signature features and key techniques (the result is judged against these)\n大面积高斯模糊的彩色光斑（aurora/mesh gradient）缓慢漂移作底，磨砂半透明玻璃卡片浮在其上。苹果 iOS 26 Liquid Glass 与各家 AI 产品发布把这一风格推成 2024-2026 科技品牌片的默认视觉，气质是'慢、透、高级'。\n视觉特征 大色斑高斯模糊漂移, 磨砂玻璃卡片, 1px高光描边, 邻近色低对比配色, 缓慢呼吸感节奏\n关键技法 底层 aurora：3~5 个纯色大圆 blur 80~150px，各自沿贝塞尔路径 20~40 秒漂移循环，彼此 blend 出 mesh gradient 感\n玻璃卡片配方：backdrop-filter blur(20~40px) + 白色 5~10% 填充 + 1px 白色 30% 内描边 + 大半径圆角\n配色用邻近色 2~3 色（紫蓝青/橙粉红），撞色会脏；暗底亮斑比亮底更出效果\n全局叠 3~5% 噪点防 banding（与颗粒质感技法交叉）\n缓动接近 linear 或 sine 呼吸曲线，一切都慢——快动作会立刻破坏气质；文字入场也只用 opacity+8px 位移\n\n# How to work\n1. Treatment. Write down one clear idea: a hook in the first 0.5 s (never open on more than 0.3 s of empty or black), an\n   escalation, one unmistakable hero moment at ~60–75 % of the runtime, and a composed end frame held ~0.8–1.2 s with living\n   micro-motion. Map every signature feature above to a moment. Keep one cue sheet (beats and hit times) that both the\n   picture and the sound read from.\n2. Key frames before motion. Build the look, render stills at 6–10 key times and actually look at them. Each still should be\n   poster-worthy: composition, hierarchy, negative space, type set properly (kerning, line-height, weight contrast, CJK\n   punctuation, ~5 % safe margins). Iterate until nothing looks default, generic, cramped or \"AI-template\".\n3. Motion. Build the choreography and preview at low resolution. Step through the fastest moves frame by frame: spacing,\n   easing, arcs, overlap, anticipation and follow-through, motion blur. No unintended dead spans; the energy follows the music.\n4. Sound. Write genre-correct music and sound design locked to the cue sheet. Check that visual hits land on audio onsets.\n   Master to the output spec.\n5. Final. Render at full resolution (motion blur where apt), then check: exactly 10.00 s, resolution, fps, audio present and at\n   the right loudness, no black frames, no fallback fonts or tofu, no clipped elements at the frame edges, no shimmer on thin\n   lines, no gradient banding. Fix and repeat until you would submit it to a festival.\n6. Write an honest self-critique: what is strongest, what is weakest, what you would do with more time.\n\n# Rules\n- Rendering must be deterministic: every frame is a pure function of time t. Seeded randomness only; physics and particles\n  precomputed or closed-form; no real-time clocks; no state-triggered CSS transitions. A reliable route: a web page that can\n  draw any time t on request, captured frame by frame with a headless browser and encoded with ffmpeg (or a Blender script\n  that renders a PNG sequence).\n- Assets: only CC0 / public domain / OFL / Apache / free-for-commercial-use. Record each source and licence in CREDITS.md.\n  No real brand trademarks; invent brand names.\n- On-screen text must be correct and natural: idiomatic Chinese, proper CJK punctuation, no typos.\n\n# Craft checklist (what a jury looks for)\n- Style authenticity: an expert names the style in one second; every signature technique is present and executed correctly.\n- Motion craft: purposeful easing (no linear unless mechanical by design), overlap and stagger, anticipation and\n  follow-through, arcs, squash and stretch where the style allows, consistent physics, motion blur where apt; transitions\n  carried by elements, not crossfades.\n- Rhythm: hits locked to the music; contrast between busy and calm; no monotony.\n- Design: strong composition, grid, typographic hierarchy, controlled palette; texture and finishing (grain, glow, vignette)\n  only where the style wants it; nothing looks accidental.\n- Technical polish: no jitter (unless intended), no popping, no aliasing, no banding, no fallback fonts, no half-loaded images.\n- Sound: genre-correct, musical, synced, mastered.\n\n# Before you deliver, score yourself honestly\n1–10 on style fidelity, concept wow, motion craft, design & typography, finish & texture, sound & sync, technical\n(6 = template-level, 8 = high-end agency, 9 = award shortlist). Aim for 9; fix whatever scores lowest first.\n\n# Deliver\nvideo.mp4, plus a short report: the concept in two sentences; a beat sheet with timecodes; how each signature feature is\nrealised; the tech route; check numbers (duration, resolution, fps, loudness, true peak); your honest top-3 weaknesses."
+        },
+        {
+          "id": "deepseek-harness-ji",
+          "label": "霁 · think in light",
+          "edition": "极光透镜",
+          "model": "DeepSeek V4.1 Flash 1214 Max",
+          "modelNote": "会话日志模型为 cchub / deepseek-v4.1-flash-1214，推理档位 max",
+          "agent": "DeepSeek Harness",
+          "date": "2026-12-14 23:50:14 PST",
+          "duration": "1 小时 2 分 47 秒",
+          "durationNote": "独立会话从开工计至首次交付，包含制作、渲染与自验；目录接入不计入。",
+          "tokens": "47,801,302",
+          "tokensNote": "含缓存读取",
+          "src": "videos/ji-think-in-light/ji-think-in-light-deepseek-720p.mp4",
+          "poster": "videos/ji-think-in-light/poster-deepseek.webp",
           "prompt": "You are the director, motion designer, engineer and sound designer of ONE 10-second motion-design film.\nThe goal is the most classic, yet most stunning form of this style — award-shortlist / high-end commercial quality. A clean,\ntemplate-looking result is a fail. Benchmarks: Buck, ManvsMachine, Ordinary Folk, Giant Ant, Territory Studio, Apple keynote\nmotion, Pentagram motion identities, top Behance/Motionographer features, top 抖音/B站 designer accounts.\n\n# Style\n弥散渐变 / 玻璃拟态 Gradient Blur (Aurora) & Glassmorphism\n\n# Output (fixed)\n- 1920×1080, 30 fps, exactly 10.000 s (300 frames), H.264 MP4 with stereo AAC audio (48 kHz), mastered to −14 LUFS\n  integrated, true peak ≤ −1 dBTP. Final file: video.mp4.\n\n# Suggested technical route\nHTML WebGL: aurora mesh-gradient shader + glass refraction (SDF lens, chromatic dispersion) + DOM/CSS backdrop-filter glass cards\n(You may choose a better route if it clearly raises quality; say why.)\n\n# Creative seed\n「Liquid Glass」2025–26 AI-product-launch aesthetic: slow, translucent, expensive.\n- Deep indigo-black base; 4–5 aurora blobs (violet/blue/cyan/magenta, adjacent hues only) drifting on bezier paths, blending into a mesh gradient, 3–5% noise dithering (no banding).\n- Frosted glass cards (backdrop blur ~30px, 5–10% white fill, 1px 30% white inner highlight, large radius) float in with parallax depth and slight 3D tilt; micro-UI inside (chat bubble, voice waveform, toggles) animates with opacity + 8px rise.\n- WOW: a Liquid-Glass lens (true refraction, chromatic dispersion on the rim, specular edge) glides across and magnifies the aurora and the cards.\n- Title (invented product, e.g. \"Aurora — think in light\") in a light elegant sans; sine/breathing easing everywhere; nothing fast.\nSound: ambient cinematic pad, soft shimmer, very subtle UI ticks.\n\nYou are the director: you may change the concept, copy, story beats and brand names if you find a stronger idea, but the result must remain the CANONICAL, instantly-recognisable form of this style and must hit its signature features below.\n\n# Signature features and key techniques (the result is judged against these)\n大面积高斯模糊的彩色光斑（aurora/mesh gradient）缓慢漂移作底，磨砂半透明玻璃卡片浮在其上。苹果 iOS 26 Liquid Glass 与各家 AI 产品发布把这一风格推成 2024-2026 科技品牌片的默认视觉，气质是'慢、透、高级'。\n视觉特征 大色斑高斯模糊漂移, 磨砂玻璃卡片, 1px高光描边, 邻近色低对比配色, 缓慢呼吸感节奏\n关键技法 底层 aurora：3~5 个纯色大圆 blur 80~150px，各自沿贝塞尔路径 20~40 秒漂移循环，彼此 blend 出 mesh gradient 感\n玻璃卡片配方：backdrop-filter blur(20~40px) + 白色 5~10% 填充 + 1px 白色 30% 内描边 + 大半径圆角\n配色用邻近色 2~3 色（紫蓝青/橙粉红），撞色会脏；暗底亮斑比亮底更出效果\n全局叠 3~5% 噪点防 banding（与颗粒质感技法交叉）\n缓动接近 linear 或 sine 呼吸曲线，一切都慢——快动作会立刻破坏气质；文字入场也只用 opacity+8px 位移\n\n# How to work\n1. Treatment. Write down one clear idea: a hook in the first 0.5 s (never open on more than 0.3 s of empty or black), an\n   escalation, one unmistakable hero moment at ~60–75 % of the runtime, and a composed end frame held ~0.8–1.2 s with living\n   micro-motion. Map every signature feature above to a moment. Keep one cue sheet (beats and hit times) that both the\n   picture and the sound read from.\n2. Key frames before motion. Build the look, render stills at 6–10 key times and actually look at them. Each still should be\n   poster-worthy: composition, hierarchy, negative space, type set properly (kerning, line-height, weight contrast, CJK\n   punctuation, ~5 % safe margins). Iterate until nothing looks default, generic, cramped or \"AI-template\".\n3. Motion. Build the choreography and preview at low resolution. Step through the fastest moves frame by frame: spacing,\n   easing, arcs, overlap, anticipation and follow-through, motion blur. No unintended dead spans; the energy follows the music.\n4. Sound. Write genre-correct music and sound design locked to the cue sheet. Check that visual hits land on audio onsets.\n   Master to the output spec.\n5. Final. Render at full resolution (motion blur where apt), then check: exactly 10.00 s, resolution, fps, audio present and at\n   the right loudness, no black frames, no fallback fonts or tofu, no clipped elements at the frame edges, no shimmer on thin\n   lines, no gradient banding. Fix and repeat until you would submit it to a festival.\n6. Write an honest self-critique: what is strongest, what is weakest, what you would do with more time.\n\n# Rules\n- Rendering must be deterministic: every frame is a pure function of time t. Seeded randomness only; physics and particles\n  precomputed or closed-form; no real-time clocks; no state-triggered CSS transitions. A reliable route: a web page that can\n  draw any time t on request, captured frame by frame with a headless browser and encoded with ffmpeg (or a Blender script\n  that renders a PNG sequence).\n- Assets: only CC0 / public domain / OFL / Apache / free-for-commercial-use. Record each source and licence in CREDITS.md.\n  No real brand trademarks; invent brand names.\n- On-screen text must be correct and natural: idiomatic Chinese, proper CJK punctuation, no typos.\n\n# Craft checklist (what a jury looks for)\n- Style authenticity: an expert names the style in one second; every signature technique is present and executed correctly.\n- Motion craft: purposeful easing (no linear unless mechanical by design), overlap and stagger, anticipation and\n  follow-through, arcs, squash and stretch where the style allows, consistent physics, motion blur where apt; transitions\n  carried by elements, not crossfades.\n- Rhythm: hits locked to the music; contrast between busy and calm; no monotony.\n- Design: strong composition, grid, typographic hierarchy, controlled palette; texture and finishing (grain, glow, vignette)\n  only where the style wants it; nothing looks accidental.\n- Technical polish: no jitter (unless intended), no popping, no aliasing, no banding, no fallback fonts, no half-loaded images.\n- Sound: genre-correct, musical, synced, mastered.\n\n# Before you deliver, score yourself honestly\n1–10 on style fidelity, concept wow, motion craft, design & typography, finish & texture, sound & sync, technical\n(6 = template-level, 8 = high-end agency, 9 = award shortlist). Aim for 9; fix whatever scores lowest first.\n\n# Deliver\nvideo.mp4, plus a short report: the concept in two sentences; a beat sheet with timecodes; how each signature feature is\nrealised; the tech route; check numbers (duration, resolution, fps, loudness, true peak); your honest top-3 weaknesses."
         }
       ]
@@ -3946,6 +4084,21 @@
           "projectZip": "https://github.com/WiseWong6/wise-prompt-eval/releases/download/projects-v1/target-locked-project.zip"
         },
         {
+          "id": "deepseek-harness-target",
+          "label": "VESPER / 夜巡 · 目标锁定",
+          "edition": "霓虹雷达",
+          "model": "DeepSeek V4.1 Flash 1214 Max",
+          "modelNote": "会话日志模型为 cchub / deepseek-v4.1-flash-1214，推理档位 max",
+          "agent": "DeepSeek Harness",
+          "date": "2026-12-15 00:15:17 PST",
+          "duration": "54 分 41 秒",
+          "durationNote": "独立会话从开工计至首次交付，包含制作、渲染与自验；目录接入不计入。",
+          "tokens": "53,587,271",
+          "tokensNote": "含缓存读取",
+          "src": "videos/target-locked/target-locked-deepseek-720p.mp4",
+          "poster": "videos/target-locked/poster-deepseek.webp"
+        },
+        {
           "id": "scan-lock",
           "label": "目标扫描捕获锁定",
           "edition": "星巡",
@@ -3962,6 +4115,23 @@
           "projectZip": "https://github.com/WiseWong6/wise-prompt-eval/releases/download/projects-v1/scan-lock-project.zip",
           "source": "GitHub @WiseWong6/wise-motion",
           "sourceUrl": "https://github.com/WiseWong6/wise-motion/blob/main/references/effects/hud-acquisition-sequence.md",
+          "silent": true,
+          "prompt": "请使用 Remotion 实现以下动效，交付可预览并可渲染为 MP4 的完整工程。按以下文字定义画面与动作，所有运动由当前帧和帧率计算；同一帧始终呈现相同画面，随机序列使用固定种子并能按帧复现。\n\n# 动效说明\n\n目标扫描捕获锁定\n\n# 整体意图\n\n组合片段；把搜寻、发现、聚焦与锁定组织成可拆解的完整界面动效\n\n# 画面与对象\n\n中心地球与五层圆弧、一百二十刻度、左右读数仪表、定位轨迹、热力格、频谱、字符流与中心红准星\n\n# 构图与配色\n\n16:9，1066×600设计坐标等比缩放；黑色背景，明亮银白#e5ebf2主线与纯白高光，锁定后重点变为红色#ff434d；球心(533,300)、左右栏x=52和848；细线网格与小字号等宽读数；银白主线提高不透明度，金属渐变扩大纯白区域并带局部柔光，面板内容左右向内收10；左侧接收强度、遥测仪表采用完整闭框，顶部名称为星巡，其余栏目文案改为轨迹定位、通道占比、回波热力、频段能量、遥测链路，主状态为锁定目标；接收强度采用填充面积曲线，回波热力采用八列五行矩阵；遥测短条替换为三组弧形仪表，雷达圆盘替换为七点轨迹图，双波形替换为三类通道占比分区；中央保留地球开场，锁定定格改为地中海、意大利一带；使用狙击镜式十字准星、测距刻度和中心红点，锁定目标状态与坐标位于下方\n\n# 起始状态\n\n黑色画面上各组银白线与刻度正在建立\n\n# 动作步骤\n\n1. 环圈先展开，接收强度曲线与两翼数据面板依次显现\n\n2. 地球轮廓和扫描光束进入，斜距变化；捕获后视角推近、金属银切为红色\n\n3. 狙击镜准星与锁定目标状态稳定，最后所有界面退出，横线收短并熄灭\n\n# 时间\n\n3.73 秒的片段；结束画面按最后一步及收尾说明呈现。\n\n# 动作时钟\n\nt 为动作秒数 = 当前帧 / 帧率 × 1；正文中未另注明设计时钟 u 的阶段秒数、间隔、运动速度和频率按此 1 倍动作时钟计算。总时长、下方时间安排和图层表为实际播放秒数，不再次变速。\n\n# 时间口径补充\n\n总长3.733334秒，保留固定读数刷新与51柱频谱采样；下列各组时间可重叠，不是十四次镜头切换\n\n# 动作节拍\n\n本段局部0–3.733秒；按各图层给定时间接续\n\n# 衔接关系\n\n圆弧与外围读数先建立，扫描球面逐渐推近，2.1秒起准星变红锁定；锁定时地理区域与数值同步停稳，最后同一界面收线\n\n# 收尾状态\n\n3.41665–3.57秒收线退出，末尾保持黑场\n\n# 需要保留\n\n0.12–0.53秒展环，0.4–0.75秒显现面板，0.66–0.99秒显现球体，2.22–2.40秒锁定，3.41665秒界面隐去并收短中心横线，3.57秒全部熄灭；2.22至2.72秒平滑聚焦同一份国家轮廓至3.6倍，目标为北纬42°30′、东经12°30′，完成后静止；中央放大1.24倍，两侧围绕自身栏心放大1.04倍\n\n# 实现限制\n\n不加入片外介绍，不把各图层改成互不关联的循环，不截取图像代替绘制\n\n# 组成图层\n\n（实际播放秒数，正文参数按动作时钟）\n\n标题与边角 · 0.15–3.42 秒：顶栏状态、时间与四角边线\n\n环圈分层展开 · 0.00–3.42 秒：五层圆弧沿周长展开，一百二十根刻度依次建立；短弧不同向缓转\n\n球面扫描推近 · 0.60–3.42 秒：地球与扫描光束保持不变，锁定时平滑推近地中海、意大利一带，地图停稳并淡出扫描光束\n\n面积曲线推进 · 0.35–3.42 秒：接收强度曲线向右展开，半透明面积随曲线填充，显示当前强度与采样窗口\n\n斜距递减与变倍 · 0.80–3.42 秒：斜距先滚码，再缓降，锁定时迅速减小；倍率上升且视场收窄，保留前导零\n\n弧形仪表联动 · 0.80–3.42 秒：方位、仰角与信噪比驱动三组弧形仪表，亮弧与白色端点按各自量程推进，数值居中显示\n\n轨迹逐点定位 · 0.75–3.42 秒：轨迹依次连接七个采样点，白色菱形带着投影线前进；到达末端后显示已定位并停稳\n\n通道占比分区 · 0.80–3.42 秒：矩形按主波、杂波与底噪占比分区，面积和读数同步变化；锁定后稳定在68%、21%与11%\n\n热力矩阵聚焦 · 0.80–3.42 秒：八列五行回波热力格逐渐显现，强信号向固定单元集中，锁定后描亮峰值格\n\n频谱柱列跳动 · 0.80–3.42 秒：五十一根细柱按固定采样时钟改变高度，保留高低峰与共同基线\n\n链路字符刷新 · 0.80–3.42 秒：五行九列十六进制字符按固定时钟刷新，十二格链路指示按顺序点亮\n\n准星锁定变色 · 2.10–3.42 秒：圆形镜缘与十字测距准星显现，中心红点对准目标；锁定目标与坐标移到下方，保持瞄准中心清楚\n\n外围读数与标尺 · 0.12–3.42 秒：倍率、视场、航向、俯仰和底部标尺随统一时间更新\n\n收线退出 · 3.42–3.57 秒：3.41665秒其余界面图层同时隐去，只留下画面中央带红色柔光的细横线；3.41665–3.43332秒横线宽度从970缩至64设计像素，随后保持短线；3.51665–3.57秒短线平滑淡至透明，3.57秒后只保留#060709近黑底色"
+        },
+        {
+          "id": "deepseek-harness-xingxun",
+          "label": "星巡 · 目标扫描捕获锁定",
+          "edition": "星巡",
+          "model": "DeepSeek V4.1 Flash 1214 Max",
+          "modelNote": "会话日志模型为 cchub / deepseek-v4.1-flash-1214，推理档位 max",
+          "agent": "DeepSeek Harness",
+          "date": "2026-12-15 00:28:59 PST",
+          "duration": "43 分 32 秒",
+          "durationNote": "独立会话从开工计至首次交付，包含制作、渲染与自验；目录接入不计入。",
+          "tokens": "43,834,242",
+          "tokensNote": "含缓存读取",
+          "src": "videos/scan-lock/scan-lock-deepseek-720p.mp4",
+          "poster": "videos/scan-lock/poster-deepseek.webp",
           "silent": true,
           "prompt": "请使用 Remotion 实现以下动效，交付可预览并可渲染为 MP4 的完整工程。按以下文字定义画面与动作，所有运动由当前帧和帧率计算；同一帧始终呈现相同画面，随机序列使用固定种子并能按帧复现。\n\n# 动效说明\n\n目标扫描捕获锁定\n\n# 整体意图\n\n组合片段；把搜寻、发现、聚焦与锁定组织成可拆解的完整界面动效\n\n# 画面与对象\n\n中心地球与五层圆弧、一百二十刻度、左右读数仪表、定位轨迹、热力格、频谱、字符流与中心红准星\n\n# 构图与配色\n\n16:9，1066×600设计坐标等比缩放；黑色背景，明亮银白#e5ebf2主线与纯白高光，锁定后重点变为红色#ff434d；球心(533,300)、左右栏x=52和848；细线网格与小字号等宽读数；银白主线提高不透明度，金属渐变扩大纯白区域并带局部柔光，面板内容左右向内收10；左侧接收强度、遥测仪表采用完整闭框，顶部名称为星巡，其余栏目文案改为轨迹定位、通道占比、回波热力、频段能量、遥测链路，主状态为锁定目标；接收强度采用填充面积曲线，回波热力采用八列五行矩阵；遥测短条替换为三组弧形仪表，雷达圆盘替换为七点轨迹图，双波形替换为三类通道占比分区；中央保留地球开场，锁定定格改为地中海、意大利一带；使用狙击镜式十字准星、测距刻度和中心红点，锁定目标状态与坐标位于下方\n\n# 起始状态\n\n黑色画面上各组银白线与刻度正在建立\n\n# 动作步骤\n\n1. 环圈先展开，接收强度曲线与两翼数据面板依次显现\n\n2. 地球轮廓和扫描光束进入，斜距变化；捕获后视角推近、金属银切为红色\n\n3. 狙击镜准星与锁定目标状态稳定，最后所有界面退出，横线收短并熄灭\n\n# 时间\n\n3.73 秒的片段；结束画面按最后一步及收尾说明呈现。\n\n# 动作时钟\n\nt 为动作秒数 = 当前帧 / 帧率 × 1；正文中未另注明设计时钟 u 的阶段秒数、间隔、运动速度和频率按此 1 倍动作时钟计算。总时长、下方时间安排和图层表为实际播放秒数，不再次变速。\n\n# 时间口径补充\n\n总长3.733334秒，保留固定读数刷新与51柱频谱采样；下列各组时间可重叠，不是十四次镜头切换\n\n# 动作节拍\n\n本段局部0–3.733秒；按各图层给定时间接续\n\n# 衔接关系\n\n圆弧与外围读数先建立，扫描球面逐渐推近，2.1秒起准星变红锁定；锁定时地理区域与数值同步停稳，最后同一界面收线\n\n# 收尾状态\n\n3.41665–3.57秒收线退出，末尾保持黑场\n\n# 需要保留\n\n0.12–0.53秒展环，0.4–0.75秒显现面板，0.66–0.99秒显现球体，2.22–2.40秒锁定，3.41665秒界面隐去并收短中心横线，3.57秒全部熄灭；2.22至2.72秒平滑聚焦同一份国家轮廓至3.6倍，目标为北纬42°30′、东经12°30′，完成后静止；中央放大1.24倍，两侧围绕自身栏心放大1.04倍\n\n# 实现限制\n\n不加入片外介绍，不把各图层改成互不关联的循环，不截取图像代替绘制\n\n# 组成图层\n\n（实际播放秒数，正文参数按动作时钟）\n\n标题与边角 · 0.15–3.42 秒：顶栏状态、时间与四角边线\n\n环圈分层展开 · 0.00–3.42 秒：五层圆弧沿周长展开，一百二十根刻度依次建立；短弧不同向缓转\n\n球面扫描推近 · 0.60–3.42 秒：地球与扫描光束保持不变，锁定时平滑推近地中海、意大利一带，地图停稳并淡出扫描光束\n\n面积曲线推进 · 0.35–3.42 秒：接收强度曲线向右展开，半透明面积随曲线填充，显示当前强度与采样窗口\n\n斜距递减与变倍 · 0.80–3.42 秒：斜距先滚码，再缓降，锁定时迅速减小；倍率上升且视场收窄，保留前导零\n\n弧形仪表联动 · 0.80–3.42 秒：方位、仰角与信噪比驱动三组弧形仪表，亮弧与白色端点按各自量程推进，数值居中显示\n\n轨迹逐点定位 · 0.75–3.42 秒：轨迹依次连接七个采样点，白色菱形带着投影线前进；到达末端后显示已定位并停稳\n\n通道占比分区 · 0.80–3.42 秒：矩形按主波、杂波与底噪占比分区，面积和读数同步变化；锁定后稳定在68%、21%与11%\n\n热力矩阵聚焦 · 0.80–3.42 秒：八列五行回波热力格逐渐显现，强信号向固定单元集中，锁定后描亮峰值格\n\n频谱柱列跳动 · 0.80–3.42 秒：五十一根细柱按固定采样时钟改变高度，保留高低峰与共同基线\n\n链路字符刷新 · 0.80–3.42 秒：五行九列十六进制字符按固定时钟刷新，十二格链路指示按顺序点亮\n\n准星锁定变色 · 2.10–3.42 秒：圆形镜缘与十字测距准星显现，中心红点对准目标；锁定目标与坐标移到下方，保持瞄准中心清楚\n\n外围读数与标尺 · 0.12–3.42 秒：倍率、视场、航向、俯仰和底部标尺随统一时间更新\n\n收线退出 · 3.42–3.57 秒：3.41665秒其余界面图层同时隐去，只留下画面中央带红色柔光的细横线；3.41665–3.43332秒横线宽度从970缩至64设计像素，随后保持短线；3.51665–3.57秒短线平滑淡至透明，3.57秒后只保留#060709近黑底色"
         }
@@ -4040,6 +4210,22 @@
           "silent": true
         },
         {
+          "id": "deepseek-harness-oasis",
+          "label": "MOTION OASIS · 静默画面",
+          "edition": "绿洲",
+          "model": "DeepSeek V4.1 Flash 1214 Max",
+          "modelNote": "会话日志模型为 cchub / deepseek-v4.1-flash-1214，推理档位 max",
+          "agent": "DeepSeek Harness",
+          "date": "2026-12-14 20:12:04 PST",
+          "duration": "46 分 58 秒",
+          "durationNote": "独立会话从开工计至首次交付，包含制作、渲染与自验；目录接入不计入。",
+          "tokens": "53,034,399",
+          "tokensNote": "含缓存读取",
+          "src": "videos/motion-oasis/motion-oasis-deepseek-720p.mp4",
+          "poster": "videos/motion-oasis/poster-deepseek.webp",
+          "silent": true
+        },
+        {
           "id": "bit-city",
           "label": "BIT CITY 微缩智慧城",
           "edition": "BIT CITY",
@@ -4057,6 +4243,22 @@
           "projectZip": "videos/bit-city/project-astra.zip",
           "source": "GitHub @Vincentwei1021",
           "sourceUrl": "https://vincentwei1021.github.io/mg-styles-15/#03-isometric",
+          "prompt": "You are the director, motion designer, engineer and sound designer of ONE 10-second motion-design film.\nThe goal is the most classic, yet most stunning form of this style — award-shortlist / high-end commercial quality. A clean,\ntemplate-looking result is a fail. Benchmarks: Buck, ManvsMachine, Ordinary Folk, Giant Ant, Territory Studio, Apple keynote\nmotion, Pentagram motion identities, top Behance/Motionographer features, top 抖音/B站 designer accounts.\n\n# Style\n等轴 2.5D Isometric / 2.5D\n\n# Output (fixed)\n- 1920×1080, 30 fps, exactly 10.000 s (300 frames), H.264 MP4 with stereo AAC audio (48 kHz), mastered to −14 LUFS\n  integrated, true peak ≤ −1 dBTP. Final file: video.mp4.\n\n# Suggested technical route\nHTML: Three.js OrthographicCamera at true isometric angle + soft shadows + AO (three/addons postprocessing), or SVG with SSR matrix faces\n(You may choose a better route if it clearly raises quality; say why.)\n\n# Creative seed\n「微缩智慧城」An isometric miniature city / data campus that builds itself — the School-of-Motion isometric mograph showpiece.\n- True isometric camera (orthographic, 35.264° elevation, 45° azimuth), no perspective, pastel studio palette (lavender ground, mint, peach, sky blue, white) with soft shadows + ambient occlusion so it reads like a premium Dribbble/Behance hero.\n- 0–2s: ground tiles flip/drop in as a wave from the centre (tiny bounce each);\n- 2–5s: buildings GROW — base lands, walls scaleY from 0 with overshoot, roof caps 2–3 frames later; trees pop; windows light up in sequence;\n- 5–8s: life — cars loop along roads, a little train, drones carrying packets, glowing data streams pulse between buildings, a wind turbine spins; camera does parallel slides (no rotation) with 1 : 0.8 : 0.6 parallax layers (foreground clouds);\n- 8–10s: pull back to reveal the whole island floating in a pastel void; title card set ON the isometric plane (text skewed into iso space) e.g. \"SMART CITY OS\".\nSound: bright plucky tech melody (FM marimba/pluck), soft clicks/pops for every tile/building landing, airy whoosh on the pull-back.\n\nYou are the director: you may change the concept, copy, story beats and brand names if you find a stronger idea, but the result must remain the CANONICAL, instantly-recognisable form of this style and must hit its signature features below.\n\n# Signature features and key techniques (the result is judged against these)\n以 30° 等轴测投影展示微缩世界：小城市、办公室切片、数据机房，无灭点、处处等比。信息密度高又不失可爱，是科技公司架构图动画和 App 功能演示的标配。School of Motion 有专门的 isometric mograph 教程系列。\n视觉特征 30°等角投影, 无透视灭点, 微缩场景, 楼房生长动画, 平行滑轨式运镜\n关键技法 SSR 公式造等轴面：Scale 纵向 86.6% → Shear/skew ±30° → Rotate ∓30°，三个面分别做后拼合\n假 3D 靠图层排序：Z 序=画面 y 坐标，物体沿等轴网格移动时保持 2:1 像素斜率\n楼房'生长'：底面先落位，立面用 scaleY 从 0 拉起 + 顶面延迟 2~3 帧盖上\n运镜是整组平移（无旋转），配合前中后景 1:0.8:0.6 的视差速度\nAE 里可用真 3D 图层+正交相机（无透视）偷懒，Motion Design School 的 Isometric Camera 技巧即此路\n\n# How to work\n1. Treatment. Write down one clear idea: a hook in the first 0.5 s (never open on more than 0.3 s of empty or black), an\n   escalation, one unmistakable hero moment at ~60–75 % of the runtime, and a composed end frame held ~0.8–1.2 s with living\n   micro-motion. Map every signature feature above to a moment. Keep one cue sheet (beats and hit times) that both the\n   picture and the sound read from.\n2. Key frames before motion. Build the look, render stills at 6–10 key times and actually look at them. Each still should be\n   poster-worthy: composition, hierarchy, negative space, type set properly (kerning, line-height, weight contrast, CJK\n   punctuation, ~5 % safe margins). Iterate until nothing looks default, generic, cramped or \"AI-template\".\n3. Motion. Build the choreography and preview at low resolution. Step through the fastest moves frame by frame: spacing,\n   easing, arcs, overlap, anticipation and follow-through, motion blur. No unintended dead spans; the energy follows the music.\n4. Sound. Write genre-correct music and sound design locked to the cue sheet. Check that visual hits land on audio onsets.\n   Master to the output spec.\n5. Final. Render at full resolution (motion blur where apt), then check: exactly 10.00 s, resolution, fps, audio present and at\n   the right loudness, no black frames, no fallback fonts or tofu, no clipped elements at the frame edges, no shimmer on thin\n   lines, no gradient banding. Fix and repeat until you would submit it to a festival.\n6. Write an honest self-critique: what is strongest, what is weakest, what you would do with more time.\n\n# Rules\n- Rendering must be deterministic: every frame is a pure function of time t. Seeded randomness only; physics and particles\n  precomputed or closed-form; no real-time clocks; no state-triggered CSS transitions. A reliable route: a web page that can\n  draw any time t on request, captured frame by frame with a headless browser and encoded with ffmpeg (or a Blender script\n  that renders a PNG sequence).\n- Assets: only CC0 / public domain / OFL / Apache / free-for-commercial-use. Record each source and licence in CREDITS.md.\n  No real brand trademarks; invent brand names.\n- On-screen text must be correct and natural: idiomatic Chinese, proper CJK punctuation, no typos.\n\n# Craft checklist (what a jury looks for)\n- Style authenticity: an expert names the style in one second; every signature technique is present and executed correctly.\n- Motion craft: purposeful easing (no linear unless mechanical by design), overlap and stagger, anticipation and\n  follow-through, arcs, squash and stretch where the style allows, consistent physics, motion blur where apt; transitions\n  carried by elements, not crossfades.\n- Rhythm: hits locked to the music; contrast between busy and calm; no monotony.\n- Design: strong composition, grid, typographic hierarchy, controlled palette; texture and finishing (grain, glow, vignette)\n  only where the style wants it; nothing looks accidental.\n- Technical polish: no jitter (unless intended), no popping, no aliasing, no banding, no fallback fonts, no half-loaded images.\n- Sound: genre-correct, musical, synced, mastered.\n\n# Before you deliver, score yourself honestly\n1–10 on style fidelity, concept wow, motion craft, design & typography, finish & texture, sound & sync, technical\n(6 = template-level, 8 = high-end agency, 9 = award shortlist). Aim for 9; fix whatever scores lowest first.\n\n# Deliver\nvideo.mp4, plus a short report: the concept in two sentences; a beat sheet with timecodes; how each signature feature is\nrealised; the tech route; check numbers (duration, resolution, fps, loudness, true peak); your honest top-3 weaknesses."
+        },
+        {
+          "id": "deepseek-harness-bit-city",
+          "label": "BIT CITY 微缩智慧城",
+          "edition": "BIT CITY",
+          "model": "DeepSeek V4.1 Flash 1214 Max",
+          "modelNote": "会话日志模型为 cchub / deepseek-v4.1-flash-1214，推理档位 max",
+          "agent": "DeepSeek Harness",
+          "date": "2026-12-14 20:51:27 PST",
+          "duration": "1 小时 6 分 31 秒",
+          "durationNote": "独立会话从开工计至首次交付，包含制作、渲染与自验；目录接入不计入。",
+          "tokens": "99,848,582",
+          "tokensNote": "含缓存读取及 1 个子代理",
+          "src": "videos/bit-city/bit-city-deepseek-720p.mp4",
+          "poster": "videos/bit-city/poster-deepseek.webp",
           "prompt": "You are the director, motion designer, engineer and sound designer of ONE 10-second motion-design film.\nThe goal is the most classic, yet most stunning form of this style — award-shortlist / high-end commercial quality. A clean,\ntemplate-looking result is a fail. Benchmarks: Buck, ManvsMachine, Ordinary Folk, Giant Ant, Territory Studio, Apple keynote\nmotion, Pentagram motion identities, top Behance/Motionographer features, top 抖音/B站 designer accounts.\n\n# Style\n等轴 2.5D Isometric / 2.5D\n\n# Output (fixed)\n- 1920×1080, 30 fps, exactly 10.000 s (300 frames), H.264 MP4 with stereo AAC audio (48 kHz), mastered to −14 LUFS\n  integrated, true peak ≤ −1 dBTP. Final file: video.mp4.\n\n# Suggested technical route\nHTML: Three.js OrthographicCamera at true isometric angle + soft shadows + AO (three/addons postprocessing), or SVG with SSR matrix faces\n(You may choose a better route if it clearly raises quality; say why.)\n\n# Creative seed\n「微缩智慧城」An isometric miniature city / data campus that builds itself — the School-of-Motion isometric mograph showpiece.\n- True isometric camera (orthographic, 35.264° elevation, 45° azimuth), no perspective, pastel studio palette (lavender ground, mint, peach, sky blue, white) with soft shadows + ambient occlusion so it reads like a premium Dribbble/Behance hero.\n- 0–2s: ground tiles flip/drop in as a wave from the centre (tiny bounce each);\n- 2–5s: buildings GROW — base lands, walls scaleY from 0 with overshoot, roof caps 2–3 frames later; trees pop; windows light up in sequence;\n- 5–8s: life — cars loop along roads, a little train, drones carrying packets, glowing data streams pulse between buildings, a wind turbine spins; camera does parallel slides (no rotation) with 1 : 0.8 : 0.6 parallax layers (foreground clouds);\n- 8–10s: pull back to reveal the whole island floating in a pastel void; title card set ON the isometric plane (text skewed into iso space) e.g. \"SMART CITY OS\".\nSound: bright plucky tech melody (FM marimba/pluck), soft clicks/pops for every tile/building landing, airy whoosh on the pull-back.\n\nYou are the director: you may change the concept, copy, story beats and brand names if you find a stronger idea, but the result must remain the CANONICAL, instantly-recognisable form of this style and must hit its signature features below.\n\n# Signature features and key techniques (the result is judged against these)\n以 30° 等轴测投影展示微缩世界：小城市、办公室切片、数据机房，无灭点、处处等比。信息密度高又不失可爱，是科技公司架构图动画和 App 功能演示的标配。School of Motion 有专门的 isometric mograph 教程系列。\n视觉特征 30°等角投影, 无透视灭点, 微缩场景, 楼房生长动画, 平行滑轨式运镜\n关键技法 SSR 公式造等轴面：Scale 纵向 86.6% → Shear/skew ±30° → Rotate ∓30°，三个面分别做后拼合\n假 3D 靠图层排序：Z 序=画面 y 坐标，物体沿等轴网格移动时保持 2:1 像素斜率\n楼房'生长'：底面先落位，立面用 scaleY 从 0 拉起 + 顶面延迟 2~3 帧盖上\n运镜是整组平移（无旋转），配合前中后景 1:0.8:0.6 的视差速度\nAE 里可用真 3D 图层+正交相机（无透视）偷懒，Motion Design School 的 Isometric Camera 技巧即此路\n\n# How to work\n1. Treatment. Write down one clear idea: a hook in the first 0.5 s (never open on more than 0.3 s of empty or black), an\n   escalation, one unmistakable hero moment at ~60–75 % of the runtime, and a composed end frame held ~0.8–1.2 s with living\n   micro-motion. Map every signature feature above to a moment. Keep one cue sheet (beats and hit times) that both the\n   picture and the sound read from.\n2. Key frames before motion. Build the look, render stills at 6–10 key times and actually look at them. Each still should be\n   poster-worthy: composition, hierarchy, negative space, type set properly (kerning, line-height, weight contrast, CJK\n   punctuation, ~5 % safe margins). Iterate until nothing looks default, generic, cramped or \"AI-template\".\n3. Motion. Build the choreography and preview at low resolution. Step through the fastest moves frame by frame: spacing,\n   easing, arcs, overlap, anticipation and follow-through, motion blur. No unintended dead spans; the energy follows the music.\n4. Sound. Write genre-correct music and sound design locked to the cue sheet. Check that visual hits land on audio onsets.\n   Master to the output spec.\n5. Final. Render at full resolution (motion blur where apt), then check: exactly 10.00 s, resolution, fps, audio present and at\n   the right loudness, no black frames, no fallback fonts or tofu, no clipped elements at the frame edges, no shimmer on thin\n   lines, no gradient banding. Fix and repeat until you would submit it to a festival.\n6. Write an honest self-critique: what is strongest, what is weakest, what you would do with more time.\n\n# Rules\n- Rendering must be deterministic: every frame is a pure function of time t. Seeded randomness only; physics and particles\n  precomputed or closed-form; no real-time clocks; no state-triggered CSS transitions. A reliable route: a web page that can\n  draw any time t on request, captured frame by frame with a headless browser and encoded with ffmpeg (or a Blender script\n  that renders a PNG sequence).\n- Assets: only CC0 / public domain / OFL / Apache / free-for-commercial-use. Record each source and licence in CREDITS.md.\n  No real brand trademarks; invent brand names.\n- On-screen text must be correct and natural: idiomatic Chinese, proper CJK punctuation, no typos.\n\n# Craft checklist (what a jury looks for)\n- Style authenticity: an expert names the style in one second; every signature technique is present and executed correctly.\n- Motion craft: purposeful easing (no linear unless mechanical by design), overlap and stagger, anticipation and\n  follow-through, arcs, squash and stretch where the style allows, consistent physics, motion blur where apt; transitions\n  carried by elements, not crossfades.\n- Rhythm: hits locked to the music; contrast between busy and calm; no monotony.\n- Design: strong composition, grid, typographic hierarchy, controlled palette; texture and finishing (grain, glow, vignette)\n  only where the style wants it; nothing looks accidental.\n- Technical polish: no jitter (unless intended), no popping, no aliasing, no banding, no fallback fonts, no half-loaded images.\n- Sound: genre-correct, musical, synced, mastered.\n\n# Before you deliver, score yourself honestly\n1–10 on style fidelity, concept wow, motion craft, design & typography, finish & texture, sound & sync, technical\n(6 = template-level, 8 = high-end agency, 9 = award shortlist). Aim for 9; fix whatever scores lowest first.\n\n# Deliver\nvideo.mp4, plus a short report: the concept in two sentences; a beat sheet with timecodes; how each signature feature is\nrealised; the tech route; check numbers (duration, resolution, fps, loudness, true peak); your honest top-3 weaknesses."
         }
       ]
@@ -4240,6 +4442,21 @@
           "src": "videos/waterdrop/waterdrop-1080p.mp4",
           "poster": "videos/waterdrop/poster.webp",
           "projectZip": "https://github.com/WiseWong6/wise-prompt-eval/releases/download/projects-v1/waterdrop-project.zip"
+        },
+        {
+          "id": "deepseek-harness",
+          "label": "37.2 秒录屏 · 交互 HTML 预览",
+          "model": "DeepSeek V4.1 Flash 1214 Max",
+          "modelNote": "会话日志模型为 cchub / deepseek-v4.1-flash-1214，推理档位 max",
+          "agent": "DeepSeek Harness",
+          "date": "2026-12-14 20:51:27 PST",
+          "duration": "1 小时 33 分 2 秒",
+          "durationNote": "主作品为单文件 Three.js 交互 HTML，耗时含制作、录屏与自验。",
+          "tokens": "104,891,305",
+          "tokensNote": "含缓存读取，含会话摘要模型用量",
+          "src": "videos/waterdrop/waterdrop-deepseek-720p.mp4",
+          "poster": "videos/waterdrop/poster-deepseek.webp",
+          "silent": true
         }
       ]
     },
@@ -4296,6 +4513,7 @@
       "workDir": "videos/orbit-2056",
       "variants": [
         {
+          "id": "orbit-2056",
           "model": "GPT-6.3 Astra Ultra",
           "agent": "Codex",
           "date": "2026-12-13 07:05:12 PST",
@@ -4306,6 +4524,20 @@
           "src": "videos/orbit-2056/orbit-2056-1080p.mp4",
           "poster": "videos/orbit-2056/poster.webp",
           "projectZip": "videos/orbit-2056/project-astra.zip"
+        },
+        {
+          "id": "deepseek-harness",
+          "label": "LUMEN 2056 · 未来手机",
+          "model": "DeepSeek V4.1 Flash 1214 Max",
+          "modelNote": "会话日志模型为 cchub / deepseek-v4.1-flash-1214，推理档位 max",
+          "agent": "DeepSeek Harness",
+          "date": "2026-12-15 01:36:46 PST",
+          "duration": "1 小时 27 分 28 秒",
+          "durationNote": "独立会话从开工计至首次交付，包含制作、渲染与自验；目录接入不计入。",
+          "tokens": "181,719,767",
+          "tokensNote": "含缓存读取及 2 个子代理",
+          "src": "videos/orbit-2056/orbit-2056-deepseek-720p.mp4",
+          "poster": "videos/orbit-2056/poster-deepseek.webp"
         }
       ]
     },
@@ -4322,6 +4554,7 @@
       "workDir": "videos/frame-by-frame",
       "variants": [
         {
+          "id": "frame-by-frame",
           "model": "GPT-6.3 Astra Ultra",
           "agent": "Codex",
           "date": "2026-12-13 21:41:57 PST",
@@ -4331,6 +4564,20 @@
           "src": "videos/frame-by-frame/frame-by-frame-astra.mp4",
           "poster": "videos/frame-by-frame/poster-astra.webp",
           "projectZip": "videos/frame-by-frame/project-astra.zip"
+        },
+        {
+          "id": "deepseek-harness",
+          "label": "Frame by Frame · 课程宣传片",
+          "model": "DeepSeek V4.1 Flash 1214 Max",
+          "modelNote": "会话日志模型为 cchub / deepseek-v4.1-flash-1214，推理档位 max",
+          "agent": "DeepSeek Harness",
+          "date": "2026-12-15 00:32:15 PST",
+          "duration": "40 分 27 秒",
+          "durationNote": "首轮按提示词询问输入（12 秒），20:20 以原会话恢复完成；耗时为两轮实际用时合计，不含等待输入时间。",
+          "tokens": "35,588,581",
+          "tokensNote": "含缓存读取（含首轮输入询问与恢复后会话）",
+          "src": "videos/frame-by-frame/frame-by-frame-deepseek.mp4",
+          "poster": "videos/frame-by-frame/poster-deepseek.webp"
         }
       ]
     },
@@ -4347,6 +4594,7 @@
       "workDir": "videos/savor",
       "variants": [
         {
+          "id": "savor",
           "model": "GPT-6.3 Astra Ultra",
           "agent": "Codex",
           "date": "2026-12-13 21:43:20 PST",
@@ -4356,6 +4604,20 @@
           "src": "videos/savor/savor-astra.mp4",
           "poster": "videos/savor/poster-astra.webp",
           "projectZip": "videos/savor/project-astra.zip"
+        },
+        {
+          "id": "deepseek-harness",
+          "label": "Savor · 点餐发布片",
+          "model": "DeepSeek V4.1 Flash 1214 Max",
+          "modelNote": "会话日志模型为 cchub / deepseek-v4.1-flash-1214，推理档位 max",
+          "agent": "DeepSeek Harness",
+          "date": "2026-12-15 00:32:29 PST",
+          "duration": "1 小时 18 分 20 秒",
+          "durationNote": "独立会话从开工计至首次交付，包含制作、渲染与自验；目录接入不计入。",
+          "tokens": "91,051,211",
+          "tokensNote": "含缓存读取",
+          "src": "videos/savor/savor-deepseek-720p.mp4",
+          "poster": "videos/savor/poster-deepseek.webp"
         }
       ]
     },
@@ -4398,6 +4660,7 @@
       "workDir": "videos/orbit-render",
       "variants": [
         {
+          "id": "orbit-render",
           "model": "GPT-6.3 Astra Ultra",
           "agent": "Codex",
           "date": "2026-12-13 22:11:18 PST",
@@ -4406,8 +4669,21 @@
           "tokensNote": "含缓存读取",
           "src": "videos/orbit-render/orbit-render-astra.mp4",
           "poster": "videos/orbit-render/poster-astra.webp",
-          "projectZip": "videos/orbit-render/project-astra.zip",
-          "notice": "输入为 orbit、橙色与 120 BPM 配乐"
+          "projectZip": "videos/orbit-render/project-astra.zip"
+        },
+        {
+          "id": "deepseek-harness",
+          "label": "Orbit 一键渲染 · wise-prompt-eval",
+          "model": "DeepSeek V4.1 Flash 1214 Max",
+          "modelNote": "会话日志模型为 cchub / deepseek-v4.1-flash-1214，推理档位 max",
+          "agent": "DeepSeek Harness",
+          "date": "2026-12-15 00:53:38 PST",
+          "duration": "35 分 28 秒",
+          "durationNote": "首轮按提示词询问输入（12 秒），20:22 以原会话恢复完成；耗时为两轮实际用时合计，不含等待输入时间。",
+          "tokens": "27,493,735",
+          "tokensNote": "含缓存读取（含首轮输入询问与恢复后会话）",
+          "src": "videos/orbit-render/orbit-render-deepseek-1440p.mp4",
+          "poster": "videos/orbit-render/poster-deepseek.webp"
         }
       ]
     },
@@ -4477,6 +4753,7 @@
       "workDir": "videos/ploop",
       "variants": [
         {
+          "id": "ploop",
           "model": "GPT-6.3 Astra Ultra",
           "agent": "Codex",
           "date": "2026-12-13 21:43:20 PST",
@@ -4486,6 +4763,20 @@
           "src": "videos/ploop/ploop-astra.mp4",
           "poster": "videos/ploop/poster-astra.webp",
           "projectZip": "videos/ploop/project-astra.zip"
+        },
+        {
+          "id": "deepseek-harness",
+          "label": "FLOOM · Liquid Genesis",
+          "model": "DeepSeek V4.1 Flash 1214 Max",
+          "modelNote": "会话日志模型为 cchub / deepseek-v4.1-flash-1214，推理档位 max",
+          "agent": "DeepSeek Harness",
+          "date": "2026-12-14 21:34:38 PST",
+          "duration": "58 分 25 秒",
+          "durationNote": "独立会话从开工计至首次交付，包含制作、渲染与自验；目录接入不计入。",
+          "tokens": "59,406,131",
+          "tokensNote": "含缓存读取",
+          "src": "videos/ploop/ploop-deepseek-720p.mp4",
+          "poster": "videos/ploop/poster-deepseek.webp"
         }
       ]
     },
@@ -4502,6 +4793,7 @@
       "workDir": "videos/avrelune",
       "variants": [
         {
+          "id": "avrelune",
           "model": "GPT-6.3 Astra Ultra",
           "agent": "Codex",
           "date": "2026-12-13 22:12:19 PST",
@@ -4511,6 +4803,20 @@
           "src": "videos/avrelune/avrelune-astra.mp4",
           "poster": "videos/avrelune/poster-astra.webp",
           "projectZip": "videos/avrelune/project-astra.zip"
+        },
+        {
+          "id": "deepseek-harness",
+          "label": "ATELIER LIGNA",
+          "model": "DeepSeek V4.1 Flash 1214 Max",
+          "modelNote": "会话日志模型为 cchub / deepseek-v4.1-flash-1214，推理档位 max",
+          "agent": "DeepSeek Harness",
+          "date": "2026-12-14 23:23:20 PST",
+          "duration": "26 分 53 秒",
+          "durationNote": "曾暂停一次；耗时为 15:23 恢复后至交付的实际用时，不含暂停前约 10 分钟。",
+          "tokens": "28,056,792",
+          "tokensNote": "含缓存读取（含暂停前首轮与恢复后会话）",
+          "src": "videos/avrelune/avrelune-deepseek-720p.mp4",
+          "poster": "videos/avrelune/poster-deepseek.webp"
         }
       ]
     },
@@ -4527,6 +4833,7 @@
       "workDir": "videos/voluvi",
       "variants": [
         {
+          "id": "voluvi",
           "model": "GPT-6.3 Astra Ultra",
           "agent": "Codex",
           "date": "2026-12-13 22:27:18 PST",
@@ -4537,6 +4844,20 @@
           "src": "videos/voluvi/voluvi-astra.mp4",
           "poster": "videos/voluvi/poster-astra.webp",
           "projectZip": "videos/voluvi/project-astra.zip"
+        },
+        {
+          "id": "deepseek-harness",
+          "label": "MORNING LETTER · 朝信",
+          "model": "DeepSeek V4.1 Flash 1214 Max",
+          "modelNote": "会话日志模型为 cchub / deepseek-v4.1-flash-1214，推理档位 max",
+          "agent": "DeepSeek Harness",
+          "date": "2026-12-14 20:51:27 PST",
+          "duration": "43 分 11 秒",
+          "durationNote": "独立会话从开工计至首次交付，包含制作、渲染与自验；目录接入不计入。",
+          "tokens": "35,017,370",
+          "tokensNote": "含缓存读取",
+          "src": "videos/voluvi/voluvi-deepseek-720p.mp4",
+          "poster": "videos/voluvi/poster-deepseek.webp"
         }
       ]
     },
@@ -4579,6 +4900,7 @@
       "workDir": "videos/tanstack-ai",
       "variants": [
         {
+          "id": "tanstack-ai",
           "model": "GPT-6.3 Astra Ultra",
           "agent": "Codex",
           "date": "2026-12-13 23:14:22 PST",
@@ -4587,8 +4909,21 @@
           "tokensNote": "含缓存读取",
           "src": "videos/tanstack-ai/tanstack-ai-astra.mp4",
           "poster": "videos/tanstack-ai/poster-astra.webp",
-          "projectZip": "videos/tanstack-ai/project-astra.zip",
-          "notice": "按原题制作 15 秒版本"
+          "projectZip": "videos/tanstack-ai/project-astra.zip"
+        },
+        {
+          "id": "deepseek-harness",
+          "label": "TanStack AI · 15 秒发布片",
+          "model": "DeepSeek V4.1 Flash 1214 Max",
+          "modelNote": "会话日志模型为 cchub / deepseek-v4.1-flash-1214，推理档位 max",
+          "agent": "DeepSeek Harness",
+          "date": "2026-12-15 00:54:12 PST",
+          "duration": "42 分 32 秒",
+          "durationNote": "独立会话从开工计至首次交付，包含制作、渲染与自验；目录接入不计入。",
+          "tokens": "40,384,898",
+          "tokensNote": "含缓存读取",
+          "src": "videos/tanstack-ai/tanstack-ai-deepseek-720p.mp4",
+          "poster": "videos/tanstack-ai/poster-deepseek.webp"
         }
       ]
     },
@@ -4605,6 +4940,7 @@
       "workDir": "videos/prompt-motion",
       "variants": [
         {
+          "id": "prompt-motion",
           "model": "GPT-6.3 Astra Ultra",
           "agent": "Codex",
           "date": "2026-12-13 23:14:58 PST",
@@ -4614,6 +4950,20 @@
           "src": "videos/prompt-motion/prompt-motion-astra.mp4",
           "poster": "videos/prompt-motion/poster-astra.webp",
           "projectZip": "videos/prompt-motion/project-astra.zip"
+        },
+        {
+          "id": "deepseek-harness",
+          "label": "Prompt Motion · 作品墙",
+          "model": "DeepSeek V4.1 Flash 1214 Max",
+          "modelNote": "会话日志模型为 cchub / deepseek-v4.1-flash-1214，推理档位 max",
+          "agent": "DeepSeek Harness",
+          "date": "2026-12-15 01:09:59 PST",
+          "duration": "1 小时 44 分 56 秒",
+          "durationNote": "独立会话从开工计至首次交付，包含制作、渲染与自验；目录接入不计入。",
+          "tokens": "110,808,458",
+          "tokensNote": "含缓存读取、会话摘要及 1 个子代理",
+          "src": "videos/prompt-motion/prompt-motion-deepseek-720p.mp4",
+          "poster": "videos/prompt-motion/poster-deepseek.webp"
         }
       ]
     },
