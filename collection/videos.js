@@ -126,7 +126,8 @@ window.CITY_COLLECTION_VIDEOS =
     "subtitle": "《吉祥物奇遇记》· Clawd Compiles a World · 60 秒无对白 3D 吉祥物短片",
     "source": "X @LexnLin（snapdesign.app 收录）",
     "sourceUrl": "https://www.snapdesign.app/opus-5-5/lexnlin-2110389810258968965",
-    "poster": "videos/clawd-compiles-a-world/poster.webp",
+    "poster": "videos/clawd-compiles-a-world/poster-deepseek.webp",
+    "coverVariant": "deepseek-harness-clawd",
     "promptHighlights": [
       "Claude mascot, Clawd",
       "Claude Code terminals",
