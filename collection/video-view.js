@@ -409,6 +409,7 @@
   function select(video, saved = null) {
     if (current === video) return;
     pauseAll();
+    stack.scrollTop = 0;
     current = video;
     const variants = variantsOf(video);
     const restored = variants?.filter((item) => saved?.variants?.includes(item.id));

@@ -2929,8 +2929,8 @@
 
   // 默认勾选的版本：只要有多个版本就全部勾上，打开作品即可看到并排对比。
   // 单版本作品保持原样。左栏模型筛选只管列表，不影响勾选。
-  // 版本很多时只勾前 DEFAULT_COMPARE_MAX 个不同版本：展台按勾选数上下均分，
-  // 再多就只剩一条细缝，看不出对比。
+  // 版本很多时只勾前 DEFAULT_COMPARE_MAX 个不同版本；展台同屏显示 3 个，
+  // 勾选更多时可在展台内纵向滚动。
   const DEFAULT_COMPARE_MAX = 4;
   function defaultVariantIds(work) {
     const variants = orderedVariants(work);
@@ -3350,7 +3350,7 @@
       : `共 ${WORKS.length} 件收藏`;
   }
 
-  // ── 中间展台：一个 3:4 竖版画布，按选中数量分成等高横条 ──────────
+  // ── 中间展台：一个 3:4 竖版画布，同屏最多三条等高横条，超出可滚动 ──
   // 每条是一份独立场景（模型 + 提示词相同，实现不同），画布左上角标出模型名，
   // 右上角是该场景自己的下载与新窗口打开。场景数据相同就复用节点，不会重新加载。
   function createPane(display) {
@@ -3652,6 +3652,7 @@
     const settings = options || {};
     const work = WORKS.find((item) => item.id === id) || WORKS[0];
     if (!work) return;
+    const workChanged = currentId !== work.id;
 
     const pending = isPromptOnly(work);
     const variants = orderedVariants(work);
@@ -3713,6 +3714,7 @@
     } else {
       hidePromptOnly();
       renderPanes(displays);
+      if (workChanged) panesEl.scrollTop = 0;
       viewerHint.hidden = displays.some((display) => display.showViewerHint === false);
     }
 

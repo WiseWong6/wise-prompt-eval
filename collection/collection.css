@@ -911,7 +911,7 @@ html[data-theme="light"] .apple-pulse-dot {
   container-type: size;
 }
 
-/* 展台固定 3:4 竖版：勾选 1 / 2 / 3 个模型时，上下均分成 1 / 2 / 3 行。 */
+/* 展台固定 3:4 竖版：同屏最多显示 3 行，勾选更多版本时在展台内纵向滚动。 */
 .viewer {
   position: relative;
   width: 100%;
@@ -937,18 +937,39 @@ html[data-theme="light"] .apple-pulse-dot {
   flex-direction: column;
   gap: 1px;
   background: var(--border);
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 .panes[data-count="0"] {
   display: none;
 }
 
+.panes::-webkit-scrollbar {
+  width: 6px;
+}
+
+.panes::-webkit-scrollbar-thumb {
+  border-radius: 99px;
+  background: var(--scroll-thumb);
+}
+
+.panes::-webkit-scrollbar-track {
+  background: transparent;
+}
+
 .pane {
   position: relative;
-  flex: 1 1 0;
+  flex: 0 0 calc((100% - 2px) / 3);
   min-height: 0;
   overflow: hidden;
   background: #cfe5dd;
+}
+
+.panes[data-count="1"] .pane,
+.panes[data-count="2"] .pane {
+  flex: 1 1 0;
 }
 
 .pane-scene {
@@ -2205,4 +2226,3 @@ html[data-section="video"] #video-list {
     transform: translateX(-50%);
   }
 }
-
