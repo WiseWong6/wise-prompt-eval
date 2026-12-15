@@ -1,15 +1,15 @@
 #!/usr/bin/env node
-// 微缩提示词评测目录的取数与按需下载脚本：
-// 1) 独立安装模式：读取本技能内联的 assets/catalog.json 与 assets/thumbs-*.json，
-//    检索、看缩略图对比、取完整提示词 100% 离线可用；仅单文件 HTML 源码按需从多镜像拉取。
-// 2) 本地仓库模式：自动回退读取仓库根目录的 collection/collection.js 与本地 works/ 文件。
+// 提示词风格库（微缩 3D 场景 + AI 编程视频）的检索、展示与按需下载脚本：
+// 1) 独立安装模式：读取本技能内联的 assets/catalog.json（可选 assets/thumbs-*.json），
+//    检索、查看指标与获取完整提示词 100% 离线可用；缩略图、HTML 源码、视频成片与 Releases 工程包按需拉取。
+// 2) 本地仓库模式：自动识别仓库根目录的 works/ 与 videos/ 本地文件；缺失 catalog.json 时回退读取 collection/*.js。
 //
 // 用法（任意工作目录执行）：
-//   node "<技能目录>/scripts/catalog.js" index
-//   node "<技能目录>/scripts/catalog.js" grep <词> [<词> …] [--all]
+//   node "<技能目录>/scripts/catalog.js" index [--kind miniature|video]
+//   node "<技能目录>/scripts/catalog.js" grep <词> [<词> …] [--kind miniature|video] [--all]
 //   node "<技能目录>/scripts/catalog.js" show <作品id> [<作品id> …] [--fetch-thumbs] [--base <URL前缀>]
-//   node "<技能目录>/scripts/catalog.js" prompt <作品id>
-//   node "<技能目录>/scripts/catalog.js" code <作品id> [--out-dir <目标目录>] [--variant <序号或模型名>] [--base <URL前缀>]
+//   node "<技能目录>/scripts/catalog.js" prompt <作品id> [--variant <序号或模型名或版本名>]
+//   node "<技能目录>/scripts/catalog.js" code <作品id> [--out-dir <目标目录>] [--variant <序号或模型名或版本名>] [--base <URL前缀>]
 
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import os from "node:os";
@@ -41,8 +41,43 @@ const MISSING = "未记录";
 const GREP_LIMIT = 30;
 
 function hasLocalRepo() {
-  return existsSync(path.join(REPO_ROOT, "collection/collection.js"))
-    && existsSync(path.join(REPO_ROOT, "works"));
+  return (
+    existsSync(path.join(REPO_ROOT, "collection/collection.js"))
+    && existsSync(path.join(REPO_ROOT, "works"))
+  ) || (
+    existsSync(path.join(REPO_ROOT, "collection/videos.js"))
+    && existsSync(path.join(REPO_ROOT, "videos"))
+  );
+}
+
+function normalizeWork(raw, defaultKind = "miniature") {
+  const kind = raw.kind || defaultKind;
+  if (kind === "video") {
+    const variants = Array.isArray(raw.variants) && raw.variants.length
+      ? raw.variants
+      : [{
+        model: raw.model,
+        modelNote: raw.modelNote,
+        agent: raw.agent,
+        date: raw.date,
+        duration: raw.duration,
+        durationNote: raw.durationNote,
+        tokens: raw.tokens,
+        tokensNote: raw.tokensNote,
+        src: raw.src,
+        poster: raw.poster,
+        projectZip: raw.projectZip,
+        notice: raw.notice,
+        silent: raw.silent
+      }];
+    return {
+      ...raw,
+      kind: "video",
+      workDir: raw.workDir || `videos/${raw.id}`,
+      variants
+    };
+  }
+  return { ...raw, kind: "miniature" };
 }
 
 function loadWorks() {
@@ -50,39 +85,94 @@ function loadWorks() {
     const raw = JSON.parse(readFileSync(BUNDLED_CATALOG, "utf8"));
     const works = Array.isArray(raw) ? raw : raw.works;
     if (!Array.isArray(works)) throw new Error("assets/catalog.json 格式异常：缺少 works 数组");
-    return works.filter((work) => Array.isArray(work.variants) && work.variants.length);
+    return works
+      .map((work) => normalizeWork(work))
+      .filter((work) => Array.isArray(work.variants) && work.variants.length);
   }
   if (!hasLocalRepo()) {
     throw new Error("未找到 assets/catalog.json，且当前目录不在完整评测仓库内");
   }
-  const context = { window: {}, console };
-  vm.createContext(context);
-  const pendingPath = path.join(REPO_ROOT, "collection/pending-works.js");
-  if (existsSync(pendingPath)) {
-    vm.runInContext(readFileSync(pendingPath, "utf8"), context);
+
+  const all = [];
+  const collectionPath = path.join(REPO_ROOT, "collection/collection.js");
+  if (existsSync(collectionPath)) {
+    const context = { window: {}, console };
+    vm.createContext(context);
+    const pendingPath = path.join(REPO_ROOT, "collection/pending-works.js");
+    if (existsSync(pendingPath)) {
+      vm.runInContext(readFileSync(pendingPath, "utf8"), context);
+    }
+    const source = readFileSync(collectionPath, "utf8");
+    const cut = source.indexOf(DATA_END);
+    if (cut < 0) {
+      throw new Error("collection/collection.js 里找不到数据段结束标记（const $ = …），请同步更新本脚本的 DATA_END");
+    }
+    const miniatures = vm.runInContext(source.slice(0, cut) + "\n  return WORKS;\n})();\n", context);
+    for (const work of miniatures) {
+      if (Array.isArray(work.variants) && work.variants.length) {
+        all.push(normalizeWork(work, "miniature"));
+      }
+    }
   }
-  const source = readFileSync(path.join(REPO_ROOT, "collection/collection.js"), "utf8");
-  const cut = source.indexOf(DATA_END);
-  if (cut < 0) {
-    throw new Error("collection/collection.js 里找不到数据段结束标记（const $ = …），请同步更新本脚本的 DATA_END");
+
+  const videosPath = path.join(REPO_ROOT, "collection/videos.js");
+  if (existsSync(videosPath)) {
+    const context = { window: {}, console };
+    vm.createContext(context);
+    vm.runInContext(readFileSync(videosPath, "utf8"), context);
+    const videos = context.window.CITY_COLLECTION_VIDEOS;
+    if (Array.isArray(videos)) {
+      for (const video of videos) {
+        all.push(normalizeWork(video, "video"));
+      }
+    }
   }
-  const works = vm.runInContext(source.slice(0, cut) + "\n  return WORKS;\n})();\n", context);
-  return works.filter((work) => Array.isArray(work.variants) && work.variants.length);
+
+  return all;
 }
 
+function normalizeKindFilter(value) {
+  if (!value) return "";
+  const v = String(value).trim().toLowerCase();
+  if (v === "all" || v === "全部") return "";
+  if (v === "miniature" || v === "miniatures" || v === "微缩" || v === "微缩3d") return "miniature";
+  if (v === "video" || v === "videos" || v === "视频") return "video";
+  throw new Error(`未知的 --kind 取值「${value}」，可选：miniature（微缩）、video（视频）、all（全部）`);
+}
+
+function filterByKind(works, kindFilter) {
+  const kind = normalizeKindFilter(kindFilter);
+  return kind ? works.filter((work) => work.kind === kind) : works;
+}
+
+const kindLabel = (work) => (work.kind === "video" ? "视频" : "微缩");
+const isHttpUrl = (value) => /^https?:\/\//i.test(String(value || "").trim());
+
 function resolveAsset(work, relative) {
-  const value = relative || "";
+  const value = String(relative || "").trim();
   if (!value) return "";
   const base = work && work.workDir ? String(work.workDir).replace(/\/$/, "") : "";
-  return !base || /^(?:https?:|data:|\/|works\/)/i.test(value) ? value : `${base}/${value}`;
+  return !base || /^(?:https?:|data:|\/|works\/|videos\/)/i.test(value) ? value : `${base}/${value}`;
 }
 
 function variantThumb(work, variant) {
+  if (work.kind === "video") {
+    return resolveAsset(work, variant.poster || work.poster || variant.thumb || work.thumb);
+  }
   const original = variant === work.variants[0];
   return resolveAsset(work, variant.thumb || (original && work.thumb) || variant.poster);
 }
 
 function orderedVariants(work) {
+  if (work.kind === "video") {
+    if (work.coverVariant) {
+      const primary = work.variants.find((item) => item.id === work.coverVariant);
+      if (primary) {
+        return [primary, ...work.variants.filter((item) => item !== primary)];
+      }
+    }
+    return work.variants.slice();
+  }
   const primary = work.variants.find((item) => /^GPT(?:[-\s]|$)/i.test(item.model)) || work.variants[0];
   return work.variants.length < 2 ? work.variants.slice() : [primary, ...work.variants.filter((item) => item !== primary)];
 }
@@ -94,13 +184,18 @@ const millionsFormat = new Intl.NumberFormat("en-US", {
   maximumFractionDigits: 2
 });
 
-function formatTokens(value) {
+function formatTokens(value, extraNote = "") {
   const raw = String(value ?? "").trim();
+  const extra = String(extraNote ?? "").trim();
+  const appendExtra = (base) => {
+    if (!extra || base.includes(extra)) return base;
+    return /[（(]/.test(base) ? `${base}，${extra}` : `${base}（${extra}）`;
+  };
   const match = raw.match(/^(\d[\d,\s]*(?:\.\d+)?)\s*([KMB]?)\s*(?:tokens?\s*)?([（(].*[）)])?$/i);
-  if (!match) return raw || MISSING;
+  if (!match) return appendExtra(raw || MISSING);
   const [, number, unit, note = ""] = match;
   const tokens = Number(number.replace(/[,\s]/g, "")) * tokensPerUnit[unit.toUpperCase()];
-  return `${millionsFormat.format(tokens / tokensPerUnit.M)}M${note}`;
+  return appendExtra(`${millionsFormat.format(tokens / tokensPerUnit.M)}M${note}`);
 }
 
 function formatDuration(variant) {
@@ -187,6 +282,16 @@ function existingLocalPath(relative) {
   return "";
 }
 
+async function fetchUrlToLocal(url, targetPath, fallbackPath = "", timeoutMs = 60_000) {
+  const res = await fetch(url, { signal: AbortSignal.timeout(timeoutMs), redirect: "follow" });
+  if (!res.ok) {
+    throw new Error(`HTTP ${res.status} (${url})`);
+  }
+  const buf = Buffer.from(await res.arrayBuffer());
+  const savedPath = writeWithFallback(targetPath, buf, fallbackPath);
+  return { targetPath: savedPath, bytes: buf.length, url };
+}
+
 async function fetchToLocal(relative, targetPath, remoteBases, fallbackPath = "") {
   const rel = cleanRel(relative);
   const bases = Array.isArray(remoteBases) ? remoteBases : [remoteBases];
@@ -194,16 +299,9 @@ async function fetchToLocal(relative, targetPath, remoteBases, fallbackPath = ""
   for (const base of bases) {
     const url = `${base}${encodePath(rel)}`;
     try {
-      const res = await fetch(url, { signal: AbortSignal.timeout(20_000) });
-      if (!res.ok) {
-        errors.push(`HTTP ${res.status} (${url})`);
-        continue;
-      }
-      const buf = Buffer.from(await res.arrayBuffer());
-      const savedPath = writeWithFallback(targetPath, buf, fallbackPath);
-      return { targetPath: savedPath, bytes: buf.length, url };
+      return await fetchUrlToLocal(url, targetPath, fallbackPath, 30_000);
     } catch (err) {
-      errors.push(`${err.message} (${url})`);
+      errors.push(err.message);
     }
   }
   throw new Error(`全部镜像下载失败：${errors.join("；")}`);
@@ -213,17 +311,59 @@ function findWork(works, key) {
   const wanted = String(key ?? "").trim().toLowerCase();
   const exact = works.find((work) => work.id.toLowerCase() === wanted
     || work.routeId === key
-    || work.variants.some((item) => (item.routeIds || []).includes(key)));
+    || work.variants.some((item) => (item.routeIds || []).includes(key) || (item.id && item.id.toLowerCase() === wanted)));
   if (exact) return exact;
   const near = works.filter((work) => work.id.toLowerCase().includes(wanted)).slice(0, 5);
   throw new Error(`没有 id 为「${key}」的作品。${near.length ? `相近的有：${near.map((work) => work.id).join("、")}` : "用 index 查看全部 id"}`);
 }
 
 function highlight(work) {
+  if (work.kind === "video") {
+    return work.keywords || "";
+  }
   return work.uniquePoint || orderedVariants(work).map((variant) => variant.uniquePoint).find(Boolean) || "";
 }
 
-const shortText = (work) => [work.title, work.subtitle, highlight(work)].filter(Boolean).join("｜");
+function workSubtitleLine(work) {
+  if (work.kind === "video") {
+    return [work.category, work.subtitle].filter(Boolean).join(" · ");
+  }
+  return work.subtitle || "";
+}
+
+function allPromptsText(work) {
+  const seen = new Set();
+  const parts = [];
+  const add = (p) => {
+    const s = String(p || "").trim();
+    if (s && !seen.has(s)) {
+      seen.add(s);
+      parts.push(s);
+    }
+  };
+  add(work.prompt);
+  for (const variant of work.variants) {
+    add(variant.prompt);
+  }
+  return parts.join("\n\n");
+}
+
+function shortText(work) {
+  const variantBits = work.variants.flatMap((v) => [v.label, v.edition, v.title, v.subtitle]);
+  return [work.title, work.category, work.subtitle, highlight(work), ...variantBits].filter(Boolean).join("｜");
+}
+
+function variantTag(work, variant) {
+  const tag = String(variant.label || variant.edition || "").trim();
+  if (!tag || tag === work.title) return "";
+  return tag;
+}
+
+function formatVariantModel(work, variant) {
+  const model = text(variant.model);
+  const tag = variantTag(work, variant);
+  return tag ? `${model}（${tag}）` : model;
+}
 
 function parseFlags(args) {
   const positional = [];
@@ -232,7 +372,7 @@ function parseFlags(args) {
     const arg = args[i];
     if (arg === "--all" || arg === "--fetch-thumbs") {
       flags[arg.slice(2)] = true;
-    } else if (arg === "--out-dir" || arg === "--base" || arg === "--variant") {
+    } else if (arg === "--out-dir" || arg === "--base" || arg === "--variant" || arg === "--kind") {
       if (!args[i + 1] || args[i + 1].startsWith("--")) throw new Error(`${arg} 缺少参数值`);
       flags[arg.slice(2)] = args[++i];
     } else if (arg.startsWith("--")) {
@@ -244,15 +384,29 @@ function parseFlags(args) {
   return { positional, flags };
 }
 
-function printIndex(works) {
-  const variants = works.reduce((sum, work) => sum + work.variants.length, 0);
-  console.log(`已实测 ${works.length} 件、${variants} 个版本。每行：id｜标题｜副标题｜看点`);
-  for (const work of works) {
-    console.log(`${work.id}｜${work.title}｜${work.subtitle}｜${highlight(work)}`);
+function printIndex(works, flags) {
+  const filtered = filterByKind(works, flags.kind);
+  const variants = filtered.reduce((sum, work) => sum + work.variants.length, 0);
+  if (!normalizeKindFilter(flags.kind)) {
+    const minis = filtered.filter((w) => w.kind === "miniature");
+    const vids = filtered.filter((w) => w.kind === "video");
+    const miniV = minis.reduce((s, w) => s + w.variants.length, 0);
+    const vidV = vids.reduce((s, w) => s + w.variants.length, 0);
+    console.log(
+      `已实测 ${filtered.length} 件、${variants} 个版本（微缩 ${minis.length} 件/${miniV} 版，视频 ${vids.length} 件/${vidV} 版）。`
+      + "每行：类型｜id｜标题｜分类/副标题｜看点"
+    );
+  } else {
+    const label = normalizeKindFilter(flags.kind) === "video" ? "视频" : "微缩";
+    console.log(`已实测${label} ${filtered.length} 件、${variants} 个版本。每行：类型｜id｜标题｜分类/副标题｜看点`);
+  }
+  for (const work of filtered) {
+    console.log(`${kindLabel(work)}｜${work.id}｜${work.title}｜${workSubtitleLine(work)}｜${highlight(work)}`);
   }
 }
 
 function printGrep(works, positional, flags) {
+  const filtered = filterByKind(works, flags.kind);
   const escape = (word) => word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   const patterns = positional
     .map((word) => word.trim()).filter(Boolean)
@@ -260,8 +414,8 @@ function printGrep(works, positional, flags) {
   if (!patterns.length) throw new Error("grep 至少要给一个词");
 
   const hits = [];
-  for (const work of works) {
-    const prompt = String(work.prompt || "");
+  for (const work of filtered) {
+    const prompt = allPromptsText(work);
     const short = shortText(work);
     const found = patterns.filter(({ pattern }) => pattern.test(short) || pattern.test(prompt));
     if (!found.length) continue;
@@ -278,10 +432,12 @@ function printGrep(works, positional, flags) {
   }
   hits.sort((a, b) => Number(b.inShort) - Number(a.inShort) || b.count - a.count);
 
-  console.log(`「${patterns.map(({ word }) => word).join(" ")}」命中 ${hits.length} 件。每行：id｜标题｜副标题｜提示词命中次数｜上下文`);
+  const kindTag = normalizeKindFilter(flags.kind);
+  const scopeLabel = kindTag ? `（${kindTag === "video" ? "仅视频" : "仅微缩"}）` : "";
+  console.log(`「${patterns.map(({ word }) => word).join(" ")}」${scopeLabel}命中 ${hits.length} 件。每行：类型｜id｜标题｜分类/副标题｜提示词命中次数｜上下文`);
   const listed = flags.all ? hits : hits.slice(0, GREP_LIMIT);
   for (const { work, count, snippet } of listed) {
-    console.log(`${work.id}｜${work.title}｜${work.subtitle}｜提示词×${count}${snippet ? `｜${snippet}` : ""}`);
+    console.log(`${kindLabel(work)}｜${work.id}｜${work.title}｜${workSubtitleLine(work)}｜提示词×${count}${snippet ? `｜${snippet}` : ""}`);
   }
   if (hits.length > listed.length) console.log(`还有 ${hits.length - listed.length} 件未列出，加 --all 查看。`);
 }
@@ -293,12 +449,15 @@ async function printShow(works, keys, flags) {
 
   for (const key of keys) {
     const work = findWork(works, key);
+    const isVideo = work.kind === "video";
     const point = highlight(work);
-    const detail = point && point !== work.subtitle ? `${work.subtitle}。${point}` : work.subtitle;
+    const detail = isVideo
+      ? (work.subtitle || point || "")
+      : (point && point !== work.subtitle ? `${work.subtitle}。${point}` : work.subtitle);
     const rows = [];
 
     for (const variant of orderedVariants(work)) {
-      const model = text(variant.model);
+      const modelCell = formatVariantModel(work, variant);
       const rel = cleanRel(variantThumb(work, variant));
       let thumbTarget = existingLocalPath(rel) || extractBundledThumb(rel);
       if (!thumbTarget && flags["fetch-thumbs"] && rel) {
@@ -314,16 +473,21 @@ async function printShow(works, keys, flags) {
       if (!thumbTarget && rel) {
         thumbTarget = `${remoteBases[0]}${encodePath(rel)}`;
       }
-      const thumbCell = thumbTarget ? `![${model}](${thumbTarget})` : MISSING;
-      rows.push(`| ${thumbCell} | ${model} | ${text(variant.agent)} | ${formatDuration(variant)} | ${formatTokens(variant.tokens)} |`);
+      const thumbCell = thumbTarget ? `![${text(variant.model)}](${thumbTarget})` : MISSING;
+      rows.push(
+        `| ${thumbCell} | ${modelCell} | ${text(variant.agent)} | ${formatDuration(variant)} | ${formatTokens(variant.tokens, variant.tokensNote)} |`
+      );
     }
 
+    const hash = isVideo ? `#video/${work.id}` : `#${work.id}`;
     const catalogLink = localRepo
-      ? `[目录页](${path.join(REPO_ROOT, "目录.html")}#${work.id})`
-      : `[在线目录源码](${GITHUB_TREE_BASE}${encodePath(work.workDir || `works/${work.id}`)})`;
+      ? `[目录页](${path.join(REPO_ROOT, "目录.html")}${hash})`
+      : `[在线目录源码](${GITHUB_TREE_BASE}${encodePath(work.workDir || `${isVideo ? "videos" : "works"}/${work.id}`)})`;
+
+    const typeBadge = isVideo ? `视频 · ${work.category || "未分类"}` : "微缩";
 
     blocks.push([
-      `### ${work.title}`, "",
+      `### ${work.title}（${typeBadge}）`, "",
       detail, "",
       catalogLink, "",
       "| 缩略图 | 模型 | Agent | 耗时 | Token |",
@@ -334,17 +498,19 @@ async function printShow(works, keys, flags) {
   console.log(blocks.join("\n\n"));
 }
 
-function printPrompt(works, key) {
-  const work = findWork(works, key);
-  const prompt = String(work.prompt || "");
-  const longestRun = Math.max(2, ...(prompt.match(/`+/g) || []).map((run) => run.length));
-  const fence = "`".repeat(longestRun + 1);
-  const source = work.sourceLabel || work.source || MISSING;
-  console.log([
-    `### ${work.title} 的提示词`, "",
-    `来源：${source}${work.sourceUrl ? `（${work.sourceUrl}）` : ""} · ${prompt.length} 字`, "",
-    `${fence}text`, prompt, fence
-  ].join("\n"));
+function makeFence(body) {
+  const longestRun = Math.max(2, ...(body.match(/`+/g) || []).map((run) => run.length));
+  return "`".repeat(longestRun + 1);
+}
+
+function formatPromptBlock(heading, promptText, source, sourceUrl) {
+  const body = String(promptText || "");
+  const fence = makeFence(body);
+  return [
+    heading, "",
+    `来源：${source || MISSING}${sourceUrl ? `（${sourceUrl}）` : ""} · ${body.length} 字`, "",
+    `${fence}text`, body, fence
+  ].join("\n");
 }
 
 function pickVariants(work, variantQuery) {
@@ -357,14 +523,163 @@ function pickVariants(work, variantQuery) {
     return [all[idx]];
   }
   const lower = q.toLowerCase();
-  const matched = all.filter((v) => text(v.model).toLowerCase().includes(lower) || text(v.agent).toLowerCase().includes(lower));
-  if (!matched.length) throw new Error(`未找到匹配「${q}」的版本；可选：${all.map((v, i) => `${i + 1}:${text(v.model)}`).join("、")}`);
+  const matched = all.filter((v) =>
+    text(v.model).toLowerCase().includes(lower)
+    || text(v.agent).toLowerCase().includes(lower)
+    || String(v.id || "").toLowerCase().includes(lower)
+    || String(v.label || "").toLowerCase().includes(lower)
+    || String(v.edition || "").toLowerCase().includes(lower)
+  );
+  if (!matched.length) {
+    throw new Error(`未找到匹配「${q}」的版本；可选：${all.map((v, i) => `${i + 1}:${formatVariantModel(work, v)}`).join("、")}`);
+  }
   return matched;
+}
+
+function printPrompt(works, key, flags) {
+  const work = findWork(works, key);
+  const topPrompt = String(work.prompt || "");
+  const topSource = work.sourceLabel || work.source || MISSING;
+  const topSourceUrl = work.sourceUrl || "";
+
+  if (flags.variant) {
+    const selected = pickVariants(work, flags.variant);
+    const blocks = selected.map((v) => {
+      const promptText = v.prompt || topPrompt;
+      const source = v.source || topSource;
+      const sourceUrl = v.sourceUrl || (v.source ? "" : topSourceUrl);
+      return formatPromptBlock(`### ${work.title}（${formatVariantModel(work, v)}）的提示词`, promptText, source, sourceUrl);
+    });
+    console.log(blocks.join("\n\n"));
+    return;
+  }
+
+  const all = orderedVariants(work);
+  const hasDistinctVariantPrompt = all.some((v) => v.prompt && v.prompt !== topPrompt);
+  if (!hasDistinctVariantPrompt) {
+    console.log(formatPromptBlock(`### ${work.title} 的提示词`, topPrompt, topSource, topSourceUrl));
+    return;
+  }
+
+  // 合并使用相同提示词的版本，避免重复刷屏
+  const groups = [];
+  for (const v of all) {
+    const promptText = v.prompt || topPrompt;
+    const source = v.source || topSource;
+    const sourceUrl = v.sourceUrl || (v.source ? "" : topSourceUrl);
+    const existing = groups.find((g) => g.promptText === promptText && g.source === source && g.sourceUrl === sourceUrl);
+    if (existing) {
+      existing.variants.push(v);
+    } else {
+      groups.push({ promptText, source, sourceUrl, variants: [v] });
+    }
+  }
+
+  const blocks = groups.map((g, idx) => {
+    const label = g.variants.map((v) => formatVariantModel(work, v)).join(" / ");
+    return formatPromptBlock(`### ${work.title} · 提示词 ${idx + 1}（${label}）`, g.promptText, g.source, g.sourceUrl);
+  });
+  console.log(blocks.join("\n\n"));
+}
+
+async function exportAssetFile({ rel, url, outDir, targetName, remoteBases }) {
+  const targetPath = path.join(outDir, targetName);
+  if (existsSync(targetPath)) {
+    throw new Error(`目标文件已存在，已停止写入以避免覆盖：${targetPath}`);
+  }
+  if (rel) {
+    const localExisting = existingLocalPath(rel);
+    if (localExisting) {
+      mkdirSync(outDir, { recursive: true });
+      writeFileSync(targetPath, readFileSync(localExisting));
+      return targetPath;
+    }
+    const saved = await fetchToLocal(rel, targetPath, remoteBases);
+    return saved.targetPath;
+  }
+  if (url) {
+    const saved = await fetchUrlToLocal(url, targetPath);
+    return saved.targetPath;
+  }
+  return "";
+}
+
+async function printVideoCode(work, variants, flags) {
+  const remoteBases = getRemoteBases(flags.base);
+  const outDir = flags["out-dir"] ? path.resolve(flags["out-dir"]) : "";
+
+  console.log(`### ${work.title} 的成片与工程源码\n`);
+  for (let i = 0; i < variants.length; i++) {
+    const variant = variants[i];
+    const title = `${formatVariantModel(work, variant)}（${text(variant.agent)}）`;
+    const parts = [];
+
+    // 1. 视频成片 (.mp4)
+    const videoRel = cleanRel(resolveAsset(work, variant.src));
+    if (videoRel) {
+      const videoName = path.basename(videoRel);
+      const localVideo = existingLocalPath(videoRel);
+      const githubVideoUrl = `${GITHUB_BLOB_BASE}${encodePath(videoRel)}`;
+      if (outDir) {
+        const targetName = variants.length > 1 ? `${work.id}-${i + 1}-${videoName}` : `${work.id}-${videoName}`;
+        const savedPath = await exportAssetFile({ rel: videoRel, outDir, targetName, remoteBases });
+        parts.push(`成片：已导出到 [${targetName}](${savedPath})（仓库：[${videoName}](${githubVideoUrl})）`);
+      } else if (localVideo) {
+        parts.push(`成片：[${videoName}](${localVideo})`);
+      } else {
+        parts.push(`成片：[${videoName}](${githubVideoUrl})`);
+      }
+    } else {
+      parts.push("成片：未记录");
+    }
+
+    // 2. 工程源码包 (projectZip)
+    const zipRaw = String(variant.projectZip || "").trim();
+    if (!zipRaw) {
+      parts.push("工程包：未记录");
+    } else if (isHttpUrl(zipRaw)) {
+      const zipName = path.basename(new URL(zipRaw).pathname) || `${work.id}-project.zip`;
+      if (outDir) {
+        const targetName = variants.length > 1 ? `${work.id}-${i + 1}-${zipName}` : zipName;
+        try {
+          const savedPath = await exportAssetFile({ url: zipRaw, outDir, targetName, remoteBases });
+          parts.push(`工程包：已下载到 [${targetName}](${savedPath})（Release：[${zipName}](${zipRaw})）`);
+        } catch (err) {
+          parts.push(`工程包：Release 下载链接 [${zipName}](${zipRaw})（本地下载失败：${err.message}）`);
+        }
+      } else {
+        parts.push(`工程包：[${zipName}](${zipRaw})`);
+      }
+    } else {
+      const zipRel = cleanRel(resolveAsset(work, zipRaw));
+      const zipName = path.basename(zipRel);
+      const localZip = existingLocalPath(zipRel);
+      if (localZip) {
+        if (outDir) {
+          const targetName = variants.length > 1 ? `${work.id}-${i + 1}-${zipName}` : `${work.id}-${zipName}`;
+          const savedPath = await exportAssetFile({ rel: zipRel, outDir, targetName, remoteBases });
+          parts.push(`工程包：已导出到 [${targetName}](${savedPath})`);
+        } else {
+          parts.push(`工程包：[${zipName}](${localZip})`);
+        }
+      } else {
+        parts.push(`工程包：未随公开仓库发布（仅本地仓库可用：\`${zipRel}\`）`);
+      }
+    }
+
+    console.log(`- ${title}：${parts.join("；")}`);
+  }
 }
 
 async function printCode(works, key, flags) {
   const work = findWork(works, key);
   const variants = pickVariants(work, flags.variant);
+
+  if (work.kind === "video") {
+    await printVideoCode(work, variants, flags);
+    return;
+  }
+
   const remoteBases = getRemoteBases(flags.base);
   const outDir = flags["out-dir"] ? path.resolve(flags["out-dir"]) : "";
 
@@ -385,17 +700,8 @@ async function printCode(works, key, flags) {
       const targetName = variants.length > 1
         ? `${work.id}-${i + 1}-${baseName}`
         : `${work.id}-${baseName}`;
-      const targetPath = path.join(outDir, targetName);
-      if (existsSync(targetPath)) {
-        throw new Error(`目标文件已存在，已停止写入以避免覆盖：${targetPath}`);
-      }
-      if (localExisting) {
-        mkdirSync(outDir, { recursive: true });
-        writeFileSync(targetPath, readFileSync(localExisting));
-      } else {
-        await fetchToLocal(rel, targetPath, remoteBases);
-      }
-      console.log(`- ${text(variant.model)}（${text(variant.agent)}）：已导出到 [${targetName}](${targetPath})（仓库：[${baseName}](${githubUrl})）`);
+      const savedPath = await exportAssetFile({ rel, outDir, targetName, remoteBases });
+      console.log(`- ${text(variant.model)}（${text(variant.agent)}）：已导出到 [${targetName}](${savedPath})（仓库：[${baseName}](${githubUrl})）`);
       continue;
     }
 
@@ -416,11 +722,11 @@ async function printCode(works, key, flags) {
 }
 
 const COMMANDS = {
-  index: { usage: "index", run: (works) => printIndex(works) },
-  grep: { usage: "grep <词> [<词> …] [--all]", run: (works, pos, flags) => printGrep(works, pos, flags) },
+  index: { usage: "index [--kind miniature|video]", run: (works, _pos, flags) => printIndex(works, flags) },
+  grep: { usage: "grep <词> [<词> …] [--kind miniature|video] [--all]", run: (works, pos, flags) => printGrep(works, pos, flags) },
   show: { usage: "show <作品id> [<作品id> …] [--fetch-thumbs] [--base <URL>]", needsTarget: true, run: (works, pos, flags) => printShow(works, pos, flags) },
-  prompt: { usage: "prompt <作品id>", needsTarget: true, run: (works, pos) => printPrompt(works, pos[0]) },
-  code: { usage: "code <作品id> [--out-dir <目录>] [--variant <序号或模型名>] [--base <URL>]", needsTarget: true, run: (works, pos, flags) => printCode(works, pos[0], flags) }
+  prompt: { usage: "prompt <作品id> [--variant <序号或模型名或版本名>]", needsTarget: true, run: (works, pos, flags) => printPrompt(works, pos[0], flags) },
+  code: { usage: "code <作品id> [--out-dir <目录>] [--variant <序号或模型名或版本名>] [--base <URL>]", needsTarget: true, run: (works, pos, flags) => printCode(works, pos[0], flags) }
 };
 
 async function main() {
