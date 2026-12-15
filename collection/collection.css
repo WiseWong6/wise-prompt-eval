@@ -1601,6 +1601,8 @@ html[data-theme="light"] .apple-pulse-dot {
   width: min(100cqw, 100cqh * var(--film-ratio));
   height: min(100cqh, 100cqw / var(--film-ratio));
   margin: auto;
+  /* 封面比例和成片不一致时，元数据到达后平缓调整，而不是瞬间跳变。 */
+  transition: width 0.24s var(--ease), height 0.24s var(--ease);
 }
 
 /* 双屏时将模型、操作和进度条分别放到画面上下的可用空间。 */

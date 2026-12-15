@@ -43,6 +43,28 @@
   let panes = [];
   let copyTimer = 0;
 
+  // 片源比例要等视频元数据到达才知道；先用已经加载的封面按原比例占位，
+  // 避免方形等非 16:9 视频在切换后突然改变画面尺寸。实测比例按片源记住，回到同一条目时直接复用。
+  const measuredRatios = new Map();
+  const posterRatios = new Map();
+  const ratioKey = (value) => {
+    if (!value) return "";
+    try {
+      return new URL(value, document.baseURI).href;
+    } catch {
+      return String(value);
+    }
+  };
+  function loadedThumbRatio(url) {
+    if (!url) return 0;
+    for (const img of list.querySelectorAll(".card-thumb img")) {
+      if (!img.complete || !img.naturalWidth || !img.naturalHeight) continue;
+      const key = ratioKey(img.dataset.src || img.currentSrc || img.getAttribute("src"));
+      if (key === url) return img.naturalWidth / img.naturalHeight;
+    }
+    return 0;
+  }
+
   // 多版本作品：推理档位和模型名称分别显示。
   const EFFORT_WORDS = new Set(["Minimal", "Low", "Medium", "High", "Extra", "Ultra", "Max", "Fast", "Pro"]);
   const splitModelName = (value) => {
@@ -225,6 +247,27 @@
     const open = element.querySelector('[data-action="open"]');
     const silent = source.silent ?? current.silent ?? false;
     const pane = { element, source, player, toggle, mute, full, silent };
+    const srcKey = ratioKey(source.src);
+    const posterKey = ratioKey(source.poster);
+    let measuredRatio = 0;
+    const applyRatio = (ratio) => {
+      if (ratio > 0) element.style.setProperty("--film-ratio", String(ratio));
+    };
+    const knownRatio = measuredRatios.get(srcKey) || posterRatios.get(posterKey) || loadedThumbRatio(posterKey);
+    if (knownRatio) {
+      if (posterKey) posterRatios.set(posterKey, knownRatio);
+      applyRatio(knownRatio);
+    } else if (source.poster) {
+      const probe = new Image();
+      probe.addEventListener("load", () => {
+        if (!probe.naturalWidth || !probe.naturalHeight) return;
+        const ratio = probe.naturalWidth / probe.naturalHeight;
+        posterRatios.set(posterKey, ratio);
+        // 元数据到达后以成片尺寸为准，封面只负责加载前占位。
+        if (!measuredRatio) applyRatio(ratio);
+      }, { once: true });
+      probe.src = posterKey;
+    }
     element.dataset.variant = source.id;
     element.setAttribute("aria-label", [current.title, source.model, source.label].filter(Boolean).join(" · "));
     element.querySelector(".pane-tag-model").textContent = source.model || "未记录";
@@ -234,7 +277,9 @@
     mute.disabled = silent;
     player.addEventListener("loadedmetadata", () => {
       if (player.videoWidth && player.videoHeight) {
-        element.style.setProperty("--film-ratio", player.videoWidth / player.videoHeight);
+        measuredRatio = player.videoWidth / player.videoHeight;
+        measuredRatios.set(srcKey, measuredRatio);
+        applyRatio(measuredRatio);
       }
     });
     player.poster = source.poster || "";
