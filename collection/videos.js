@@ -873,11 +873,22 @@ window.CITY_COLLECTION_VIDEOS =
   },
   {
     "id": "motion-oasis",
-    "title": "方格里长出一座城",
+    "workDir": "videos/motion-oasis",
+    "title": "MOTION OASIS 动效绿洲",
     "category": "影视动画",
-    "subtitle": "MOTION OASIS 水面数据卡与 BIT CITY 微缩智慧城",
+    "keywords": "动效绿洲 MOTION OASIS 水面数据卡 地块铺展 微缩城市 三维 3D：方格里长出一座城",
+    "subtitle": "4.95 秒地块铺展与城市生长 · 2132×1200 · 60 fps",
     "source": "GitHub @WiseWong6/wise-motion",
     "sourceUrl": "https://github.com/WiseWong6/wise-motion/blob/main/references/effects/motion-oasis-sequence.md",
+    "poster": "videos/motion-oasis/poster-astra.webp",
+    "promptHighlights": [
+      "水面轮换动效",
+      "十二乘十二地块、三级奶油地基、珊瑚退台楼群",
+      "二十六块青绿动态水面、三张统计卡",
+      "4.95 秒",
+      "数据卡、短连线与标记随缩小进度同步淡出",
+      "MOTION OASIS、中文“让动效在城市发生”与总数433"
+    ],
     "prompt": "请自己选择术栈实现以下动效，交付可预览并可渲染为 MP4 的完整工程。按以下文字定义画面与动作，所有运动由当前帧和帧率计算；同一帧始终呈现相同画面，随机序列使用固定种子并能按帧复现。\n\n# 动效说明\n\n地块铺展与动效绿洲\n\n# 整体意图\n\n组合片段；地块逐圈翻开，露台建筑与植被长出；水面轮换动效，读卡后随地块缩小淡出数据，底部显出MOTION OASIS\n\n# 画面与对象\n\n十二乘十二地块、三级奶油地基、珊瑚退台楼群、棕榈、二十六块青绿动态水面、三张统计卡与立体字标\n\n# 构图与配色\n\n16:9画幅；1066×600立体城市插画，暖沙色背景、奶油色地基、珊瑚色退台楼群、青绿色水面；以斜视观察地块铺展与城市生长，在数据卡出现前收成完整城市构图，阅读期间地块保持尺寸与位置；数字卡为奶油底深绿字，分布在城市两侧并以细线连接真实水格；动作卡从右下角用短直线连到左前方水格；2.70–3.90秒三张卡保留完整数字与卡面，水面继续起伏换图；3.90秒地块开始缩小，数据卡、连线与标记同步渐隐；MOTION OASIS立体字、中文说明与总数同步在地块下方显现，随底部空间逐渐放大，保持水平居中并与地基留出间距；4.55秒完成交接，保持完整画幅至4.95秒，全程不旋转\n\n# 起始状态\n\n暖沙底上地块与地基开始铺出\n\n# 动作步骤\n\n1. 0–0.80秒：中心四块地砖翻开，外圈依距离翻铺，三层地基向下展开\n\n2. 0.85–3.90秒：楼群、露台、树木逐次生长；水面持续起伏并交替传播中心波与角落波；三张数据卡从2.37秒起依次出现，2.70–3.90秒保持地块尺寸、完整数字与卡面，供阅读\n\n3. 3.90–4.55秒：地块平缓缩小，数据卡、短连线与标记随缩小进度同步淡出；MOTION OASIS、中文“让动效在城市发生”与总数433同步在地块下方水平居中显现，并随腾出的空间放大；4.55秒完成交接，斜向地块不旋转，收尾保持至4.95秒，水面继续换图\n\n# 时间\n\n4.95 秒的片段；结束画面按最后一步及收尾说明呈现。\n\n# 动作时钟\n\nt 为动作秒数 = 当前帧 / 帧率 × 1；正文中未另注明设计时钟 u 的阶段秒数、间隔、运动速度和频率按此 1 倍动作时钟计算。总时长、下方时间安排和图层表为实际播放秒数，不再次变速。\n\n# 时间口径补充\n\n以下秒数为目录当前1倍动作时间t；所有部件共用这一个时间，暂停与回拖保持同一状态\n\n# 制作细节\n\n三张数据卡的显示文字为“单个动作 298种”“插画单图 93幅”“组合片段 42组”；收尾总数为“433”\n\n# 动作节拍\n\n总长4.95秒，地块铺展与城市生长节奏保持样；水波从1.40秒启动，每660毫秒发出一轮；三张数据卡从2.37秒起依次出现，2.70–3.90秒保持地块尺寸、完整数字与卡面；3.90秒开始缩小地块，同时淡出卡片并显出底部文字；4.55秒完成交接，保持至4.95秒，不旋转\n\n# 衔接关系\n\n地基先铺出，楼群从对应地块长起，动态水格与三卡细连线准确相接；读卡期间城市尺寸固定，到3.9秒后再整体缩城、卡片与线退出，让字标接入\n\n# 收尾状态\n\n城市缩为完整主体，立体字标升到最终位置，4.55–4.95秒稳定保持\n\n# 需要保留\n\n4.95秒完整时序、地块铺展与楼群生长、连续推进与横移、2.70–3.90秒保持地块尺寸和完整数据卡供阅读、动作卡以短直线连接左前方水格、3.90–4.55秒地块缩小与卡片淡出及底部文案显现共用进度、文案随底部空间放大并水平居中、收尾保持斜向地块而不旋转、原色建筑、细化棕榈树、连续起伏水面、逐格交叠换图和目录数量统计\n\n# 实现限制\n\n不扩大天空、不加投影屏幕、不改变楼群布局；水面不清空，图形不等消失后才出现\n\n# 组成图层\n\n（实际播放秒数，正文参数按动作时钟）\n\n地块与地基 · 0.00–0.80 秒：144块地砖由中心逐圈翻开，三层实体地基从底面向下展开\n\n退台楼群 · 1.03–2.29 秒：楼层按错峰关系从底部生长，楼板、窗框、种植露台与屋顶共用实体模型\n\n植被与环境 · 0.85–4.95 秒：台地、花圃、曲干棕榈树、遮阳架和云朵构成城市环境\n\n水波与动效换映 · 0.88–4.95 秒：26个水格持续起伏，中心与角落交替发波，按距离依次抬升；八种动效随波峰交叠切换\n\n数据卡 · 2.37–4.55 秒：三张数据卡分别展示动作298种、插画93幅、组合42组；2.70–3.90秒保留完整数字与卡面，3.90–4.55秒随地块缩小同步淡出，短连线与水面标记一起消失\n\n立体英文收尾 · 3.90–4.95 秒：3.90秒地块开始缩小时，MOTION OASIS与中文同步在地块下方显现，随腾出的空间放大并保持水平居中；4.55秒完成交接，地块不旋转，水面继续换图",
     "variants": [
       {
@@ -899,7 +910,6 @@ window.CITY_COLLECTION_VIDEOS =
         "projectZip": "videos/motion-oasis/_local/outputs/Motion-Oasis.zip",
         "original": "videos/motion-oasis/_local/outputs/Motion-Oasis/index.html",
         "openLabel": "打开逐帧交互预览",
-        "edition": "绿洲",
         "silent": true
       },
       {
@@ -918,12 +928,10 @@ window.CITY_COLLECTION_VIDEOS =
         "tokensNote": "含缓存读取",
         "chip": "Apple M4",
         "memory": "24 GB",
-        "edition": "绿洲",
         "silent": true
       },
       {
         "id": "deepseek-harness-oasis",
-        "edition": "绿洲",
         "label": "MOTION OASIS · 静默画面",
         "model": "DeepSeek V4.1 Flash 1214 Max",
         "modelNote": "会话日志模型为 cchub / deepseek-v4.1-flash-1214，推理档位 max",
@@ -939,13 +947,32 @@ window.CITY_COLLECTION_VIDEOS =
         "silent": true,
         "src": "videos/motion-oasis/motion-oasis-deepseek-720p.mp4",
         "poster": "videos/motion-oasis/poster-deepseek.webp"
-      },
+      }
+    ]
+  },
+  {
+    "id": "bit-city",
+    "workDir": "videos/bit-city",
+    "title": "BIT CITY 微缩智慧城",
+    "category": "影视动画",
+    "keywords": "等轴 等距 微缩城市 三维 3D isometric 微缩智慧城 BIT CITY：方格里长出一座城",
+    "subtitle": "小方块逐块点亮街区，环线列车驶过楼群，镜头拉远露出整座浮岛 · 10.00 秒",
+    "source": "GitHub @Vincentwei1021",
+    "sourceUrl": "https://vincentwei1021.github.io/mg-styles-15/#03-isometric",
+    "poster": "videos/bit-city/poster-astra.webp",
+    "promptHighlights": [
+      "等轴 2.5D Isometric / 2.5D",
+      "isometric miniature city / data campus",
+      "exactly 10.000 s",
+      "cars loop along roads, a little train, drones carrying packets, glowing data streams",
+      "whole island floating in a pastel void",
+      "title card set ON the isometric plane",
+      "前中后景 1:0.8:0.6 的视差速度"
+    ],
+    "prompt": "You are the director, motion designer, engineer and sound designer of ONE 10-second motion-design film.\nThe goal is the most classic, yet most stunning form of this style — award-shortlist / high-end commercial quality. A clean,\ntemplate-looking result is a fail. Benchmarks: Buck, ManvsMachine, Ordinary Folk, Giant Ant, Territory Studio, Apple keynote\nmotion, Pentagram motion identities, top Behance/Motionographer features, top 抖音/B站 designer accounts.\n\n# Style\n等轴 2.5D Isometric / 2.5D\n\n# Output (fixed)\n- 1920×1080, 30 fps, exactly 10.000 s (300 frames), H.264 MP4 with stereo AAC audio (48 kHz), mastered to −14 LUFS\n  integrated, true peak ≤ −1 dBTP. Final file: video.mp4.\n\n# Suggested technical route\nHTML: Three.js OrthographicCamera at true isometric angle + soft shadows + AO (three/addons postprocessing), or SVG with SSR matrix faces\n(You may choose a better route if it clearly raises quality; say why.)\n\n# Creative seed\n「微缩智慧城」An isometric miniature city / data campus that builds itself — the School-of-Motion isometric mograph showpiece.\n- True isometric camera (orthographic, 35.264° elevation, 45° azimuth), no perspective, pastel studio palette (lavender ground, mint, peach, sky blue, white) with soft shadows + ambient occlusion so it reads like a premium Dribbble/Behance hero.\n- 0–2s: ground tiles flip/drop in as a wave from the centre (tiny bounce each);\n- 2–5s: buildings GROW — base lands, walls scaleY from 0 with overshoot, roof caps 2–3 frames later; trees pop; windows light up in sequence;\n- 5–8s: life — cars loop along roads, a little train, drones carrying packets, glowing data streams pulse between buildings, a wind turbine spins; camera does parallel slides (no rotation) with 1 : 0.8 : 0.6 parallax layers (foreground clouds);\n- 8–10s: pull back to reveal the whole island floating in a pastel void; title card set ON the isometric plane (text skewed into iso space) e.g. \"SMART CITY OS\".\nSound: bright plucky tech melody (FM marimba/pluck), soft clicks/pops for every tile/building landing, airy whoosh on the pull-back.\n\nYou are the director: you may change the concept, copy, story beats and brand names if you find a stronger idea, but the result must remain the CANONICAL, instantly-recognisable form of this style and must hit its signature features below.\n\n# Signature features and key techniques (the result is judged against these)\n以 30° 等轴测投影展示微缩世界：小城市、办公室切片、数据机房，无灭点、处处等比。信息密度高又不失可爱，是科技公司架构图动画和 App 功能演示的标配。School of Motion 有专门的 isometric mograph 教程系列。\n视觉特征 30°等角投影, 无透视灭点, 微缩场景, 楼房生长动画, 平行滑轨式运镜\n关键技法 SSR 公式造等轴面：Scale 纵向 86.6% → Shear/skew ±30° → Rotate ∓30°，三个面分别做后拼合\n假 3D 靠图层排序：Z 序=画面 y 坐标，物体沿等轴网格移动时保持 2:1 像素斜率\n楼房'生长'：底面先落位，立面用 scaleY 从 0 拉起 + 顶面延迟 2~3 帧盖上\n运镜是整组平移（无旋转），配合前中后景 1:0.8:0.6 的视差速度\nAE 里可用真 3D 图层+正交相机（无透视）偷懒，Motion Design School 的 Isometric Camera 技巧即此路\n\n# How to work\n1. Treatment. Write down one clear idea: a hook in the first 0.5 s (never open on more than 0.3 s of empty or black), an\n   escalation, one unmistakable hero moment at ~60–75 % of the runtime, and a composed end frame held ~0.8–1.2 s with living\n   micro-motion. Map every signature feature above to a moment. Keep one cue sheet (beats and hit times) that both the\n   picture and the sound read from.\n2. Key frames before motion. Build the look, render stills at 6–10 key times and actually look at them. Each still should be\n   poster-worthy: composition, hierarchy, negative space, type set properly (kerning, line-height, weight contrast, CJK\n   punctuation, ~5 % safe margins). Iterate until nothing looks default, generic, cramped or \"AI-template\".\n3. Motion. Build the choreography and preview at low resolution. Step through the fastest moves frame by frame: spacing,\n   easing, arcs, overlap, anticipation and follow-through, motion blur. No unintended dead spans; the energy follows the music.\n4. Sound. Write genre-correct music and sound design locked to the cue sheet. Check that visual hits land on audio onsets.\n   Master to the output spec.\n5. Final. Render at full resolution (motion blur where apt), then check: exactly 10.00 s, resolution, fps, audio present and at\n   the right loudness, no black frames, no fallback fonts or tofu, no clipped elements at the frame edges, no shimmer on thin\n   lines, no gradient banding. Fix and repeat until you would submit it to a festival.\n6. Write an honest self-critique: what is strongest, what is weakest, what you would do with more time.\n\n# Rules\n- Rendering must be deterministic: every frame is a pure function of time t. Seeded randomness only; physics and particles\n  precomputed or closed-form; no real-time clocks; no state-triggered CSS transitions. A reliable route: a web page that can\n  draw any time t on request, captured frame by frame with a headless browser and encoded with ffmpeg (or a Blender script\n  that renders a PNG sequence).\n- Assets: only CC0 / public domain / OFL / Apache / free-for-commercial-use. Record each source and licence in CREDITS.md.\n  No real brand trademarks; invent brand names.\n- On-screen text must be correct and natural: idiomatic Chinese, proper CJK punctuation, no typos.\n\n# Craft checklist (what a jury looks for)\n- Style authenticity: an expert names the style in one second; every signature technique is present and executed correctly.\n- Motion craft: purposeful easing (no linear unless mechanical by design), overlap and stagger, anticipation and\n  follow-through, arcs, squash and stretch where the style allows, consistent physics, motion blur where apt; transitions\n  carried by elements, not crossfades.\n- Rhythm: hits locked to the music; contrast between busy and calm; no monotony.\n- Design: strong composition, grid, typographic hierarchy, controlled palette; texture and finishing (grain, glow, vignette)\n  only where the style wants it; nothing looks accidental.\n- Technical polish: no jitter (unless intended), no popping, no aliasing, no banding, no fallback fonts, no half-loaded images.\n- Sound: genre-correct, musical, synced, mastered.\n\n# Before you deliver, score yourself honestly\n1–10 on style fidelity, concept wow, motion craft, design & typography, finish & texture, sound & sync, technical\n(6 = template-level, 8 = high-end agency, 9 = award shortlist). Aim for 9; fix whatever scores lowest first.\n\n# Deliver\nvideo.mp4, plus a short report: the concept in two sentences; a beat sheet with timecodes; how each signature feature is\nrealised; the tech route; check numbers (duration, resolution, fps, loudness, true peak); your honest top-3 weaknesses.",
+    "variants": [
       {
         "id": "bit-city",
-        "title": "BIT CITY 微缩智慧城",
-        "subtitle": "小方块逐块点亮街区，环线列车驶过楼群，镜头拉远露出整座浮岛 · 10.00 秒",
-        "source": "GitHub @Vincentwei1021",
-        "sourceUrl": "https://vincentwei1021.github.io/mg-styles-15/#03-isometric",
         "model": "GPT-6.3 Astra Ultra",
         "agent": "Codex",
         "date": "2026-12-13 22:45:07 PST",
@@ -960,23 +987,11 @@ window.CITY_COLLECTION_VIDEOS =
         "projectZip": "videos/bit-city/project-astra.zip",
         "credits": "https://github.com/Vincentwei1021/mg-styles-15/blob/16afcb761f071b735852cdbb7de1231239123766/prompts/03-isometric.md",
         "music": "查看提示词出处",
-        "prompt": "You are the director, motion designer, engineer and sound designer of ONE 10-second motion-design film.\nThe goal is the most classic, yet most stunning form of this style — award-shortlist / high-end commercial quality. A clean,\ntemplate-looking result is a fail. Benchmarks: Buck, ManvsMachine, Ordinary Folk, Giant Ant, Territory Studio, Apple keynote\nmotion, Pentagram motion identities, top Behance/Motionographer features, top 抖音/B站 designer accounts.\n\n# Style\n等轴 2.5D Isometric / 2.5D\n\n# Output (fixed)\n- 1920×1080, 30 fps, exactly 10.000 s (300 frames), H.264 MP4 with stereo AAC audio (48 kHz), mastered to −14 LUFS\n  integrated, true peak ≤ −1 dBTP. Final file: video.mp4.\n\n# Suggested technical route\nHTML: Three.js OrthographicCamera at true isometric angle + soft shadows + AO (three/addons postprocessing), or SVG with SSR matrix faces\n(You may choose a better route if it clearly raises quality; say why.)\n\n# Creative seed\n「微缩智慧城」An isometric miniature city / data campus that builds itself — the School-of-Motion isometric mograph showpiece.\n- True isometric camera (orthographic, 35.264° elevation, 45° azimuth), no perspective, pastel studio palette (lavender ground, mint, peach, sky blue, white) with soft shadows + ambient occlusion so it reads like a premium Dribbble/Behance hero.\n- 0–2s: ground tiles flip/drop in as a wave from the centre (tiny bounce each);\n- 2–5s: buildings GROW — base lands, walls scaleY from 0 with overshoot, roof caps 2–3 frames later; trees pop; windows light up in sequence;\n- 5–8s: life — cars loop along roads, a little train, drones carrying packets, glowing data streams pulse between buildings, a wind turbine spins; camera does parallel slides (no rotation) with 1 : 0.8 : 0.6 parallax layers (foreground clouds);\n- 8–10s: pull back to reveal the whole island floating in a pastel void; title card set ON the isometric plane (text skewed into iso space) e.g. \"SMART CITY OS\".\nSound: bright plucky tech melody (FM marimba/pluck), soft clicks/pops for every tile/building landing, airy whoosh on the pull-back.\n\nYou are the director: you may change the concept, copy, story beats and brand names if you find a stronger idea, but the result must remain the CANONICAL, instantly-recognisable form of this style and must hit its signature features below.\n\n# Signature features and key techniques (the result is judged against these)\n以 30° 等轴测投影展示微缩世界：小城市、办公室切片、数据机房，无灭点、处处等比。信息密度高又不失可爱，是科技公司架构图动画和 App 功能演示的标配。School of Motion 有专门的 isometric mograph 教程系列。\n视觉特征 30°等角投影, 无透视灭点, 微缩场景, 楼房生长动画, 平行滑轨式运镜\n关键技法 SSR 公式造等轴面：Scale 纵向 86.6% → Shear/skew ±30° → Rotate ∓30°，三个面分别做后拼合\n假 3D 靠图层排序：Z 序=画面 y 坐标，物体沿等轴网格移动时保持 2:1 像素斜率\n楼房'生长'：底面先落位，立面用 scaleY 从 0 拉起 + 顶面延迟 2~3 帧盖上\n运镜是整组平移（无旋转），配合前中后景 1:0.8:0.6 的视差速度\nAE 里可用真 3D 图层+正交相机（无透视）偷懒，Motion Design School 的 Isometric Camera 技巧即此路\n\n# How to work\n1. Treatment. Write down one clear idea: a hook in the first 0.5 s (never open on more than 0.3 s of empty or black), an\n   escalation, one unmistakable hero moment at ~60–75 % of the runtime, and a composed end frame held ~0.8–1.2 s with living\n   micro-motion. Map every signature feature above to a moment. Keep one cue sheet (beats and hit times) that both the\n   picture and the sound read from.\n2. Key frames before motion. Build the look, render stills at 6–10 key times and actually look at them. Each still should be\n   poster-worthy: composition, hierarchy, negative space, type set properly (kerning, line-height, weight contrast, CJK\n   punctuation, ~5 % safe margins). Iterate until nothing looks default, generic, cramped or \"AI-template\".\n3. Motion. Build the choreography and preview at low resolution. Step through the fastest moves frame by frame: spacing,\n   easing, arcs, overlap, anticipation and follow-through, motion blur. No unintended dead spans; the energy follows the music.\n4. Sound. Write genre-correct music and sound design locked to the cue sheet. Check that visual hits land on audio onsets.\n   Master to the output spec.\n5. Final. Render at full resolution (motion blur where apt), then check: exactly 10.00 s, resolution, fps, audio present and at\n   the right loudness, no black frames, no fallback fonts or tofu, no clipped elements at the frame edges, no shimmer on thin\n   lines, no gradient banding. Fix and repeat until you would submit it to a festival.\n6. Write an honest self-critique: what is strongest, what is weakest, what you would do with more time.\n\n# Rules\n- Rendering must be deterministic: every frame is a pure function of time t. Seeded randomness only; physics and particles\n  precomputed or closed-form; no real-time clocks; no state-triggered CSS transitions. A reliable route: a web page that can\n  draw any time t on request, captured frame by frame with a headless browser and encoded with ffmpeg (or a Blender script\n  that renders a PNG sequence).\n- Assets: only CC0 / public domain / OFL / Apache / free-for-commercial-use. Record each source and licence in CREDITS.md.\n  No real brand trademarks; invent brand names.\n- On-screen text must be correct and natural: idiomatic Chinese, proper CJK punctuation, no typos.\n\n# Craft checklist (what a jury looks for)\n- Style authenticity: an expert names the style in one second; every signature technique is present and executed correctly.\n- Motion craft: purposeful easing (no linear unless mechanical by design), overlap and stagger, anticipation and\n  follow-through, arcs, squash and stretch where the style allows, consistent physics, motion blur where apt; transitions\n  carried by elements, not crossfades.\n- Rhythm: hits locked to the music; contrast between busy and calm; no monotony.\n- Design: strong composition, grid, typographic hierarchy, controlled palette; texture and finishing (grain, glow, vignette)\n  only where the style wants it; nothing looks accidental.\n- Technical polish: no jitter (unless intended), no popping, no aliasing, no banding, no fallback fonts, no half-loaded images.\n- Sound: genre-correct, musical, synced, mastered.\n\n# Before you deliver, score yourself honestly\n1–10 on style fidelity, concept wow, motion craft, design & typography, finish & texture, sound & sync, technical\n(6 = template-level, 8 = high-end agency, 9 = award shortlist). Aim for 9; fix whatever scores lowest first.\n\n# Deliver\nvideo.mp4, plus a short report: the concept in two sentences; a beat sheet with timecodes; how each signature feature is\nrealised; the tech route; check numbers (duration, resolution, fps, loudness, true peak); your honest top-3 weaknesses.",
         "durationNote": "5 分 28 秒 + 21 分 00 秒。首段截至中断前最后一条日志，已扣除等待。",
-        "edition": "BIT CITY",
-        "label": "BIT CITY 微缩智慧城",
-        "promptHighlights": [
-          "等轴 2.5D Isometric / 2.5D",
-          "isometric miniature city / data campus",
-          "exactly 10.000 s",
-          "cars loop along roads, a little train, drones carrying packets, glowing data streams",
-          "whole island floating in a pastel void",
-          "title card set ON the isometric plane",
-          "前中后景 1:0.8:0.6 的视差速度"
-        ]
+        "label": "BIT CITY 微缩智慧城"
       },
       {
         "id": "deepseek-harness-bit-city",
-        "edition": "BIT CITY",
         "label": "BIT CITY 微缩智慧城",
         "model": "DeepSeek V4.1 Flash 1214 Max",
         "modelNote": "会话日志模型为 cchub / deepseek-v4.1-flash-1214，推理档位 max",
@@ -992,28 +1007,9 @@ window.CITY_COLLECTION_VIDEOS =
         "src": "videos/bit-city/bit-city-deepseek-720p.mp4",
         "poster": "videos/bit-city/poster-deepseek.webp",
         "credits": "videos/CREDITS-deepseek-harness.md",
-        "music": "DeepSeek Harness 版素材与配乐署名",
-        "prompt": "You are the director, motion designer, engineer and sound designer of ONE 10-second motion-design film.\nThe goal is the most classic, yet most stunning form of this style — award-shortlist / high-end commercial quality. A clean,\ntemplate-looking result is a fail. Benchmarks: Buck, ManvsMachine, Ordinary Folk, Giant Ant, Territory Studio, Apple keynote\nmotion, Pentagram motion identities, top Behance/Motionographer features, top 抖音/B站 designer accounts.\n\n# Style\n等轴 2.5D Isometric / 2.5D\n\n# Output (fixed)\n- 1920×1080, 30 fps, exactly 10.000 s (300 frames), H.264 MP4 with stereo AAC audio (48 kHz), mastered to −14 LUFS\n  integrated, true peak ≤ −1 dBTP. Final file: video.mp4.\n\n# Suggested technical route\nHTML: Three.js OrthographicCamera at true isometric angle + soft shadows + AO (three/addons postprocessing), or SVG with SSR matrix faces\n(You may choose a better route if it clearly raises quality; say why.)\n\n# Creative seed\n「微缩智慧城」An isometric miniature city / data campus that builds itself — the School-of-Motion isometric mograph showpiece.\n- True isometric camera (orthographic, 35.264° elevation, 45° azimuth), no perspective, pastel studio palette (lavender ground, mint, peach, sky blue, white) with soft shadows + ambient occlusion so it reads like a premium Dribbble/Behance hero.\n- 0–2s: ground tiles flip/drop in as a wave from the centre (tiny bounce each);\n- 2–5s: buildings GROW — base lands, walls scaleY from 0 with overshoot, roof caps 2–3 frames later; trees pop; windows light up in sequence;\n- 5–8s: life — cars loop along roads, a little train, drones carrying packets, glowing data streams pulse between buildings, a wind turbine spins; camera does parallel slides (no rotation) with 1 : 0.8 : 0.6 parallax layers (foreground clouds);\n- 8–10s: pull back to reveal the whole island floating in a pastel void; title card set ON the isometric plane (text skewed into iso space) e.g. \"SMART CITY OS\".\nSound: bright plucky tech melody (FM marimba/pluck), soft clicks/pops for every tile/building landing, airy whoosh on the pull-back.\n\nYou are the director: you may change the concept, copy, story beats and brand names if you find a stronger idea, but the result must remain the CANONICAL, instantly-recognisable form of this style and must hit its signature features below.\n\n# Signature features and key techniques (the result is judged against these)\n以 30° 等轴测投影展示微缩世界：小城市、办公室切片、数据机房，无灭点、处处等比。信息密度高又不失可爱，是科技公司架构图动画和 App 功能演示的标配。School of Motion 有专门的 isometric mograph 教程系列。\n视觉特征 30°等角投影, 无透视灭点, 微缩场景, 楼房生长动画, 平行滑轨式运镜\n关键技法 SSR 公式造等轴面：Scale 纵向 86.6% → Shear/skew ±30° → Rotate ∓30°，三个面分别做后拼合\n假 3D 靠图层排序：Z 序=画面 y 坐标，物体沿等轴网格移动时保持 2:1 像素斜率\n楼房'生长'：底面先落位，立面用 scaleY 从 0 拉起 + 顶面延迟 2~3 帧盖上\n运镜是整组平移（无旋转），配合前中后景 1:0.8:0.6 的视差速度\nAE 里可用真 3D 图层+正交相机（无透视）偷懒，Motion Design School 的 Isometric Camera 技巧即此路\n\n# How to work\n1. Treatment. Write down one clear idea: a hook in the first 0.5 s (never open on more than 0.3 s of empty or black), an\n   escalation, one unmistakable hero moment at ~60–75 % of the runtime, and a composed end frame held ~0.8–1.2 s with living\n   micro-motion. Map every signature feature above to a moment. Keep one cue sheet (beats and hit times) that both the\n   picture and the sound read from.\n2. Key frames before motion. Build the look, render stills at 6–10 key times and actually look at them. Each still should be\n   poster-worthy: composition, hierarchy, negative space, type set properly (kerning, line-height, weight contrast, CJK\n   punctuation, ~5 % safe margins). Iterate until nothing looks default, generic, cramped or \"AI-template\".\n3. Motion. Build the choreography and preview at low resolution. Step through the fastest moves frame by frame: spacing,\n   easing, arcs, overlap, anticipation and follow-through, motion blur. No unintended dead spans; the energy follows the music.\n4. Sound. Write genre-correct music and sound design locked to the cue sheet. Check that visual hits land on audio onsets.\n   Master to the output spec.\n5. Final. Render at full resolution (motion blur where apt), then check: exactly 10.00 s, resolution, fps, audio present and at\n   the right loudness, no black frames, no fallback fonts or tofu, no clipped elements at the frame edges, no shimmer on thin\n   lines, no gradient banding. Fix and repeat until you would submit it to a festival.\n6. Write an honest self-critique: what is strongest, what is weakest, what you would do with more time.\n\n# Rules\n- Rendering must be deterministic: every frame is a pure function of time t. Seeded randomness only; physics and particles\n  precomputed or closed-form; no real-time clocks; no state-triggered CSS transitions. A reliable route: a web page that can\n  draw any time t on request, captured frame by frame with a headless browser and encoded with ffmpeg (or a Blender script\n  that renders a PNG sequence).\n- Assets: only CC0 / public domain / OFL / Apache / free-for-commercial-use. Record each source and licence in CREDITS.md.\n  No real brand trademarks; invent brand names.\n- On-screen text must be correct and natural: idiomatic Chinese, proper CJK punctuation, no typos.\n\n# Craft checklist (what a jury looks for)\n- Style authenticity: an expert names the style in one second; every signature technique is present and executed correctly.\n- Motion craft: purposeful easing (no linear unless mechanical by design), overlap and stagger, anticipation and\n  follow-through, arcs, squash and stretch where the style allows, consistent physics, motion blur where apt; transitions\n  carried by elements, not crossfades.\n- Rhythm: hits locked to the music; contrast between busy and calm; no monotony.\n- Design: strong composition, grid, typographic hierarchy, controlled palette; texture and finishing (grain, glow, vignette)\n  only where the style wants it; nothing looks accidental.\n- Technical polish: no jitter (unless intended), no popping, no aliasing, no banding, no fallback fonts, no half-loaded images.\n- Sound: genre-correct, musical, synced, mastered.\n\n# Before you deliver, score yourself honestly\n1–10 on style fidelity, concept wow, motion craft, design & typography, finish & texture, sound & sync, technical\n(6 = template-level, 8 = high-end agency, 9 = award shortlist). Aim for 9; fix whatever scores lowest first.\n\n# Deliver\nvideo.mp4, plus a short report: the concept in two sentences; a beat sheet with timecodes; how each signature feature is\nrealised; the tech route; check numbers (duration, resolution, fps, loudness, true peak); your honest top-3 weaknesses.",
-        "promptHighlights": [
-          "等轴 2.5D Isometric / 2.5D",
-          "isometric miniature city / data campus",
-          "exactly 10.000 s",
-          "cars loop along roads, a little train, drones carrying packets, glowing data streams",
-          "whole island floating in a pastel void",
-          "title card set ON the isometric plane",
-          "前中后景 1:0.8:0.6 的视差速度"
-        ]
+        "music": "DeepSeek Harness 版素材与配乐署名"
       }
-    ],
-    "promptHighlights": [
-      "水面轮换动效",
-      "十二乘十二地块、三级奶油地基、珊瑚退台楼群",
-      "二十六块青绿动态水面、三张统计卡",
-      "4.95 秒",
-      "数据卡、短连线与标记随缩小进度同步淡出",
-      "MOTION OASIS、中文“让动效在城市发生”与总数433"
-    ],
-    "keywords": "等轴 等距 微缩城市 三维 3D 微缩城市：方格里长出一座城"
+    ]
   },
   {
     "id": "dandelion-butterfly-wordmark",
