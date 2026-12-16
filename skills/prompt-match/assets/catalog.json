@@ -2,7 +2,7 @@
   "schemaVersion": 2,
   "repository": "https://github.com/WiseWong6/wise-prompt-eval",
   "workCount": 155,
-  "variantCount": 260,
+  "variantCount": 270,
   "counts": {
     "miniature": {
       "workCount": 117,
@@ -10,7 +10,7 @@
     },
     "video": {
       "workCount": 38,
-      "variantCount": 77
+      "variantCount": 87
     }
   },
   "works": [
@@ -3678,6 +3678,7 @@
       "workDir": "videos/claude-showreel-2026",
       "variants": [
         {
+          "id": "claude-showreel-2026",
           "model": "Claude Opus 5.5 Medium",
           "agent": "Claude Code",
           "duration": "未记录",
@@ -3686,6 +3687,20 @@
           "src": "videos/claude-showreel-2026/motion-reel-2026-1080p.mp4",
           "poster": "videos/claude-showreel-2026/poster.webp",
           "projectZip": "https://github.com/WiseWong6/wise-prompt-eval/releases/download/projects-v1/claude-showreel-2026-project.zip"
+        },
+        {
+          "id": "deepseek-harness",
+          "label": "MADE TO MOVE · 60 秒动态设计史",
+          "model": "DeepSeek V4.1 Flash 1214 Max",
+          "modelNote": "会话日志模型为 cchub / deepseek-v4.1-flash-1214，推理档位 max",
+          "agent": "DeepSeek Harness",
+          "date": "2026-12-15 19:58:34 PST",
+          "duration": "36 分 49 秒",
+          "durationNote": "独立会话从开工计至首次交付，包含制作、渲染与自验；目录接入不计入。",
+          "tokens": "29,175,594",
+          "tokensNote": "含缓存读取",
+          "src": "videos/claude-showreel-2026/claude-showreel-2026-deepseek-720p.mp4",
+          "poster": "videos/claude-showreel-2026/poster-deepseek.webp"
         }
       ]
     },
@@ -3803,13 +3818,28 @@
       "workDir": "videos/animation-principles-loop",
       "variants": [
         {
+          "id": "animation-principles-loop",
           "model": "GPT-6 Astra Ultra",
           "agent": "Codex",
           "duration": "14 分 18 秒",
           "tokens": "1.96M",
           "src": "videos/animation-principles-loop/animation-principles-loop-1080p.mp4",
           "poster": "videos/animation-principles-loop/poster.webp",
-          "projectZip": "https://github.com/WiseWong6/wise-prompt-eval/releases/download/projects-v1/animation-principles-loop-project.zip",
+          "projectZip": "https://github.com/WiseWong6/wise-prompt-eval/releases/download/projects-v1/animation-principles-loop-project.zip"
+        },
+        {
+          "id": "deepseek-harness",
+          "label": "八秒动画原则 · 1080×1080 · 60 fps",
+          "model": "DeepSeek V4.1 Flash 1214 Max",
+          "modelNote": "会话日志模型为 cchub / deepseek-v4.1-flash-1214，推理档位 max",
+          "agent": "DeepSeek Harness",
+          "date": "2026-12-15 19:58:34 PST",
+          "duration": "28 分 46 秒",
+          "durationNote": "独立会话从开工计至首次交付，包含制作、渲染与自验；目录接入不计入。",
+          "tokens": "40,810,570",
+          "tokensNote": "含缓存读取",
+          "src": "videos/animation-principles-loop/animation-principles-loop-deepseek.mp4",
+          "poster": "videos/animation-principles-loop/poster-deepseek.webp",
           "silent": true
         }
       ]
@@ -4047,6 +4077,7 @@
       "workDir": "videos/popwise",
       "variants": [
         {
+          "id": "popwise",
           "model": "MiniMax-M4 Max",
           "modelNote": "log 中模型名为 MiniMax-M4，推理档位 max",
           "agent": "MiniMax Code",
@@ -4057,6 +4088,20 @@
           "src": "videos/popwise/popwise-1080p.mp4",
           "poster": "videos/popwise/poster.webp",
           "projectZip": "https://github.com/WiseWong6/wise-prompt-eval/releases/download/projects-v1/popwise-project.zip"
+        },
+        {
+          "id": "deepseek-harness",
+          "label": "Popwise · 小点子，大不同。",
+          "model": "DeepSeek V4.1 Flash 1214 Max",
+          "modelNote": "会话日志模型为 cchub / deepseek-v4.1-flash-1214，推理档位 max",
+          "agent": "DeepSeek Harness",
+          "date": "2026-12-15 19:58:34 PST",
+          "duration": "42 分 17 秒",
+          "durationNote": "独立会话从开工计至首次交付，包含制作、渲染与自验；目录接入不计入。",
+          "tokens": "60,374,524",
+          "tokensNote": "含缓存读取",
+          "src": "videos/popwise/popwise-deepseek-720p.mp4",
+          "poster": "videos/popwise/poster-deepseek.webp"
         }
       ]
     },
@@ -4177,6 +4222,7 @@
       "workDir": "videos/golden-rectangle-growth",
       "variants": [
         {
+          "id": "golden-rectangle-growth",
           "model": "MiniMax-M4 Max",
           "modelNote": "log 中模型名为 MiniMax-M4，推理档位 max",
           "agent": "MiniMax Code",
@@ -4186,7 +4232,21 @@
           "tokensNote": "含缓存读取",
           "src": "videos/golden-rectangle-growth/golden-rectangle-growth-720p.mp4",
           "poster": "videos/golden-rectangle-growth/poster.webp",
-          "projectZip": "https://github.com/WiseWong6/wise-prompt-eval/releases/download/projects-v1/golden-rectangle-growth-project.zip",
+          "projectZip": "https://github.com/WiseWong6/wise-prompt-eval/releases/download/projects-v1/golden-rectangle-growth-project.zip"
+        },
+        {
+          "id": "deepseek-harness",
+          "label": "黄金矩形递归生长 · 1280×720 · 30 fps",
+          "model": "DeepSeek V4.1 Flash 1214 Max",
+          "modelNote": "会话日志模型为 cchub / deepseek-v4.1-flash-1214，推理档位 max",
+          "agent": "DeepSeek Harness",
+          "date": "2026-12-15 20:27:30 PST",
+          "duration": "29 分 55 秒",
+          "durationNote": "独立会话从开工计至首次交付，包含制作、渲染与自验；目录接入不计入。",
+          "tokens": "20,021,024",
+          "tokensNote": "含缓存读取",
+          "src": "videos/golden-rectangle-growth/golden-rectangle-growth-deepseek-720p.mp4",
+          "poster": "videos/golden-rectangle-growth/poster-deepseek.webp",
           "silent": true
         }
       ]
@@ -4333,6 +4393,21 @@
           "src": "videos/dandelion-butterfly-wordmark/dandelion-butterfly-wordmark-1200p.mp4",
           "poster": "videos/dandelion-butterfly-wordmark/poster.webp",
           "projectZip": "https://github.com/WiseWong6/wise-prompt-eval/releases/download/projects-v1/dandelion-butterfly-wordmark-project.zip"
+        },
+        {
+          "id": "deepseek-harness",
+          "label": "WISE MOTION · 8.2 秒",
+          "model": "DeepSeek V4.1 Flash 1214 Max",
+          "modelNote": "会话日志模型为 cchub / deepseek-v4.1-flash-1214，推理档位 max",
+          "agent": "DeepSeek Harness",
+          "date": "2026-12-15 20:35:35 PST",
+          "duration": "34 分 49 秒",
+          "durationNote": "独立会话从开工计至首次交付，包含制作、渲染与自验；目录接入不计入。",
+          "tokens": "14,992,428",
+          "tokensNote": "含缓存读取",
+          "src": "videos/dandelion-butterfly-wordmark/dandelion-butterfly-wordmark-deepseek-600p.mp4",
+          "poster": "videos/dandelion-butterfly-wordmark/poster-deepseek.webp",
+          "silent": true
         }
       ]
     },
@@ -4388,6 +4463,20 @@
           "src": "videos/passage/passage-m4-1080p.mp4",
           "poster": "videos/passage/poster-m4.webp",
           "projectZip": "https://github.com/WiseWong6/wise-prompt-eval/releases/download/projects-v1/passage-project-m4.zip"
+        },
+        {
+          "id": "deepseek-harness",
+          "label": "PASSAGE · 第一人称龙卷风 30 秒",
+          "model": "DeepSeek V4.1 Flash 1214 Max",
+          "modelNote": "会话日志模型为 cchub / deepseek-v4.1-flash-1214，推理档位 max",
+          "agent": "DeepSeek Harness",
+          "date": "2026-12-15 20:40:56 PST",
+          "duration": "1 小时 10 分 39 秒",
+          "durationNote": "独立会话从开工计至首次交付，包含制作、渲染与自验；目录接入不计入。",
+          "tokens": "54,991,974",
+          "tokensNote": "含缓存读取",
+          "src": "videos/passage/passage-deepseek-720p.mp4",
+          "poster": "videos/passage/poster-deepseek.webp"
         }
       ]
     },
@@ -4430,6 +4519,20 @@
           "src": "videos/gods-formula/gods-formula-m4-720p.mp4",
           "poster": "videos/gods-formula/poster-m4.webp",
           "projectZip": "https://github.com/WiseWong6/wise-prompt-eval/releases/download/projects-v1/gods-formula-project-m4.zip"
+        },
+        {
+          "id": "deepseek-harness",
+          "label": "上帝公式 · 96 秒 · 1920×1080 · 60 fps",
+          "model": "DeepSeek V4.1 Flash 1214 Max",
+          "modelNote": "会话日志模型为 cchub / deepseek-v4.1-flash-1214，推理档位 max",
+          "agent": "DeepSeek Harness",
+          "date": "2026-12-15 20:57:35 PST",
+          "duration": "1 小时 12 分 8 秒",
+          "durationNote": "独立会话从开工计至首次交付，包含制作、渲染与自验；目录接入不计入。",
+          "tokens": "66,024,628",
+          "tokensNote": "含缓存读取",
+          "src": "videos/gods-formula/gods-formula-deepseek-720p.mp4",
+          "poster": "videos/gods-formula/poster-deepseek.webp"
         }
       ]
     },
@@ -4528,6 +4631,21 @@
           "src": "videos/eternal-gargantua/eternal-gargantua-1080p.mp4",
           "poster": "videos/eternal-gargantua/poster.webp",
           "projectZip": "https://github.com/WiseWong6/wise-prompt-eval/releases/download/projects-v1/eternal-gargantua-project.zip"
+        },
+        {
+          "id": "deepseek-harness",
+          "label": "永恒号掠过卡冈图雅 · 25 秒",
+          "model": "DeepSeek V4.1 Flash 1214 Max",
+          "modelNote": "会话日志模型为 cchub / deepseek-v4.1-flash-1214，推理档位 max",
+          "agent": "DeepSeek Harness",
+          "date": "2026-12-15 21:10:31 PST",
+          "duration": "1 小时 1 分 25 秒",
+          "durationNote": "独立会话从开工计至首次交付，包含制作、渲染与自验；目录接入不计入。",
+          "tokens": "26,193,853",
+          "tokensNote": "含缓存读取",
+          "src": "videos/eternal-gargantua/eternal-gargantua-deepseek-1080p.mp4",
+          "poster": "videos/eternal-gargantua/poster-deepseek.webp",
+          "silent": true
         }
       ]
     },
@@ -5054,6 +5172,7 @@
       "workDir": "videos/object-strobe",
       "variants": [
         {
+          "id": "object-strobe",
           "model": "GPT-6.3 Astra Ultra",
           "agent": "Codex",
           "date": "2026-12-13 23:24:58 PST",
@@ -5063,6 +5182,20 @@
           "src": "videos/object-strobe/object-strobe-astra.mp4",
           "poster": "videos/object-strobe/poster-astra.webp",
           "projectZip": "videos/object-strobe/project-astra.zip"
+        },
+        {
+          "id": "deepseek-harness",
+          "label": "OBJECT STROBE / TC-01 涡轮增压器",
+          "model": "DeepSeek V4.1 Flash 1214 Max",
+          "modelNote": "会话日志模型为 cchub / deepseek-v4.1-flash-1214，推理档位 max",
+          "agent": "DeepSeek Harness",
+          "date": "2026-12-15 21:51:51 PST",
+          "duration": "53 分 49 秒",
+          "durationNote": "首轮被总控等待中断（间隔不计），以原会话恢复完成；耗时为两段实际用时合计。",
+          "tokens": "51,378,898",
+          "tokensNote": "含缓存读取（含中断与恢复后会话）",
+          "src": "videos/object-strobe/object-strobe-deepseek.mp4",
+          "poster": "videos/object-strobe/poster-deepseek.webp"
         }
       ]
     },
@@ -5079,6 +5212,7 @@
       "workDir": "videos/bay-07",
       "variants": [
         {
+          "id": "bay-07",
           "model": "GPT-6.3 Astra Ultra",
           "agent": "Codex",
           "date": "2026-12-14 17:38:38 PST",
@@ -5089,6 +5223,20 @@
           "src": "videos/bay-07/bay-07-720p.mp4",
           "poster": "videos/bay-07/poster.webp",
           "projectZip": "videos/bay-07/project-astra.zip"
+        },
+        {
+          "id": "deepseek-harness",
+          "label": "BAY 07 · 高达轨道出击",
+          "model": "DeepSeek V4.1 Flash 1214 Max",
+          "modelNote": "会话日志模型为 cchub / deepseek-v4.1-flash-1214，推理档位 max",
+          "agent": "DeepSeek Harness",
+          "date": "2026-12-15 22:09:51 PST",
+          "duration": "1 小时 12 分 33 秒",
+          "durationNote": "首轮提前结束未交付、第二轮被总控等待中断，第三轮以原会话恢复完成；耗时为各轮实际用时合计，不含轮次间隔。",
+          "tokens": "23,847,084",
+          "tokensNote": "含缓存读取（含中断与恢复后会话）",
+          "src": "videos/bay-07/bay-07-deepseek-720p.mp4",
+          "poster": "videos/bay-07/poster-deepseek.webp"
         }
       ]
     }

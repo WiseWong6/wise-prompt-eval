@@ -1,6 +1,6 @@
-# DeepSeek Harness 视频复测版（2026-12-15）
+# DeepSeek Harness 视频复测版（2026-12-15 / 2026-12-16）
 
-本页记录 2026-12-15 视频提示词批量测试中 **DeepSeek Harness** 完成的 26 条视频成片，以及它们的用时、Token 口径与第三方素材署名。测试原始目录在本机 `~/Downloads/video-prompt-test-20261215/`（完整工程与原始日志不在本仓库内）；本仓库只收录网页播放用的 720p/原比例压缩成片与封面。
+本页记录 2026-12-15 视频提示词批量测试中 **DeepSeek Harness** 完成的 26 条视频成片，以及 2026-12-16 补充复测的 10 条视频成片（共 36 条），以及它们的用时、Token 口径与第三方素材署名。测试原始目录在本机 `~/Downloads/video-prompt-test-20261215/` 与 `~/Downloads/video-prompt-test-20261216/`（完整工程与原始日志不在本仓库内）；本仓库只收录网页播放用的 720p/原比例压缩成片与封面。
 
 ## 测试条件与口径
 
@@ -12,6 +12,8 @@
 - **Token**：取主会话及全部子代理会话日志中每条模型响应（含会话摘要 `compaction/summary`）的 `totalTokens` 合计，已包含缓存读取；01-1、03-2、18、20 含子代理会话。07-一叶成城及 11/13/14/15/16 的 Token 含首轮会话与恢复后全部会话。
 - **并行任务**：制作期间存在子代理或并发后台任务记为「存在」。
 - **成片规格**：横版 1920×1080 成片压为 1280×720（H.264 CRF23、保留帧率与音轨、faststart）；竖版/方形与 1066×600 成片保持原分辨率重编码，便于网页直接播放。
+
+补充复测（2026-12-16）中，12-涡轮增压器首轮被总控等待中断、以原会话恢复完成，13-高达轨道出击首轮提前结束未交付、第二轮被总控等待中断、第三轮以原会话恢复完成；两者耗时均按各轮实际用时合计、不含轮次间隔。12 在字体检索时 `mdfind` 仅返回同批兄弟目录路径名，未打开或读取任何兄弟目录内容，隔离口径仍为「仅提示词约束」。
 
 ## 收录清单与指标
 
@@ -46,6 +48,23 @@
 
 说明：上述 26 条按原提示词一一对应到既有作品条目，作为新的变体保留原版本；全部 26 条提示词测试均已交付并收入目录（11/13/14/15/16 五条在首轮按题面要求询问输入后，均以原会话补充默认输入完成）。
 
+## 补充复测（2026-12-16）
+
+| 测试目录 | 作品条目 | 版本 | 日期（PST，开工） | 耗时 | Token | 子代理 | 并行任务 | 会话 ID |
+| --- | --- | --- | --- | ---: | ---: | ---: | --- | --- |
+| 02-动效简史 | claude-showreel-2026 | 动效简史 | 2026-12-15 19:58:34 PST | 36 分 49 秒 | 29,175,594 | 0 | 不存在 | `956b745c-a0e0-4f51-9c98-4e29dd1e27d3` |
+| 04-八秒动画课 | animation-principles-loop | 八秒动画课 | 2026-12-15 19:58:34 PST | 28 分 46 秒 | 40,810,570 | 0 | 不存在 | `57227d9b-dca2-450e-af62-1b9216d55f5d` |
+| 05-圆点的旅行 | popwise | 圆点的旅行 | 2026-12-15 19:58:34 PST | 42 分 17 秒 | 60,374,524 | 0 | 存在 | `3115c60e-d172-414b-8c42-6ea74b794e01` |
+| 06-黄金螺旋 | golden-rectangle-growth | 黄金螺旋 | 2026-12-15 20:27:30 PST | 29 分 55 秒 | 20,021,024 | 0 | 存在 | `dcb8fc38-fcb6-4a1f-ae4c-2abe8b5ffd1f` |
+| 07-蒲公英化蝶 | dandelion-butterfly-wordmark | 蒲公英化蝶 | 2026-12-15 20:35:35 PST | 34 分 49 秒 | 14,992,428 | 0 | 不存在 | `29dcc8d0-4882-4a80-bc2f-899cd89b3941` |
+| 08-龙卷风过境 | passage | 龙卷风过境 | 2026-12-15 20:40:56 PST | 1 小时 10 分 39 秒 | 54,991,974 | 0 | 存在 | `71f5f936-64a6-48db-993a-b98c27a05d02` |
+| 09-欧拉公式里的宇宙 | gods-formula | 欧拉公式里的宇宙 | 2026-12-15 20:57:35 PST | 1 小时 12 分 8 秒 | 66,024,628 | 0 | 存在 | `38c93667-a011-4879-8de1-ba7f413c3525` |
+| 10-永恒号掠过黑洞 | eternal-gargantua | 永恒号掠过黑洞 | 2026-12-15 21:10:31 PST | 1 小时 1 分 25 秒 | 26,193,853 | 0 | 存在 | `5110cdea-dbaf-4e09-8d20-526bbddb868d` |
+| 12-涡轮增压器 | object-strobe | 涡轮增压器 | 2026-12-15 21:51:51 PST | 53 分 49 秒 | 51,378,898 | 0 | 存在 | `306f7fc2-5e60-4652-b3f5-c28656769ef7` |
+| 13-高达轨道出击 | bay-07 | 高达轨道出击 | 2026-12-15 22:09:51 PST | 1 小时 12 分 33 秒 | 23,847,084 | 0 | 存在 | `aecc07fe-8fb5-443f-8bd0-54c7895ae43c` |
+
+说明：以上 10 条均按原提示词在仓库外独立空目录与空白子会话中制作；12、13 的中断与恢复口径见上节。
+
 ## 第三方素材与配乐署名
 
 各成片画面与音频多由代码/Blender 原创生成，以下列出需要保留的第三方素材、字体与许可线索（完整清单见各测试目录的 `README.md` 与 `CREDITS.md`）。
@@ -76,5 +95,18 @@
 - **13 从聊天到播放器**：配乐 “Head Bang” by Arulo（Mixkit Stock Music Free License），18 个 Mixkit 音效；专辑封面为 Unsplash 照片（Unsplash License）；字体 Geist（SIL OFL 1.1）；片尾使用 Claude spark 标志（Simple Icons CC0 路径，商标归 Anthropic）。
 - **15 Nightshift**：配乐 “Tech House vibes” by Alejandro Magaña（Mixkit Stock Music Free License），音效来自 Mixkit；照片来自 Wikimedia Commons 的 Dllu（匹兹堡夜景/日景）与 Maoileann（爱尔兰山景），均按 CC BY-SA 4.0 署名；字体 Geist / Geist Mono（SIL OFL 1.1）；使用 macOS 系统指针图形（Apple 系统素材）。
 - **16 Castr 选角**：配乐 “Cat Walk” by Arulo 与 80 个 Mixkit 音效；4 条竖版视频与 12 张头像来自 Pexels（Pexels License，编号见测试目录 `beat-map.md`）；6 张透明贴纸来自 Pixabay（Pixabay Content License）；字体为本地打包 OFL 字体。
+
+### 补充复测（2026-12-16）
+
+- **02 动效简史**：画面与配乐全部由代码生成；字体 Archivo Black、Anton、Shrikhand、Syne、Space Grotesk、JetBrains Mono、Instrument Serif、Noto Sans SC（SIL OFL 1.1）；`playwright-core`（Apache-2.0）。
+- **04 八秒动画课**：Three.js 0.160.0（MIT，经 jsDelivr）；Geist Mono（SIL OFL 1.1）；无声。
+- **05 圆点的旅行**：画面与配乐全部由代码生成；字体 Outfit、Smiley Sans（得意黑）、Noto Sans SC（SIL OFL 1.1）。
+- **06 黄金螺旋**：画面全部由代码生成；中文使用系统苹方 `PingFang SC` 回退；`playwright-core`（Apache-2.0）；无声。
+- **07 蒲公英化蝶**：Remotion 工程；Outfit Medium 矢量字形（SIL OFL 1.1）；无声。
+- **08 龙卷风过境**：Three.js r180（MIT）；画面与音轨全部由代码生成；`playwright-core`（Apache-2.0）。
+- **09 欧拉公式里的宇宙**：Three.js（MIT）；字体 STIX Two、Space Grotesk、JetBrains Mono（SIL OFL 1.1）；配乐由代码合成。
+- **10 永恒号掠过黑洞**：Blender 5.2.1；5 张自生成 CC0 贴图；无声；无第三方字体或素材。
+- **12 涡轮增压器**：Blender 5.2.1；字体 Fira Mono、Space Grotesk（SIL OFL 1.1）；配乐与音效由 numpy 合成。
+- **13 高达轨道出击**：Blender 5.2.1；场景、贴图与音效全部由代码生成；无第三方模型、贴图或音乐素材。
 
 完整提示词原文、来源与各版本对照见 [`目录.html`](../目录.html) 的「视频」分栏。
