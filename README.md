@@ -159,11 +159,8 @@ NOTICE.md            许可范围、原创作品开源口径与第三方来源�
 
 ## Star 增长趋势
 
-<a href="https://www.repostars.dev/?repos=WiseWong6/wise-prompt-eval">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://www.repostars.dev/api/og?repos=WiseWong6/wise-prompt-eval&amp;theme=dark">
-    <img src="https://www.repostars.dev/api/og?repos=WiseWong6/wise-prompt-eval&amp;theme=light" width="100%" alt="Wise Prompt Eval 的 GitHub Star 增长趋势">
-  </picture>
+<a href="https://www.star-history.com/?repos=WiseWong6%2Fwise-prompt-eval&amp;type=date&amp;legend=top-left">
+  <img src="https://api.star-history.com/svg?repos=WiseWong6/wise-prompt-eval&amp;type=date&amp;legend=top-left" width="100%" alt="Wise Prompt Eval 的 GitHub Star 增长趋势">
 </a>
 
 ## 许可与来源说明
