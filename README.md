@@ -157,6 +157,15 @@ NOTICE.md            许可范围、原创作品开源口径与第三方来源�
 
 <p><img src="collection/xiaohongshu-card.jpg" width="220" alt="歪斯Wise 小红书名片，扫码在小红书找到我"></p>
 
+## Star 增长趋势
+
+<a href="https://www.repostars.dev/?repos=WiseWong6/wise-prompt-eval">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://www.repostars.dev/api/og?repos=WiseWong6/wise-prompt-eval&amp;theme=dark">
+    <img src="https://www.repostars.dev/api/og?repos=WiseWong6/wise-prompt-eval&amp;theme=light" width="100%" alt="Wise Prompt Eval 的 GitHub Star 增长趋势">
+  </picture>
+</a>
+
 ## 许可与来源说明
 
 [MIT License](LICENSE) © 2026 Wise Wong
