@@ -14,11 +14,13 @@
   const status = $("#image-copy-status");
   const download = $("#image-download");
   const openImage = $("#image-open");
-  const compareBody = $("#image-model-table-body");
+  const compare = $("#image-compare");
   const langMenu = $("#image-lang-menu");
-  const renderColumns = window.createVersionTable(compareBody, "image-variant", (ids) => {
-    selected = ids;
-    renderBoards();
+  const renderModelTable = window.createModelTable($("#image-model-table-body"), "image-model", (input) => {
+    selectBoards(input.checked ? ["result", "source"] : ["source"]);
+  });
+  compare.addEventListener("click", () => {
+    selectBoards(selected.includes("source") ? ["result"] : ["result", "source"]);
   });
   const actions = $("#video-template").content;
   download.append(actions.querySelector('[data-action="download"] svg').cloneNode(true));
@@ -83,8 +85,16 @@
     return button;
   }
 
+  function selectBoards(ids) {
+    selected = ids;
+    renderModel();
+    renderBoards();
+  }
+
   function renderBoards() {
     const showResult = selected.includes("result");
+    compare.setAttribute("aria-pressed", String(selected.includes("source")));
+    compare.title = selected.includes("source") ? "只看复测图" : "对照样张";
     const label = showResult ? "复测原图" : "来源样张";
     download.href = openImage.href = showResult ? current.original : current.reference;
     download.download = current.id + (showResult ? ".png" : "-reference.webp");
@@ -149,38 +159,21 @@
     prompt.scrollTop = 0;
   }
 
+  function renderModel() {
+    renderModelTable([{
+      id: "result", model: current.model, agent: current.agent,
+      duration: (current.durationMs / 1000).toFixed(1) + " 秒", tokens: "未披露"
+    }], selected);
+  }
+
   function renderInfo() {
     const item = current;
     $("#image-title").textContent = item.title;
-    const addRow = renderColumns([
-      { id: "result", name: "复测图", model: item.model, agent: item.agent,
-        time: (item.durationMs / 1000).toFixed(1) + " 秒", size: item.width + " × " + item.height },
-      { id: "source", name: "来源样张", size: item.referenceSize }
-    ], selected, "图像");
-    addRow("模型", (v) => v.model || "—");
-    addRow("Agent", (v) => v.agent || "—");
-    addRow("耗时", (v) => v.time || "—");
-    addRow("Token", (v) => v.id === "result" ? "未披露" : "—");
-    addRow("尺寸", (v) => v.size);
-    const source = compareBody.insertRow();
-    const heading = node("th", "", "来源");
-    heading.scope = "row";
-    source.append(heading);
-    const value = source.insertCell();
-    value.colSpan = 2;
-    value.append(link(item.sourceLabel, item.sourceUrl), " · ", link(item.license, item.licenseUrl));
-
-    const details = node("details");
-    details.id = "image-record";
-    details.append(node("summary", "", "复测与用量说明"),
-      node("strong", "", item.category + " · " + item.generatedAt.slice(0, 10) + " UTC"),
-      "原始提示词独立生成一次，未输入样张。工具用时含等待。目标为 " + item.requestedModel +
-      "，元数据仅标明 " + item.model + "。样张只供对照，不计入实测。",
-      node("strong", "", "复测原图 SHA-256"), node("code", "", item.sha256));
-    if (item.license === "MIT") details.append(node("br"), link("查看 MIT 许可全文", "images/MIT.txt"));
-    const cell = compareBody.insertRow().insertCell();
-    cell.colSpan = 3;
-    cell.append(details);
+    $("#image-source").replaceChildren(
+      link(item.sourceLabel, item.sourceUrl), " · ",
+      link(item.license, item.license === "MIT" ? "images/MIT.txt" : item.licenseUrl)
+    );
+    renderModel();
     $("#image-view .inspector").scrollTop = 0;
     renderPrompt();
   }

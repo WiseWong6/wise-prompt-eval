@@ -43,17 +43,22 @@ test("each archived poster has one distinct, identified result and a licensed so
   }
 });
 
-test("image opens first and shares the version table and prompt controls with video", () => {
+test("image opens first and uses the miniature model table without a sample column or audit notes", () => {
   const html = read("目录.html").toString();
   assert.match(html, /<html[^>]*data-section="image"/);
   assert.deepEqual([...html.matchAll(/<button[^>]+data-kind="(\w+)"/g)].map((m) => m[1]),
     ["image", "miniature", "video"]);
-  for (const kind of ["image", "video"]) {
-    const panel = html.split('id="' + kind + '-view"')[1].split("</aside>")[0];
-    assert.match(panel, /class="inspector[\s\S]+版本对照[\s\S]+version-matrix[\s\S]+提示词/);
-    assert.ok(panel.includes('id="' + kind + '-model-table-body"'));
-    assert.match(read("collection/" + kind + "-view.js").toString(), /window\.createVersionTable\(/);
-  }
+  const panel = html.split('id="image-view"')[1].split("</aside>")[0];
+  assert.match(panel, /image-compare" class="pane-action"[^>]*对照样张/);
+  assert.match(panel, /class="inspector"[\s\S]+image-title[\s\S]+class="facts"[\s\S]+来源[\s\S]+模型对照[\s\S]+class="model-table"[\s\S]+提示词/);
+  assert.doesNotMatch(panel, /版本对照|version-matrix|来源样张|<details/);
+  const image = read("collection/image-view.js").toString();
+  assert.match(image, /window\.createModelTable\(\$\("#image-model-table-body"\)/);
+  assert.doesNotMatch(image, /createVersionTable|image-record|复测与用量说明|sha256|requestedModel/);
+  const shared = read("collection/collection.js").toString();
+  assert.match(shared, /createModelTable\(modelTableBody, MODEL_CHECKBOX_NAME/);
+  assert.match(shared, /table\.tHead\.cloneNode\(true\)/);
+  assert.match(read("collection/video-view.js").toString(), /window\.createVersionTable\(/);
 });
 
 test("the offline prompt matcher preserves original language, tool family and license", () => {
@@ -65,7 +70,7 @@ test("the offline prompt matcher preserves original language, tool family and li
   assert.deepEqual(read("images/MIT.txt"), read("skills/prompt-match/assets/poster-MIT.txt"));
   for (const [i, p] of images.entries()) {
     const work = matched[i];
-    for (const key of ["id", "prompt", "sourceUrl", "license", "sha256", "translation"]) assert.equal(work[key], p[key]);
+    for (const key of ["id", "prompt", "sourceUrl", "license", "sha256", "translation", "referenceSize"]) assert.equal(work[key], p[key]);
     assert.equal(work.variants.length, 1);
     assert.equal(work.variants[0].model, p.model);
   }

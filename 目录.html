@@ -344,6 +344,9 @@
             <button id="image-next" class="pane-action" type="button" aria-label="下一张海报" title="下一张海报（→）">
               <svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="m6 3 5 5-5 5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
             </button>
+            <button id="image-compare" class="pane-action" type="button" aria-label="对照样张" title="对照样张" aria-pressed="false" aria-controls="image-boards">
+              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" aria-hidden="true"><rect x="1.5" y="3" width="13" height="10" rx="1.5"/><path d="M8 1.5v13"/></svg>
+            </button>
             <a id="image-download" class="pane-action" aria-label="下载复测原图" title="下载复测原图" download></a>
             <a id="image-open" class="pane-action" aria-label="打开复测原图" title="打开复测原图" target="_blank" rel="noopener noreferrer"></a>
           </div>
@@ -354,11 +357,17 @@
       <aside class="inspector" aria-label="图像信息">
         <div class="ins-intro">
           <h1 id="image-title" tabindex="-1"></h1>
+          <div class="facts">
+            <div class="fact">
+              <span class="fact-label">来源</span>
+              <span class="fact-value" id="image-source"></span>
+            </div>
+          </div>
           <section class="compare" aria-labelledby="image-compare-title">
             <header class="compare-head">
-              <h2 id="image-compare-title">版本对照</h2>
+              <h2 id="image-compare-title">模型对照</h2>
             </header>
-            <table class="version-matrix" aria-labelledby="image-compare-title">
+            <table class="model-table" aria-labelledby="image-compare-title">
               <tbody id="image-model-table-body"></tbody>
             </table>
           </section>

@@ -3597,11 +3597,32 @@
     return `${millionsFormat.format(tokens / tokensPerUnit.M)}M${note}`;
   }
 
-  // 同一作品有多个模型 / 实现版本时，右栏「模型」改成一张对照表：
-  // 每行一个版本，勾选即加入中间展台的并排对照，行内直接给出推理强度、Agent、耗时与用量。
-  function renderModelTable(work, variantIds) {
-    modelTableBody.replaceChildren();
-    for (const variant of orderedVariants(work)) {
+  // 微缩和图像共用表头、列宽、行与勾选行为。每行只对应一次实测。
+  function createModelTable(body, checkboxName, onChange) {
+    if (body !== modelTableBody) {
+      const table = modelTableBody.closest("table");
+      body.before(table.querySelector("colgroup").cloneNode(true), table.tHead.cloneNode(true));
+    }
+    body.addEventListener("click", (event) => {
+      const row = event.target.closest("tr[data-variant]");
+      if (!row || event.target.closest("input, label")) return;
+      row.querySelector('input[type="checkbox"]').click();
+    });
+    body.addEventListener("change", (event) => {
+      const input = event.target;
+      if (input.type !== "checkbox" || input.name !== checkboxName) return;
+      onChange(input);
+      if (!input.isConnected) {
+        body.querySelector(`input[value="${CSS.escape(input.value)}"]`)?.focus({ preventScroll: true });
+      }
+    });
+    return (variants, ids) => renderModelRows(body, checkboxName, variants, ids);
+  }
+  window.createModelTable = createModelTable;
+
+  function renderModelRows(body, checkboxName, variants, variantIds) {
+    body.replaceChildren();
+    for (const variant of variants) {
       const row = document.createElement("tr");
       row.dataset.variant = variant.id;
       const checked = variantIds.includes(variant.id);
@@ -3611,10 +3632,10 @@
       cellCheck.className = "cell-check";
       const input = document.createElement("input");
       input.type = "checkbox";
-      input.name = MODEL_CHECKBOX_NAME;
+      input.name = checkboxName;
       input.value = variant.id;
       input.checked = checked;
-      input.id = `model-check-${variant.id}`;
+      input.id = `${checkboxName}-check-${variant.id}`;
       input.setAttribute("aria-label", `在展台中显示 ${variant.model || "未记录"}`);
       cellCheck.append(input);
 
@@ -3652,7 +3673,7 @@
 
       row.classList.toggle("is-active", checked);
       row.append(cellCheck, cellModel, cellEffort, cellDuration, cellTokens);
-      modelTableBody.append(row);
+      body.append(row);
     }
   }
 
@@ -3762,7 +3783,7 @@
     const comparable = !pending && variants.length > 1;
     modelCompare.hidden = !comparable;
     factsSingle.hidden = comparable;
-    if (comparable) renderModelTable(work, ids);
+    if (comparable) renderModelTable(orderedVariants(work), ids);
     else modelTableBody.replaceChildren();
     renderFacts(primary);
 
@@ -4003,7 +4024,7 @@
     return copied || fallbackCopy(text, trigger);
   }
 
-  // 视频、图像用同一张版本表。内容由各自的数据决定，勾选逻辑和行列布局只维护一份。
+  // 视频按版本分列，保留各版本的来源和说明。
   window.createVersionTable = function (body, name, onChange) {
     function sync(ids) {
       for (const cell of body.querySelectorAll("[data-variant]")) {
@@ -4078,35 +4099,18 @@
   copyButton.addEventListener("click", copyPrompt);
 
   // 模型对照表：勾选即加入展台，取消即移出；至少保留一个版本。
-  if (modelTableBody) {
-    modelTableBody.addEventListener("change", (event) => {
-      const input = event.target;
-      if (!input || input.type !== "checkbox" || input.name !== MODEL_CHECKBOX_NAME) return;
-      const work = currentWork();
-      if (!work) return;
-      const checked = selectedVariantIds.slice();
-      if (input.checked && !checked.includes(input.value)) checked.push(input.value);
-      if (!input.checked) {
-        const index = checked.indexOf(input.value);
-        if (index >= 0) checked.splice(index, 1);
-      }
-      if (!checked.length) {
-        input.checked = true;
-        showToast("至少保留一个模型用于预览");
-        return;
-      }
-      select(work.id, { variantIds: checked, updateHash: true });
-      // 表格会重建，把焦点还给刚切换的这一行，方便继续用键盘勾选。
-      modelTableBody.querySelector(`input[value="${CSS.escape(input.value)}"]`)?.focus({ preventScroll: true });
-    });
-
-    modelTableBody.addEventListener("click", (event) => {
-      const row = event.target.closest("tr[data-variant]");
-      if (!row || event.target.closest("input, label")) return;
-      const input = row.querySelector('input[type="checkbox"]');
-      if (input) input.click();
-    });
-  }
+  const renderModelTable = createModelTable(modelTableBody, MODEL_CHECKBOX_NAME, (input) => {
+    const work = currentWork();
+    if (!work) return;
+    const checked = selectedVariantIds.filter((id) => id !== input.value);
+    if (input.checked) checked.push(input.value);
+    if (!checked.length) {
+      input.checked = true;
+      showToast("至少保留一个模型用于预览");
+      return;
+    }
+    select(work.id, { variantIds: checked, updateHash: true });
+  });
 
   panesEl.addEventListener("click", (event) => {
     const button = event.target.closest('[data-action="download"]');
