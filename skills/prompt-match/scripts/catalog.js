@@ -2,11 +2,11 @@
 // 提示词风格库（微缩 3D 场景 + AI 编程视频）的检索、展示与按需下载脚本：
 // 1) 独立安装模式：读取本技能内联的 assets/catalog.json（可选 assets/thumbs-*.json），
 //    检索、查看指标与获取完整提示词 100% 离线可用；缩略图、HTML 源码、视频成片与 Releases 工程包按需拉取。
-// 2) 本地仓库模式：自动识别仓库根目录的 works/ 与 videos/ 本地文件；缺失 catalog.json 时回退读取 collection/*.js。
+// 2) 本地仓库模式：自动识别仓库根目录的 works/、videos/ 与 images/ 本地文件；缺失 catalog.json 时回退读取 collection/*.js。
 //
 // 用法（任意工作目录执行）：
-//   node "<技能目录>/scripts/catalog.js" index [--kind miniature|video]
-//   node "<技能目录>/scripts/catalog.js" grep <词> [<词> …] [--kind miniature|video] [--all]
+//   node "<技能目录>/scripts/catalog.js" index [--kind miniature|video|image]
+//   node "<技能目录>/scripts/catalog.js" grep <词> [<词> …] [--kind miniature|video|image] [--all]
 //   node "<技能目录>/scripts/catalog.js" show <作品id> [<作品id> …] [--fetch-thumbs] [--base <URL前缀>]
 //   node "<技能目录>/scripts/catalog.js" prompt <作品id> [--variant <序号或模型名或版本名>]
 //   node "<技能目录>/scripts/catalog.js" code <作品id> [--out-dir <目标目录>] [--variant <序号或模型名或版本名>] [--base <URL前缀>]
@@ -16,6 +16,7 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import vm from "node:vm";
+import { loadImages } from "./images.js";
 
 const SKILL_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const REPO_ROOT = path.resolve(SKILL_DIR, "../..");
@@ -52,6 +53,7 @@ function hasLocalRepo() {
 
 function normalizeWork(raw, defaultKind = "miniature") {
   const kind = raw.kind || defaultKind;
+  if (kind === "image") return raw;
   if (kind === "video") {
     const variants = Array.isArray(raw.variants) && raw.variants.length
       ? raw.variants
@@ -128,6 +130,7 @@ function loadWorks() {
     }
   }
 
+  if (existsSync(path.join(REPO_ROOT, "collection/images.js"))) all.push(...loadImages(REPO_ROOT));
   return all;
 }
 
@@ -137,7 +140,8 @@ function normalizeKindFilter(value) {
   if (v === "all" || v === "全部") return "";
   if (v === "miniature" || v === "miniatures" || v === "微缩" || v === "微缩3d") return "miniature";
   if (v === "video" || v === "videos" || v === "视频") return "video";
-  throw new Error(`未知的 --kind 取值「${value}」，可选：miniature（微缩）、video（视频）、all（全部）`);
+  if (["image", "images", "海报", "图像"].includes(v)) return "image";
+  throw new Error(`未知的 --kind 取值「${value}」，可选：miniature（微缩）、video（视频）、image（图像）、all（全部）`);
 }
 
 function filterByKind(works, kindFilter) {
@@ -145,14 +149,14 @@ function filterByKind(works, kindFilter) {
   return kind ? works.filter((work) => work.kind === kind) : works;
 }
 
-const kindLabel = (work) => (work.kind === "video" ? "视频" : "微缩");
+const kindLabel = (work) => ({ miniature: "微缩", video: "视频", image: "图像" })[work.kind];
 const isHttpUrl = (value) => /^https?:\/\//i.test(String(value || "").trim());
 
 function resolveAsset(work, relative) {
   const value = String(relative || "").trim();
   if (!value) return "";
   const base = work && work.workDir ? String(work.workDir).replace(/\/$/, "") : "";
-  return !base || /^(?:https?:|data:|\/|works\/|videos\/)/i.test(value) ? value : `${base}/${value}`;
+  return !base || /^(?:https?:|data:|\/|works\/|videos\/|images\/)/i.test(value) ? value : `${base}/${value}`;
 }
 
 function variantThumb(work, variant) {
@@ -325,7 +329,7 @@ function highlight(work) {
 }
 
 function workSubtitleLine(work) {
-  if (work.kind === "video") {
+  if (work.kind !== "miniature") {
     return [work.category, work.subtitle].filter(Boolean).join(" · ");
   }
   return work.subtitle || "";
@@ -342,6 +346,7 @@ function allPromptsText(work) {
     }
   };
   add(work.prompt);
+  if (work.kind === "image") add(work.translation);
   for (const variant of work.variants) {
     add(variant.prompt);
   }
@@ -390,14 +395,15 @@ function printIndex(works, flags) {
   if (!normalizeKindFilter(flags.kind)) {
     const minis = filtered.filter((w) => w.kind === "miniature");
     const vids = filtered.filter((w) => w.kind === "video");
+    const images = filtered.filter((w) => w.kind === "image");
     const miniV = minis.reduce((s, w) => s + w.variants.length, 0);
     const vidV = vids.reduce((s, w) => s + w.variants.length, 0);
     console.log(
-      `已实测 ${filtered.length} 件、${variants} 个版本（微缩 ${minis.length} 件/${miniV} 版，视频 ${vids.length} 件/${vidV} 版）。`
+      `已实测 ${filtered.length} 件、${variants} 个版本（微缩 ${minis.length} 件/${miniV} 版，视频 ${vids.length} 件/${vidV} 版，图像 ${images.length} 件）。`
       + "每行：类型｜id｜标题｜分类/副标题｜看点"
     );
   } else {
-    const label = normalizeKindFilter(flags.kind) === "video" ? "视频" : "微缩";
+    const label = kindLabel({ kind: normalizeKindFilter(flags.kind) });
     console.log(`已实测${label} ${filtered.length} 件、${variants} 个版本。每行：类型｜id｜标题｜分类/副标题｜看点`);
   }
   for (const work of filtered) {
@@ -417,9 +423,9 @@ function printGrep(works, positional, flags) {
   for (const work of filtered) {
     const prompt = allPromptsText(work);
     const short = shortText(work);
-    const found = patterns.filter(({ pattern }) => pattern.test(short) || pattern.test(prompt));
+    const found = patterns.filter(({ pattern }) => short.search(pattern) >= 0 || prompt.search(pattern) >= 0);
     if (!found.length) continue;
-    const inShort = found.some(({ pattern }) => pattern.test(short));
+    const inShort = found.some(({ pattern }) => short.search(pattern) >= 0);
     const count = found.reduce((sum, { pattern }) => sum + (prompt.match(pattern) || []).length, 0);
     let snippet = "";
     if (!inShort) {
@@ -433,7 +439,7 @@ function printGrep(works, positional, flags) {
   hits.sort((a, b) => Number(b.inShort) - Number(a.inShort) || b.count - a.count);
 
   const kindTag = normalizeKindFilter(flags.kind);
-  const scopeLabel = kindTag ? `（${kindTag === "video" ? "仅视频" : "仅微缩"}）` : "";
+  const scopeLabel = kindTag ? `（仅${kindLabel({kind: kindTag})}）` : "";
   console.log(`「${patterns.map(({ word }) => word).join(" ")}」${scopeLabel}命中 ${hits.length} 件。每行：类型｜id｜标题｜分类/副标题｜提示词命中次数｜上下文`);
   const listed = flags.all ? hits : hits.slice(0, GREP_LIMIT);
   for (const { work, count, snippet } of listed) {
@@ -479,17 +485,20 @@ async function printShow(works, keys, flags) {
       );
     }
 
-    const hash = isVideo ? `#video/${work.id}` : `#${work.id}`;
+    const hash = work.kind === "miniature" ? `#${work.id}` : `#${work.kind}/${work.id}`;
     const catalogLink = localRepo
       ? `[目录页](${path.join(REPO_ROOT, "目录.html")}${hash})`
       : `[在线目录源码](${GITHUB_TREE_BASE}${encodePath(work.workDir || `${isVideo ? "videos" : "works"}/${work.id}`)})`;
 
-    const typeBadge = isVideo ? `视频 · ${work.category || "未分类"}` : "微缩";
+    const typeBadge = work.category ? `${kindLabel(work)} · ${work.category}` : kindLabel(work);
+    const links = work.kind === "image"
+      ? `[打开对照页](https://wisewong.com/projects/prompt-eval/${hash}) · [来源](${work.sourceUrl}) · [${work.license}](${work.licenseUrl})\n\n原图仅标明 gpt-image，具体版本未披露。`
+      : catalogLink;
 
     blocks.push([
       `### ${work.title}（${typeBadge}）`, "",
       detail, "",
-      catalogLink, "",
+      links, "",
       "| 缩略图 | 模型 | Agent | 耗时 | Token |",
       "| --- | --- | --- | --- | --- |",
       ...rows
@@ -675,6 +684,15 @@ async function printCode(works, key, flags) {
   const work = findWork(works, key);
   const variants = pickVariants(work, flags.variant);
 
+  if (work.kind === "image") {
+    const rel = work.original;
+    const out = flags["out-dir"] ? path.resolve(flags["out-dir"]) : "";
+    const result = out
+      ? await exportAssetFile({ rel, outDir: out, targetName: work.id + ".png", remoteBases: getRemoteBases(flags.base) })
+      : existingLocalPath(rel) || GITHUB_BLOB_BASE + encodePath(rel);
+    console.log(`[${work.title} · 复测原图](${result}) · [来源样张](${work.sourceUrl}) · [${work.license}](${work.licenseUrl})`);
+    return;
+  }
   if (work.kind === "video") {
     await printVideoCode(work, variants, flags);
     return;
@@ -722,8 +740,8 @@ async function printCode(works, key, flags) {
 }
 
 const COMMANDS = {
-  index: { usage: "index [--kind miniature|video]", run: (works, _pos, flags) => printIndex(works, flags) },
-  grep: { usage: "grep <词> [<词> …] [--kind miniature|video] [--all]", run: (works, pos, flags) => printGrep(works, pos, flags) },
+  index: { usage: "index [--kind miniature|video|image]", run: (works, _pos, flags) => printIndex(works, flags) },
+  grep: { usage: "grep <词> [<词> …] [--kind miniature|video|image] [--all]", run: (works, pos, flags) => printGrep(works, pos, flags) },
   show: { usage: "show <作品id> [<作品id> …] [--fetch-thumbs] [--base <URL>]", needsTarget: true, run: (works, pos, flags) => printShow(works, pos, flags) },
   prompt: { usage: "prompt <作品id> [--variant <序号或模型名或版本名>]", needsTarget: true, run: (works, pos, flags) => printPrompt(works, pos[0], flags) },
   code: { usage: "code <作品id> [--out-dir <目录>] [--variant <序号或模型名或版本名>] [--base <URL>]", needsTarget: true, run: (works, pos, flags) => printCode(works, pos[0], flags) }

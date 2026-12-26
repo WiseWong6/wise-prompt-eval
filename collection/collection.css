@@ -421,7 +421,7 @@ html[data-theme="light"] #theme-toggle:is(:hover, :focus-visible) [data-icon="th
   padding: 14px 14px 16px;
 }
 
-/* 左上角分栏：微缩 / 视频。胶囊轨道与弹簧滑动的选中底沿用 Wise Motion 目录页的 kind-tabs。 */
+/* 左上角分栏：微缩 / 视频 / 图像。胶囊轨道与弹簧滑动的选中底沿用 Wise Motion 目录页的 kind-tabs。 */
 .kind-tabs {
   position: relative;
   display: flex;
@@ -475,7 +475,7 @@ html[data-theme="light"] #theme-toggle:is(:hover, :focus-visible) [data-icon="th
   color: inherit;
 }
 
-/* 选中底是同一块芯片，在两个分栏之间弹簧滑过去。 */
+/* 选中底是同一块芯片，在分栏之间弹簧滑过去。 */
 .tab-pill {
   position: absolute;
   top: 0;
@@ -1937,10 +1937,10 @@ html[data-theme="light"] .apple-pulse-dot {
   height: auto;
 }
 
-/* 两栏共享模型筛选、搜索和空结果提示。 */
-html[data-section="video"] .workbench > .stage,
-html[data-section="video"] .workbench > .inspector,
-html[data-section="video"] #collection-list {
+/* 分栏共享模型筛选、搜索和空结果提示。 */
+html:is([data-section="video"], [data-section="image"]) .workbench > .stage,
+html:is([data-section="video"], [data-section="image"]) .workbench > .inspector,
+html:is([data-section="video"], [data-section="image"]) #collection-list {
   display: none;
 }
 

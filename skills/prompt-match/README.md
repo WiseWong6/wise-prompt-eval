@@ -1,12 +1,12 @@
 # prompt-match
 
-按风格匹配已实测的**微缩 3D 场景**与 **AI 编程视频**提示词风格库（共 155 件作品 / 270 个版本：117 件微缩 183 版 + 38 件视频 87 版），返回各版本缩略图/封面与实测数据（模型、Agent、耗时、Token），支持原样获取完整提示词，以及按需导出微缩单文件 HTML 源码、视频成片与工程包。
+按风格匹配已实测的**微缩 3D 场景**、**AI 编程视频** 与 **海报图像**（共 215 件作品 / 330 个版本，含 60 张复测海报），返回各版本缩略图/封面与实测数据（模型、Agent、耗时、Token），支持原样获取完整提示词，以及按需导出微缩单文件 HTML 源码、视频成片与工程包。
 
 ## 目录结构
 
 - `SKILL.md`：技能主流程与触发说明
 - `scripts/catalog.js`：目录检索、指标展示、提示词提取与按需源码/成片/封面下载脚本（仅依赖 Node.js 标准库）
-- `scripts/sync-catalog.js`：将仓库根目录的 `collection/collection.js`（含 `pending-works.js`）与 `collection/videos.js` 一键同步生成 `assets/catalog.json`
+- `scripts/sync-catalog.js`：将仓库根目录的 `collection/collection.js`（含 `pending-works.js`）、`collection/videos.js` 与 `collection/images.js` 一键同步生成 `assets/catalog.json`
 - `assets/catalog.json`：已实测作品目录元数据与完整提示词（`schemaVersion: 2`）
 - `LICENSE.txt` / `NOTICE.txt`：MIT 许可范围、原创作品开源口径与第三方来源说明
 
@@ -16,6 +16,10 @@
 # 浏览全部作品（或按类型过滤）
 node scripts/catalog.js index
 node scripts/catalog.js index --kind video
+node scripts/catalog.js grep 蓝晒 --kind image
+node scripts/catalog.js show poster-08
+node scripts/catalog.js prompt poster-08
+node scripts/catalog.js code poster-08
 node scripts/catalog.js index --kind miniature
 
 # 按风格词检索（覆盖标题、分类、关键词与全部提示词）
@@ -35,7 +39,7 @@ node scripts/catalog.js code steampunk-clock-tower --out-dir ./demo
 node scripts/catalog.js code resonance
 node scripts/catalog.js code claude-showreel-2026 --out-dir ./demo
 
-# 仓库维护：更新 collection/collection.js 或 collection/videos.js 后同步 catalog.json
+# 仓库维护：更新 collection/collection.js、collection/videos.js 或 collection/images.js 后同步 catalog.json
 node scripts/sync-catalog.js
 ```
 

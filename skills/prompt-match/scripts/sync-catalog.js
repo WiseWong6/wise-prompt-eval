@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// 将仓库根目录的 collection/collection.js（+ pending-works.js）与 collection/videos.js
+// 将仓库根目录的 collection/collection.js（+ pending-works.js）、collection/videos.js 与 collection/images.js
 // 同步打包为 skills/prompt-match/assets/catalog.json（schemaVersion: 2）。
 //
 // 用法：
@@ -9,6 +9,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import vm from "node:vm";
+import { loadImages } from "./images.js";
 
 const SKILL_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const REPO_ROOT = path.resolve(SKILL_DIR, "../..");
@@ -163,9 +164,10 @@ function loadVideos() {
 function main() {
   const miniatures = loadMiniatures();
   const videos = loadVideos();
+  const images = loadImages(REPO_ROOT);
 
   const seenIds = new Set();
-  for (const work of [...miniatures, ...videos]) {
+  for (const work of [...miniatures, ...videos, ...images]) {
     if (seenIds.has(work.id)) {
       throw new Error(`发现重复作品 id：${work.id}`);
     }
@@ -174,25 +176,27 @@ function main() {
 
   const miniatureVariants = miniatures.reduce((sum, w) => sum + w.variants.length, 0);
   const videoVariants = videos.reduce((sum, w) => sum + w.variants.length, 0);
-  const works = [...miniatures, ...videos];
+  const works = [...miniatures, ...videos, ...images];
 
   const payload = {
     schemaVersion: 2,
     repository: REPO_URL,
     workCount: works.length,
-    variantCount: miniatureVariants + videoVariants,
+    variantCount: miniatureVariants + videoVariants + images.length,
     counts: {
       miniature: { workCount: miniatures.length, variantCount: miniatureVariants },
-      video: { workCount: videos.length, variantCount: videoVariants }
+      video: { workCount: videos.length, variantCount: videoVariants },
+      image: { workCount: images.length, variantCount: images.length }
     },
     works
   };
 
   mkdirSync(path.dirname(OUTPUT_PATH), { recursive: true });
   writeFileSync(OUTPUT_PATH, `${JSON.stringify(payload, null, 2)}\n`, "utf8");
+  writeFileSync(path.join(SKILL_DIR, "assets/poster-MIT.txt"), readFileSync(path.join(REPO_ROOT, "images/MIT.txt")));
   console.log(
     `已同步 ${OUTPUT_PATH}：共 ${payload.workCount} 件 / ${payload.variantCount} 版`
-    + `（微缩 ${miniatures.length} 件/${miniatureVariants} 版，视频 ${videos.length} 件/${videoVariants} 版）`
+    + `（微缩 ${miniatures.length} 件/${miniatureVariants} 版，视频 ${videos.length} 件/${videoVariants} 版，图像 ${images.length} 版）`
   );
 }
 

@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="dark light">
-  <meta name="description" content="Wise Prompt Eval：覆盖微缩 3D 场景与 AI 编程视频的多模型提示词对比评测，按统一隔离规则从零复测，并排对照画面、耗时、Token 与完整提示词。">
+  <meta name="description" content="Wise Prompt Eval 收录微缩 3D 场景、AI 编程视频与海报图像。对照不同版本的画面、耗时、提示词与来源。">
   <title>模型评测对比</title>
   <link rel="icon" type="image/webp" href="collection/wise-avatar.webp">
   <script>
@@ -16,6 +16,7 @@
     })();
   </script>
   <link rel="stylesheet" href="collection/collection.css">
+  <link rel="stylesheet" href="collection/image-view.css">
 </head>
 <body>
   <a class="skip-link" href="#collection-list">跳到收藏列表</a>
@@ -54,6 +55,7 @@
         <div class="kind-tabs" role="group" aria-label="内容类型" hidden>
           <button type="button" data-kind="miniature" aria-pressed="true">微缩 <span class="pill-count"></span></button>
           <button type="button" data-kind="video" aria-pressed="false">视频 <span class="pill-count">0</span></button>
+          <button type="button" data-kind="image" aria-pressed="false">图像 <span class="pill-count"></span></button>
         </div>
 
         <div class="search-row" role="search">
@@ -81,6 +83,7 @@
 
         <nav id="collection-list" class="collection-list" aria-label="选择收藏"></nav>
         <nav id="video-list" class="collection-list video-list" aria-label="选择视频" hidden></nav>
+        <nav id="image-list" class="collection-list image-list" aria-label="选择图像" hidden></nav>
 
         <div id="empty" class="empty" hidden>
           <p>没有找到这件作品</p>
@@ -330,10 +333,51 @@
         </section>
       </aside>
     </section>
+    <section id="image-view" class="image-view" aria-label="图像评测" hidden>
+      <div class="image-stage">
+        <div class="image-tools">
+          <div class="image-modes" role="group" aria-label="查看方式">
+            <button type="button" data-mode="result" aria-pressed="true">复测图</button>
+            <button type="button" data-mode="compare" aria-pressed="false">并排对照</button>
+            <button type="button" data-mode="source" aria-pressed="false">来源样张</button>
+          </div>
+          <span id="image-position"></span>
+        </div>
+        <div id="image-boards" class="image-boards"></div>
+        <div class="image-bar">
+          <button type="button" id="image-prev" aria-label="上一张海报">← 上一张</button>
+          <a id="image-download" download>下载复测原图</a>
+          <button type="button" id="image-next" aria-label="下一张海报">下一张 →</button>
+        </div>
+      </div>
+      <aside class="inspector image-inspector" aria-label="图像信息">
+        <div class="ins-intro">
+          <h1 id="image-title" tabindex="-1"></h1>
+          <div id="image-meta"></div>
+        </div>
+        <section class="prompt" aria-labelledby="image-prompt-title">
+          <header class="prompt-head">
+            <h2 id="image-prompt-title">提示词</h2>
+            <button type="button" id="image-lang" hidden>看中文译文</button>
+            <button type="button" id="image-copy" class="copy-btn" aria-label="复制当前提示词" title="复制当前提示词"></button>
+          </header>
+          <div class="prompt-box"><pre id="image-prompt" tabindex="0" spellcheck="false"></pre></div>
+          <span id="image-copy-status" role="status" class="sr-only"></span>
+        </section>
+        <details id="image-record">
+          <summary>复测记录与来源</summary>
+          <div id="image-details"></div>
+        </details>
+      </aside>
+      <dialog id="image-zoom" aria-label="查看大图">
+        <button id="image-close" type="button" aria-label="关闭大图" autofocus>×</button>
+        <div class="image-zoom-scroll"><img alt=""></div>
+      </dialog>
+    </section>
   </main>
 
   <noscript>
-    <p class="noscript">需要启用 JavaScript 才能查看收藏与微缩场景。</p>
+    <p class="noscript">需要启用 JavaScript 才能查看微缩、视频与图像。</p>
   </noscript>
 
   <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
@@ -343,7 +387,9 @@
   <script src="collection/collection.js"></script>
   <script src="collection/theme.js"></script>
   <script src="collection/videos.js"></script>
-  <script src="collection/kind-tabs.js"></script>
   <script src="collection/video-view.js"></script>
+  <script src="collection/images.js"></script>
+  <script src="collection/image-view.js"></script>
+  <script src="collection/kind-tabs.js"></script>
 </body>
 </html>

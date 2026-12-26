@@ -2874,9 +2874,14 @@
   let section = "miniature";
   const filters = {
     miniature: { placeholder: search.placeholder, query: "", model: "" },
-    video: { placeholder: "搜索片名、风格或作者", query: "", model: "", category: "" }
+    video: { placeholder: "搜索片名、风格或作者", query: "", model: "", category: "" },
+    image: { placeholder: "搜索海报或提示词", query: "", model: "", category: "" }
   };
-  const sectionWorks = () => section === "video" ? window.CITY_COLLECTION_VIDEOS : WORKS;
+  const sectionWorks = () => {
+    if (section === "video") return window.CITY_COLLECTION_VIDEOS;
+    if (section === "image") return window.CITY_COLLECTION_IMAGES;
+    return WORKS;
+  };
   let copyTimer = 0;
 
   const pad = (value) => String(value).padStart(2, "0");
@@ -3221,7 +3226,7 @@
 
   function workModelNames(work) {
     const names = new Set();
-    for (const variant of workVariants(work) || (section === "video" ? [work] : [])) {
+    for (const variant of workVariants(work) || (section !== "miniature" ? [work] : [])) {
       // 筛选只按模型本身，推理强度已经在右栏表格单独成列。
       const name = splitModelName(variant.model).name.trim();
       if (name) names.add(name);
@@ -3231,8 +3236,9 @@
 
   // 每个菜单的数量只受另一项筛选和搜索词影响，多模型作品在同一选项下只计一次。
   function renderFilter({ key, name, button, label, menu }, results) {
-    const video = section === "video";
-    button.hidden = key === "category" && !video;
+    const categorized = section !== "miniature";
+    const works = sectionWorks();
+    button.hidden = key === "category" ? !categorized : section === "image" && works.every((work) => work.model === works[0].model);
     if (button.hidden) return;
     const state = filters[section];
     const counts = new Map();
@@ -3245,7 +3251,7 @@
     }
     const options = [...counts].map(([value, count]) => ({ value, label: value, count }));
     if (key === "model") options.sort((a, b) => b.count - a.count || a.label.localeCompare(b.label, "zh-CN"));
-    options.unshift({ value: "", label: video ? "全部" + name : "全部", count: results.length });
+    options.unshift({ value: "", label: categorized ? "全部" + name : "全部", count: results.length });
     const active = options.find((item) => item.value === state[key]) || options[0];
     button.value = active.value;
     label.textContent = active.label;
@@ -3264,6 +3270,10 @@
 
   function matches(work, query) {
     if (!query) return true;
+    if (section === "image") {
+      return [work.id, work.title, work.category, work.prompt, work.translation, work.sourceLabel,
+        work.agent, work.model, work.license].join(" ").toLowerCase().includes(query);
+    }
     if (section === "video") {
       const fields = [work, ...(workVariants(work) || [])].flatMap((item) => [
         item.id, item.title, item.subtitle, item.edition, item.label, item.model, item.agent,
@@ -3301,12 +3311,17 @@
     const results = sectionWorks().filter((work) => matches(work, query));
     const visible = results.filter(inCategory).filter(hasModel);
     for (const control of filterControls) {
-      const options = section === "video"
+      const options = section !== "miniature"
         ? results.filter(control.key === "category" ? hasModel : inCategory)
         : WORKS;
       renderFilter(control, options);
     }
     empty.hidden = visible.length !== 0;
+    if (section === "image") {
+      searchStatus.textContent = visible.length ? `找到 ${visible.length} 张图像` : "没有找到匹配的图像";
+      document.dispatchEvent(new CustomEvent("imagefilter", { detail: { visible, query, followFilter } }));
+      return;
+    }
     if (section === "video") {
       searchStatus.textContent = visible.length ? `找到 ${visible.length} 条视频` : "没有找到匹配的视频";
       document.dispatchEvent(new CustomEvent("videofilter", { detail: { visible, query, followFilter } }));
@@ -3353,6 +3368,27 @@
   // ── 中间展台：一个 3:4 竖版画布，同屏最多三条等高横条，超出可滚动 ──
   // 每条是一份独立场景（模型 + 提示词相同，实现不同），画布左上角标出模型名，
   // 右上角是该场景自己的下载与新窗口打开。场景数据相同就复用节点，不会重新加载。
+  // 让封面和操作区先绘制，错开多个 iframe 的脚本解析与 WebGL 初始化。
+  // 被切走的场景在入队、加载和就绪三个阶段均可取消，慢请求也不会阻塞后续作品。
+  const sceneQueue = new Set();
+  let startingScene = null;
+  let sceneFrame = 0;
+  function startNextScene() {
+    if (startingScene || sceneFrame || !sceneQueue.size) return;
+    sceneFrame = requestAnimationFrame(() => {
+      sceneFrame = requestAnimationFrame(() => {
+        sceneFrame = 0;
+        for (const job of sceneQueue) {
+          sceneQueue.delete(job);
+          if (!job.pane.isConnected) continue;
+          startingScene = job;
+          job.start();
+          break;
+        }
+      });
+    });
+  }
+
   function createPane(display) {
     const pane = document.createElement("div");
     pane.className = "pane";
@@ -3398,7 +3434,7 @@
         <svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M5 11 11 5M6.2 5H11v4.8" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
       </a>`;
 
-    pane.append(poster, scene, loading, label, actions);
+    pane.append(poster, loading, label, actions);
 
     poster.src = display.poster;
     poster.alt = display.uniquePoint || `${display.title}微缩场景预览`;
@@ -3416,15 +3452,38 @@
     downloadBtn.dataset.name = sceneFileName({ title: display.title }, display);
 
     let readyTimer = 0;
+    let watchdog = 0;
+    const release = () => {
+      if (startingScene !== job) return;
+      clearTimeout(watchdog);
+      startingScene = null;
+      startNextScene();
+    };
+    const job = {
+      pane,
+      start() {
+        watchdog = setTimeout(release, 3000);
+        scene.src = display.sceneHref || display.href;
+        pane.insertBefore(scene, loading);
+      }
+    };
     const ready = () => {
+      release();
       readyTimer = window.setTimeout(() => {
         if (pane.isConnected) pane.classList.add("is-ready");
       }, 420);
     };
     scene.addEventListener("load", ready, { once: true });
     pane._dispose = () => {
+      sceneQueue.delete(job);
+      release();
+      if (!sceneQueue.size && sceneFrame) {
+        cancelAnimationFrame(sceneFrame);
+        sceneFrame = 0;
+      }
       window.clearTimeout(readyTimer);
       scene.removeEventListener("load", ready);
+      if (!scene.parentElement) return;
       try {
         const doc = scene.contentDocument;
         if (doc) {
@@ -3438,7 +3497,8 @@
       }
       scene.src = "about:blank";
     };
-    scene.src = display.sceneHref || display.href;
+    sceneQueue.add(job);
+    startNextScene();
 
     return pane;
   }
@@ -3742,6 +3802,7 @@
     if (detail.section === section) return;
     closeMenus();
     filters[section].query = search.value;
+    if (section === "miniature") renderPanes([]);
     section = detail.section;
     const saved = filters[section];
     search.value = saved.query;
@@ -3750,8 +3811,8 @@
     searchClear.hidden = !search.value;
     renderList();
     if (section === "miniature") {
-      if (!currentId) select(initialWorkId, { variantIds: initialRoute.variantIds });
-      if (location.hash.startsWith("#video/")) {
+      select(currentId || initialWorkId, { variantIds: currentId ? selectedVariantIds : initialRoute.variantIds });
+      if (externalSection()) {
         saveMiniatureRoute(routeHash(currentWork(), selectedVariantIds));
       }
     }
@@ -3849,7 +3910,7 @@
     searchClear.hidden = true;
     // 只清筛选条件，展台与勾选保持原样。
     filters[section].model = "";
-    if (section === "video") filters.video.category = "";
+    if (section !== "miniature") filters[section].category = "";
     renderList();
     search.focus();
   });
@@ -3872,7 +3933,7 @@
     }
   });
 
-  function fallbackCopy(text) {
+  function fallbackCopy(text, trigger) {
     const area = document.createElement("textarea");
     area.value = text;
     area.setAttribute("readonly", "");
@@ -3890,7 +3951,7 @@
     }
 
     area.remove();
-    copyButton.focus({ preventScroll: true });
+    trigger.focus({ preventScroll: true });
     return copied;
   }
 
@@ -3925,8 +3986,7 @@
     }, 1700);
   }
 
-  async function copyPrompt() {
-    const text = current().prompt;
+  async function copyText(text, trigger) {
     let copied = false;
 
     if (navigator.clipboard && window.isSecureContext) {
@@ -3939,8 +3999,13 @@
       ]);
     }
 
-    if (!copied) copied = fallbackCopy(text);
-    showCopyResult(copied);
+    return copied || fallbackCopy(text, trigger);
+  }
+
+  window.copyCollectionText = copyText;
+
+  async function copyPrompt() {
+    showCopyResult(await copyText(current().prompt, copyButton));
   }
 
   copyButton.addEventListener("click", copyPrompt);
@@ -3982,6 +4047,7 @@
   });
 
   window.addEventListener("hashchange", () => {
+    if (externalSection()) return;
     const route = parseRoute(window.location.hash);
     const id = route.id || WORKS[0].id;
     if (WORKS.some((work) => work.id === id)) {
@@ -3989,18 +4055,21 @@
     }
   });
 
-  const startsOnVideo = location.hash.startsWith("#video/");
-  const initialRoute = parseRoute(startsOnVideo ? history.state?.miniature : location.hash);
+  function externalSection() {
+    return /^#(video|image)(?:\/|$)/.test(location.hash);
+  }
+  const startsElsewhere = externalSection();
+  const initialRoute = parseRoute(startsElsewhere ? history.state?.miniature : location.hash);
   const initialWorkId = WORKS.some((work) => work.id === initialRoute.id)
     ? initialRoute.id
     : WORKS[0].id;
-  renderList();
-  // 视频直达时推迟创建微缩场景，避免刷新同时加载两套播放器和模型。
-  if (!startsOnVideo) select(initialWorkId, { variantIds: initialRoute.variantIds });
+  // 直达其他分区时不创建微缩缩略图、播放器或 WebGL 上下文。
+  if (!startsElsewhere) renderList();
+  if (!startsElsewhere) select(initialWorkId, { variantIds: initialRoute.variantIds });
 
   // 旧链接（例如已撤下的 #changqing-apartment-gemini）回落到现有作品时，
   // 把地址栏同步到当前作品的规范 hash，避免留下指向不存在版本的路由。
-  if (!startsOnVideo && initialWorkId !== initialRoute.id) {
+  if (!startsElsewhere && initialWorkId !== initialRoute.id) {
     saveMiniatureRoute(routeHash(currentWork(), initialRoute.variantIds));
   }
 })();

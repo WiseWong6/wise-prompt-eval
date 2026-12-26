@@ -63,12 +63,17 @@
 
     function pump() {
       while (activeCount < CONCURRENCY && queue.size > 0) {
-        // 按列表 DOM 视觉顺序取出最靠前的可见项，保证眼前卡片最先出来
-        const ordered = [...queue.values()].sort((a, b) => {
-          const pos = a.host.compareDocumentPosition(b.host);
-          return pos & 1 ? 0 : pos & 4 ? -1 : pos & 2 ? 1 : 0;
-        });
-        const job = ordered[0];
+        // 单趟 O(N) 选出 DOM 视觉顺序最靠前的可见项，避免每次出队 O(N log N) 排序拷贝
+        let earliest = null;
+        for (const candidate of queue.values()) {
+          if (!earliest) {
+            earliest = candidate;
+            continue;
+          }
+          const pos = candidate.host.compareDocumentPosition(earliest.host);
+          if (pos & 4) earliest = candidate;
+        }
+        const job = earliest;
         queue.delete(job.host);
         if (!job.host.isConnected) continue;
         startJob(job.host, job.img, job.url);

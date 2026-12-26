@@ -408,7 +408,7 @@
     if (!inVideoSection() || !current) return;
     const hash = "#video/" + current.id;
     const video = { id: current.id, variants: selected.map((item) => item.id), prompt: promptVersion.value };
-    const miniature = location.hash.startsWith("#video/") ? history.state?.miniature : location.hash;
+    const miniature = /^#(video|image)(?:\/|$)/.test(location.hash) ? history.state?.miniature : location.hash;
     try {
       history.replaceState({ ...history.state, miniature, video }, "", hash);
     } catch {
@@ -808,6 +808,5 @@
     }
   });
 
-  renderList(videos);
-  if (inVideoSection()) restoreVideo();
+
 })();
