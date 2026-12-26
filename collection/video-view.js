@@ -563,45 +563,11 @@
 
   // 版本按播放器顺序横排。字段跟随版本，取消勾选也保留整列供比较。
   function renderVariantTable(video) {
-    compareBody.replaceChildren();
     const variants = variantsOf(video);
-    if (!variants) return;
+    if (!variants) return compareBody.replaceChildren();
     const columns = variants.map((variant) => ({ ...video, ...variant, ...splitModelName(variant.model) }));
 
-    function addRow(label, value, header = false) {
-      const row = compareBody.insertRow();
-      const heading = document.createElement("th");
-      heading.scope = "row";
-      heading.textContent = label;
-      row.append(heading);
-      for (const item of columns) {
-        const cell = document.createElement(header ? "th" : "td");
-        if (header) cell.scope = "col";
-        cell.dataset.variant = item.id;
-        const content = value(item);
-        cell.append(content || "未记录");
-        row.append(cell);
-      }
-      return row;
-    }
-
-    addRow("模型", (item) => {
-      const label = document.createElement("label");
-      const input = document.createElement("input");
-      input.type = "checkbox";
-      input.name = "video-variant";
-      input.value = item.id;
-      input.checked = selected.some((variant) => variant.id === item.id);
-      input.setAttribute("aria-label", ["在展台中显示", item.edition, item.model].filter(Boolean).join(" "));
-      label.title = item.label || item.model;
-      label.append(input, item.edition || item.name);
-      if (item.edition) {
-        const model = document.createElement("span");
-        model.textContent = item.name;
-        label.append(model);
-      }
-      return label;
-    }, true);
+    const addRow = renderColumns(columns, selected.map((item) => item.id));
     addRow("Agent", (item) => item.agent);
     addRow("推理强度", (item) => item.effort);
     addRow("耗时", (item) => tableValue(item.duration));
@@ -641,13 +607,6 @@
       const cell = compareBody.insertRow().insertCell();
       cell.colSpan = variants.length + 1;
       cell.append(details);
-    }
-    syncColumns();
-  }
-
-  function syncColumns() {
-    for (const cell of compareBody.querySelectorAll("[data-variant]")) {
-      cell.classList.toggle("is-active", selected.some((item) => item.id === cell.dataset.variant));
     }
   }
 
@@ -780,23 +739,9 @@
 
   copyButton.addEventListener("click", copyPrompt);
   promptVersion.addEventListener("change", renderPrompt);
-  compareBody.addEventListener("change", (event) => {
-    const input = event.target.closest('input[type="checkbox"]');
-    if (!input) return;
-    const checked = Array.from(compareBody.querySelectorAll("input:checked"), (node) => node.value);
-    if (!checked.length) {
-      input.checked = true;
-      showToast("至少保留一个版本用于预览");
-      return;
-    }
-    selected = current.variants.filter((item) => checked.includes(item.id));
-    syncColumns();
+  const renderColumns = window.createVersionTable(compareBody, "video-variant", (ids) => {
+    selected = current.variants.filter((item) => ids.includes(item.id));
     renderSelection();
-  });
-  compareBody.addEventListener("click", (event) => {
-    const cell = event.target.closest("[data-variant]");
-    if (!cell || event.target.closest("input,label,a")) return;
-    compareBody.rows[0].cells[cell.cellIndex].querySelector("input").click();
   });
   document.addEventListener("fullscreenchange", syncFullscreen);
   document.addEventListener("sectionchange", (event) => {

@@ -3833,6 +3833,7 @@
   // 筛选和提示词版本共用开合、键盘导航与焦点管理，选中后的业务逻辑各自处理。
   const dropdowns = [
     ...filterControls,
+    { key: "language", button: $("#image-lang"), menu: $("#image-lang-menu") },
     { key: "version", button: $("#video-prompt-version"), menu: $("#video-prompt-menu") }
   ];
 
@@ -4002,6 +4003,72 @@
     return copied || fallbackCopy(text, trigger);
   }
 
+  // 视频、图像用同一张版本表。内容由各自的数据决定，勾选逻辑和行列布局只维护一份。
+  window.createVersionTable = function (body, name, onChange) {
+    function sync(ids) {
+      for (const cell of body.querySelectorAll("[data-variant]")) {
+        cell.classList.toggle("is-active", ids.includes(cell.dataset.variant));
+      }
+    }
+
+    body.addEventListener("change", (event) => {
+      const input = event.target.closest('input[type="checkbox"]');
+      if (!input) return;
+      const ids = Array.from(body.querySelectorAll("input:checked"), (el) => el.value);
+      if (!ids.length) {
+        input.checked = true;
+        showToast("至少保留一个版本用于预览");
+        return;
+      }
+      sync(ids);
+      onChange(ids);
+    });
+
+    body.addEventListener("click", (event) => {
+      const cell = event.target.closest("[data-variant]");
+      if (!cell || event.target.closest("input,label,a")) return;
+      body.rows[0].cells[cell.cellIndex].querySelector("input").click();
+    });
+
+    return function render(columns, ids, heading = "模型") {
+      body.replaceChildren();
+      function addRow(label, value, header = false) {
+        const row = body.insertRow();
+        const th = document.createElement("th");
+        th.scope = "row";
+        th.textContent = label;
+        row.append(th);
+        for (const item of columns) {
+          const cell = document.createElement(header ? "th" : "td");
+          if (header) cell.scope = "col";
+          cell.dataset.variant = item.id;
+          cell.classList.toggle("is-active", ids.includes(item.id));
+          cell.append(value(item) || "未记录");
+          row.append(cell);
+        }
+        return row;
+      }
+      addRow(heading, (item) => {
+        const label = document.createElement("label");
+        const input = document.createElement("input");
+        input.type = "checkbox";
+        input.name = name;
+        input.value = item.id;
+        input.checked = ids.includes(item.id);
+        input.setAttribute("aria-label", ["在展台中显示", item.edition, item.name || item.model].filter(Boolean).join(" "));
+        label.title = item.label || item.model || item.name;
+        label.append(input, item.edition || item.name);
+        if (item.edition) {
+          const sub = document.createElement("span");
+          sub.textContent = item.name;
+          label.append(sub);
+        }
+        return label;
+      }, true);
+      return addRow;
+    };
+  };
+
   window.copyCollectionText = copyText;
 
   async function copyPrompt() {
@@ -4056,7 +4123,7 @@
   });
 
   function externalSection() {
-    return /^#(video|image)(?:\/|$)/.test(location.hash);
+    return !location.hash || /^#(video|image)(?:\/|$)/.test(location.hash);
   }
   const startsElsewhere = externalSection();
   const initialRoute = parseRoute(startsElsewhere ? history.state?.miniature : location.hash);

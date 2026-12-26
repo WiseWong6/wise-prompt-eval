@@ -51,7 +51,9 @@
   function restoreSection() {
     const section = location.hash.slice(1).split("/", 1)[0];
     const target = buttons.find((b) => !b.hidden && b.dataset.kind === section);
-    apply(target?.dataset.kind || "miniature");
+    // 空链接按实际标签顺序启动。原来的场景链接直接用作品名作锚点。
+    const first = buttons.find((button) => !button.hidden);
+    apply(target?.dataset.kind || (!section && first ? first.dataset.kind : "miniature"));
   }
 
   document.querySelector(".skip-link")?.addEventListener("click", (event) => {

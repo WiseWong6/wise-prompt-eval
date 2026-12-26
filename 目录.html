@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-section="image">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -19,7 +19,7 @@
   <link rel="stylesheet" href="collection/image-view.css">
 </head>
 <body>
-  <a class="skip-link" href="#collection-list">跳到收藏列表</a>
+  <a class="skip-link" href="#image-list">跳到收藏列表</a>
 
   <main class="workbench">
     <aside class="sidebar" aria-label="作品收藏">
@@ -53,9 +53,9 @@
 
       <div class="sidebar-body">
         <div class="kind-tabs" role="group" aria-label="内容类型" hidden>
-          <button type="button" data-kind="miniature" aria-pressed="true">微缩 <span class="pill-count"></span></button>
-          <button type="button" data-kind="video" aria-pressed="false">视频 <span class="pill-count">0</span></button>
-          <button type="button" data-kind="image" aria-pressed="false">图像 <span class="pill-count"></span></button>
+          <button type="button" data-kind="image" aria-pressed="true">图像 <span class="pill-count"></span></button>
+          <button type="button" data-kind="miniature" aria-pressed="false">微缩 <span class="pill-count"></span></button>
+          <button type="button" data-kind="video" aria-pressed="false">视频 <span class="pill-count"></span></button>
         </div>
 
         <div class="search-row" role="search">
@@ -199,7 +199,7 @@
       </section>
     </aside>
 
-    <section id="video-view" class="video-view" aria-label="视频" hidden>
+    <section id="video-view" class="media-view video-view" aria-label="视频" hidden>
       <div class="stage">
         <div class="viewer video-viewer">
           <div id="video-stack" class="panes video-stack" data-count="1"></div>
@@ -299,7 +299,7 @@
             <header class="compare-head">
               <h2 id="video-compare-title">版本对照</h2>
             </header>
-            <table class="video-matrix" aria-labelledby="video-compare-title">
+            <table class="video-matrix version-matrix" aria-labelledby="video-compare-title">
               <tbody id="video-model-table-body"></tbody>
             </table>
           </section>
@@ -308,11 +308,11 @@
         <section class="prompt" aria-labelledby="video-prompt-title">
           <header class="prompt-head">
             <h2 id="video-prompt-title">提示词</h2>
-            <button id="video-prompt-version" class="model-filter" type="button" aria-haspopup="listbox" aria-expanded="false" aria-controls="video-prompt-menu" aria-label="切换版本的提示词和来源" hidden>
+            <button id="video-prompt-version" class="model-filter prompt-variant" type="button" aria-haspopup="listbox" aria-expanded="false" aria-controls="video-prompt-menu" aria-label="切换版本的提示词和来源" hidden>
               <span class="model-filter-label"></span>
               <svg class="model-filter-chevron" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="m4.5 6.5 3.5 3.5 3.5-3.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
             </button>
-            <div id="video-prompt-menu" class="model-menu" role="listbox" aria-label="提示词版本" hidden></div>
+            <div id="video-prompt-menu" class="model-menu prompt-variant-menu" role="listbox" aria-label="提示词版本" hidden></div>
             <button id="video-copy-prompt" class="copy-btn" type="button" aria-label="复制提示词" title="复制提示词">
               <svg class="copy-icon" viewBox="0 0 16 16" fill="none" aria-hidden="true"><rect x="5.2" y="5.2" width="7.2" height="7.2" rx="1.6" stroke="currentColor" stroke-width="1.2"/><path d="M3.6 10.6V4.4c0-.7.6-1.2 1.2-1.2h6.2" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
               <svg class="check-icon" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="m3.6 8.4 2.9 2.9 5.9-6.4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
@@ -333,41 +333,48 @@
         </section>
       </aside>
     </section>
-    <section id="image-view" class="image-view" aria-label="图像评测" hidden>
-      <div class="image-stage">
-        <div class="image-tools">
-          <div class="image-modes" role="group" aria-label="查看方式">
-            <button type="button" data-mode="result" aria-pressed="true">复测图</button>
-            <button type="button" data-mode="compare" aria-pressed="false">并排对照</button>
-            <button type="button" data-mode="source" aria-pressed="false">来源样张</button>
+    <section id="image-view" class="media-view image-view" aria-label="图像" hidden>
+      <div class="stage">
+        <div class="viewer image-viewer">
+          <div id="image-boards" class="panes" data-count="1"></div>
+          <div class="pane-actions">
+            <button id="image-prev" class="pane-action" type="button" aria-label="上一张海报" title="上一张海报（←）">
+              <svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="m10 3-5 5 5 5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
+            <button id="image-next" class="pane-action" type="button" aria-label="下一张海报" title="下一张海报（→）">
+              <svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="m6 3 5 5-5 5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
+            <a id="image-download" class="pane-action" aria-label="下载复测原图" title="下载复测原图" download></a>
+            <a id="image-open" class="pane-action" aria-label="打开复测原图" title="打开复测原图" target="_blank" rel="noopener noreferrer"></a>
           </div>
-          <span id="image-position"></span>
-        </div>
-        <div id="image-boards" class="image-boards"></div>
-        <div class="image-bar">
-          <button type="button" id="image-prev" aria-label="上一张海报">← 上一张</button>
-          <a id="image-download" download>下载复测原图</a>
-          <button type="button" id="image-next" aria-label="下一张海报">下一张 →</button>
+          <span class="sr-only" id="image-position" role="status"></span>
         </div>
       </div>
-      <aside class="inspector image-inspector" aria-label="图像信息">
+
+      <aside class="inspector" aria-label="图像信息">
         <div class="ins-intro">
           <h1 id="image-title" tabindex="-1"></h1>
-          <div id="image-meta"></div>
+          <section class="compare" aria-labelledby="image-compare-title">
+            <header class="compare-head">
+              <h2 id="image-compare-title">版本对照</h2>
+            </header>
+            <table class="version-matrix" aria-labelledby="image-compare-title">
+              <tbody id="image-model-table-body"></tbody>
+            </table>
+          </section>
         </div>
         <section class="prompt" aria-labelledby="image-prompt-title">
           <header class="prompt-head">
             <h2 id="image-prompt-title">提示词</h2>
-            <button type="button" id="image-lang" hidden>看中文译文</button>
-            <button type="button" id="image-copy" class="copy-btn" aria-label="复制当前提示词" title="复制当前提示词"></button>
+            <button id="image-lang" class="model-filter prompt-variant" type="button" aria-haspopup="listbox" aria-expanded="false" aria-controls="image-lang-menu" aria-label="选择提示词语言" hidden>
+              <span class="model-filter-label"></span>
+            </button>
+            <div id="image-lang-menu" class="model-menu prompt-variant-menu" role="listbox" aria-label="提示词语言" hidden></div>
+            <button id="image-copy" class="copy-btn" type="button" aria-label="复制当前提示词" title="复制当前提示词"></button>
           </header>
           <div class="prompt-box"><pre id="image-prompt" tabindex="0" spellcheck="false"></pre></div>
           <span id="image-copy-status" role="status" class="sr-only"></span>
         </section>
-        <details id="image-record">
-          <summary>复测记录与来源</summary>
-          <div id="image-details"></div>
-        </details>
       </aside>
       <dialog id="image-zoom" aria-label="查看大图">
         <button id="image-close" type="button" aria-label="关闭大图" autofocus>×</button>
@@ -377,7 +384,7 @@
   </main>
 
   <noscript>
-    <p class="noscript">需要启用 JavaScript 才能查看微缩、视频与图像。</p>
+    <p class="noscript">需要启用 JavaScript 才能查看图像、微缩与视频。</p>
   </noscript>
 
   <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>

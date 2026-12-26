@@ -30,6 +30,7 @@ test("each archived poster has one distinct, identified result and a licensed so
     assert.match(p.sourceUrl, /^https:\/\//);
     assert.match(p.licenseUrl, /^https:\/\//);
     assert.match(p.sourceSha256, /^[a-f0-9]{64}$/);
+    assert.match(p.referenceSize, /^[1-9]\d* × [1-9]\d*$/);
     assert.notEqual(p.sourceSha256, p.sha256);
     const png = read(p.original);
     assert.equal(createHash("sha256").update(png).digest("hex"), p.sha256);
@@ -39,6 +40,19 @@ test("each archived poster has one distinct, identified result and a licensed so
       const bytes = read(p[key]);
       assert.equal(bytes.toString("ascii", 8, 12), "WEBP", p[key]);
     }
+  }
+});
+
+test("image opens first and shares the version table and prompt controls with video", () => {
+  const html = read("目录.html").toString();
+  assert.match(html, /<html[^>]*data-section="image"/);
+  assert.deepEqual([...html.matchAll(/<button[^>]+data-kind="(\w+)"/g)].map((m) => m[1]),
+    ["image", "miniature", "video"]);
+  for (const kind of ["image", "video"]) {
+    const panel = html.split('id="' + kind + '-view"')[1].split("</aside>")[0];
+    assert.match(panel, /class="inspector[\s\S]+版本对照[\s\S]+version-matrix[\s\S]+提示词/);
+    assert.ok(panel.includes('id="' + kind + '-model-table-body"'));
+    assert.match(read("collection/" + kind + "-view.js").toString(), /window\.createVersionTable\(/);
   }
 });
 

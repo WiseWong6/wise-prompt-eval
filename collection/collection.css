@@ -169,6 +169,11 @@ svg {
   transition: transform var(--dur) var(--ease);
 }
 
+.skip-link:not(:focus) {
+  clip-path: inset(50%);
+  pointer-events: none;
+}
+
 .skip-link:focus {
   transform: translateY(0);
 }
@@ -1571,8 +1576,8 @@ html[data-theme="light"] .apple-pulse-dot {
 
 /* ── 视频分栏 ─────────────────────────────────────────────── */
 
-/* 视频分栏：左栏列表、中间展台、右栏信息，和「微缩」同一套三栏。 */
-.video-view {
+/* 视频和图像共用展台、右栏、版本对照表和提示词控件。 */
+.media-view {
   display: grid;
   grid-column: 2 / -1;
   grid-template-columns: minmax(0, 1fr) var(--inspector);
@@ -1636,7 +1641,7 @@ html[data-theme="light"] .apple-pulse-dot {
   }
 }
 
-.video-matrix {
+.version-matrix {
   width: 100%;
   table-layout: fixed;
   border-collapse: collapse;
@@ -1646,7 +1651,7 @@ html[data-theme="light"] .apple-pulse-dot {
   font-variant-numeric: tabular-nums;
 }
 
-.video-matrix :is(th, td) {
+.version-matrix :is(th, td) {
   padding: 6px 4px;
   border-bottom: 1px solid var(--line);
   font-weight: 400;
@@ -1654,30 +1659,30 @@ html[data-theme="light"] .apple-pulse-dot {
   overflow-wrap: anywhere;
 }
 
-.video-matrix th[scope="row"] {
+.version-matrix th[scope="row"] {
   width: 58px;
   padding-left: 0;
   color: var(--muted);
   text-align: left;
 }
 
-.video-matrix [data-variant] {
+.version-matrix [data-variant] {
   cursor: pointer;
   color: var(--muted);
 }
 
-.video-matrix .is-active {
+.version-matrix .is-active {
   background: var(--card-bg);
   color: var(--ink);
 }
 
-.video-matrix label {
+.version-matrix label {
   display: block;
   font-weight: 600;
   cursor: pointer;
 }
 
-.video-matrix input {
+.version-matrix input {
   width: 13px;
   height: 13px;
   vertical-align: -2px;
@@ -1686,28 +1691,28 @@ html[data-theme="light"] .apple-pulse-dot {
   cursor: pointer;
 }
 
-.video-matrix label span {
+.version-matrix label span {
   display: block;
   font-weight: 400;
   margin-top: 2px;
 }
 
-.video-matrix td[colspan] {
+.version-matrix td[colspan] {
   padding-left: 0;
   text-align: left;
 }
 
-.video-matrix details {
+.version-matrix details {
   color: var(--muted);
   line-height: 1.65;
 }
 
-.video-matrix summary {
+.version-matrix summary {
   cursor: pointer;
   color: var(--secondary);
 }
 
-.video-matrix strong {
+.version-matrix strong {
   display: block;
   margin-top: 8px;
   color: var(--ink);
@@ -1715,7 +1720,7 @@ html[data-theme="light"] .apple-pulse-dot {
 }
 
 /* 矮窗口中让右栏滚动，为题头、内边距和至少 160px 的原文留位，避免垫图遮住原文。 */
-.video-view .prompt {
+.media-view .prompt {
   min-height: 228px;
 }
 
@@ -1726,11 +1731,11 @@ html[data-theme="light"] .apple-pulse-dot {
   border-radius: 2px;
 }
 
-.video-view .prompt-head {
+.media-view .prompt-head {
   position: relative;
 }
 
-#video-prompt-version {
+.prompt-variant {
   min-width: 0;
   max-width: calc(100% - 82px);
   height: 28px;
@@ -1739,17 +1744,17 @@ html[data-theme="light"] .apple-pulse-dot {
   padding-inline: 8px;
 }
 
-#video-prompt-version:disabled {
+.prompt-variant:disabled {
   cursor: default;
   border-color: var(--field-line);
   color: var(--muted);
 }
 
-#video-prompt-version:disabled .model-filter-chevron {
+.prompt-variant:disabled .model-filter-chevron {
   display: none;
 }
 
-#video-prompt-menu {
+.prompt-variant-menu {
   left: 45px;
   right: auto;
   width: max-content;
@@ -1757,7 +1762,7 @@ html[data-theme="light"] .apple-pulse-dot {
   max-width: calc(100% - 45px);
 }
 
-#video-prompt-menu .model-option-label {
+.prompt-variant-menu .model-option-label {
   white-space: normal;
   overflow-wrap: anywhere;
   padding-block: 6px;
@@ -1945,7 +1950,7 @@ html:is([data-section="video"], [data-section="image"]) #collection-list {
 }
 
 /* 分类按内容宽度显示，长模型名给同一行的搜索框留出空间。 */
-html[data-section="video"] .model-filter {
+html:is([data-section="video"], [data-section="image"]) .model-filter {
   gap: 2px;
   padding-inline: 6px;
 }
@@ -2084,8 +2089,8 @@ html[data-section="video"] #video-list {
     flex: none;
   }
 
-  /* 窄屏：视频分栏自己占展台与右栏两行，播放器 56vh，信息按内容展开。 */
-  .video-view {
+  /* 窄屏：视频和图像分栏占展台与右栏两行，展台 56vh，信息按内容展开。 */
+  .media-view {
     grid-column: 1 / -1;
     grid-row: 2 / span 2;
     grid-template-columns: minmax(0, 1fr);

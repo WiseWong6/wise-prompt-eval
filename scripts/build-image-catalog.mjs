@@ -73,6 +73,7 @@ for (const row of original) {
     width, height, durationMs, generatedAt: job.ended,
     thumb: `images/${id}/thumb.webp`, preview: `images/${id}/preview.webp`,
     original: `images/${id}/result.png`, reference: `images/${id}/reference.webp`,
+    referenceSize: row.尺寸,
     sha256: evidence.sha256, sourceSha256: row.sha256
   });
 }

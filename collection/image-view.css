@@ -1,85 +1,25 @@
-.image-view {
-  display: grid;
-  grid-column: 2 / -1;
-  grid-template-columns: minmax(0, 1fr) var(--inspector);
-  min-width: 0;
-  min-height: 0;
-}
 .image-list .card { contain-intrinsic-size: auto 165px; }
 .image-list .card-thumb { aspect-ratio: 3 / 4; }
 .image-list .card-thumb img { object-fit: contain; }
-.image-list .card-title { width: 100%; }
-.image-stage {
-  display: grid;
-  grid-template-rows: auto minmax(0, 1fr) auto;
-  min-width: 0;
-  min-height: 0;
-  gap: 12px;
-  padding: 16px clamp(12px, 2vw, 28px);
-}
-.image-tools, .image-bar, .image-modes {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 4px;
-  font-size: 12px;
-  color: var(--muted);
-}
-.image-modes {
-  padding: 3px;
-  background: var(--soft);
-  border-radius: var(--r-md);
-}
-.image-modes button, .image-bar :is(button, a) {
-  padding: 7px 10px;
-  border-radius: var(--r-sm);
-  white-space: nowrap;
-}
-.image-modes button:hover, .image-bar :is(button, a):hover {
-  background: var(--hover);
-  color: var(--ink);
-}
-.image-modes button[aria-pressed="true"] {
-  background: var(--chip);
-  box-shadow: var(--chip-shadow);
-  color: var(--ink);
-  font-weight: 600;
-}
-.image-bar button:disabled { opacity: .4; cursor: default; }
-#image-position { font-variant-numeric: tabular-nums; }
-#image-download { color: var(--ink); border: 1px solid var(--border); }
-.image-boards { display: flex; min-height: 0; gap: 12px; }
-.image-boards figure {
-  display: grid;
-  grid-template-rows: minmax(0, 1fr) auto;
-  flex: 1;
-  margin: 0;
-  min-width: 0;
-  gap: 6px;
-}
-.image-boards button {
-  min-width: 0;
-  min-height: 0;
-  padding: 0;
+.image-viewer, .image-viewer .pane { background: var(--canvas); }
+#image-boards.side-by-side { flex-direction: row; }
+.image-viewer .pane { min-width: 0; }
+.image-enlarge {
+  width: 100%;
+  height: 100%;
+  display: block;
   cursor: zoom-in;
+  padding: 0;
 }
-.image-boards img { width: 100%; height: 100%; object-fit: contain; }
-.image-boards figcaption { text-align: center; color: var(--muted); font-size: 12px; }
-.image-inspector .prompt { min-height: 226px; }
-.image-inspector .prompt-head h2 { margin-right: auto; }
-#image-lang, #image-meta, #image-record {
-  font-size: 12px;
-  color: var(--muted);
-  line-height: 1.8;
-  overflow-wrap: anywhere;
+.image-enlarge:focus-visible { outline-offset: -2px; }
+.image-enlarge img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.image-viewer .pane-actions { z-index: 5; }
+.image-viewer .pane-tag { max-width: none; }
+.image-viewer .side-by-side .pane-tag { top: auto; bottom: 12px; }
+.image-viewer .pane-actions, .image-viewer .pane-tag {
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, .55));
 }
-#image-meta { margin-top: 10px; font-variant-numeric: tabular-nums; }
-.image-inspector a, #image-lang { color: var(--secondary); text-decoration: underline; text-underline-offset: 3px; }
-.image-inspector a:hover, #image-lang:hover { color: var(--ink); }
-#image-record { padding: 14px 16px; border-top: 1px solid var(--line); }
-#image-record summary { cursor: pointer; color: var(--secondary); }
-#image-details p { margin: 8px 0 0; }
-#image-details code { display: block; font-size: 11px; user-select: all; }
+#image-record code { font-size: 11px; user-select: all; }
 #image-zoom {
   position: fixed;
   inset: 0;
@@ -123,23 +63,8 @@ body:has(#image-zoom[open]) { overflow: hidden; }
   background: #111b;
 }
 @media (max-width: 1240px) {
-  .image-view {
-    grid-column: 1 / -1;
-    grid-row: 2 / span 2;
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: minmax(380px, 56vh) auto;
-  }
   .image-list .card {
     width: clamp(76px, 23vw, 108px);
     content-visibility: visible;
   }
-  .image-stage { padding: 10px 12px; gap: 8px; }
-  .image-boards { gap: 8px; }
-  .image-inspector .prompt-box { height: auto; max-height: none; }
-  .image-inspector .prompt-box pre { height: auto; }
-  .image-inspector .prompt { min-height: 0; }
-  .image-modes button, .image-bar :is(button, a) { min-height: 36px; padding-inline: 8px; }
-}
-@media (max-width: 355px) {
-  .image-modes button, .image-bar :is(button, a) { padding-inline: 5px; }
 }
