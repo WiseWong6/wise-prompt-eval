@@ -2,7 +2,7 @@
   "schemaVersion": 2,
   "repository": "https://github.com/WiseWong6/wise-prompt-eval",
   "workCount": 247,
-  "variantCount": 414,
+  "variantCount": 417,
   "counts": {
     "miniature": {
       "workCount": 117,
@@ -14,7 +14,7 @@
     },
     "image": {
       "workCount": 92,
-      "variantCount": 144
+      "variantCount": 147
     }
   },
   "works": [
@@ -9602,12 +9602,9 @@
       "referenceSize": "1650 × 929",
       "sha256": "7086eadb90fdd65dc30afd58638b8f2783f09d5bb2cf3672d63565708fcdf1f5",
       "sourceSha256": "52deeb442d2367d691168b4c788c3f270fc3fea9624059c2969bdc62cf0af853",
-      "kind": "image",
-      "workDir": "images/poster-90",
-      "subtitle": "1672 × 941 · saakuu · eumenes-photo-collage-v2 · GPL-3.0-only · 水乡沿岸原照，另以 Eumenes 的纸张样图作材质参考。水岸人物和船体有重绘。",
       "variants": [
         {
-          "id": "result",
+          "id": "gpt-image",
           "agent": "Codex",
           "model": "gpt-image",
           "modelNote": "工具未披露具体版本",
@@ -9616,8 +9613,22 @@
           "durationNote": "含等待",
           "thumb": "images/poster-90/thumb.webp",
           "src": "images/poster-90/result.png"
+        },
+        {
+          "id": "nano-banana",
+          "agent": "Antigravity",
+          "model": "Nano Banana",
+          "modelNote": "底层标识 gemini-nano-banana-3，工具未披露对外版本号",
+          "date": "2026-12-27",
+          "duration": "43.5 秒",
+          "durationNote": "含等待",
+          "thumb": "images/poster-90/nano-banana-thumb.webp",
+          "src": "images/poster-90/nano-banana.jpg"
         }
-      ]
+      ],
+      "kind": "image",
+      "workDir": "images/poster-90",
+      "subtitle": "1672 × 941 · saakuu · eumenes-photo-collage-v2 · GPL-3.0-only · 水乡沿岸原照，另以 Eumenes 的纸张样图作材质参考。水岸人物和船体有重绘。"
     },
     {
       "id": "poster-91",
@@ -9646,12 +9657,9 @@
       "referenceSize": "1650 × 1238",
       "sha256": "77a34c5cee4926b3d528b524dcde85acf9373d36375ea6a12d02a3549818b230",
       "sourceSha256": "a3350707bc9b84b04d63a1e1b73ab972243ca488ddd392cc157e56cbba132e1d",
-      "kind": "image",
-      "workDir": "images/poster-91",
-      "subtitle": "1447 × 1087 · 调色参考 · 津门网 · 未注明许可 · 重庆江畔夜景。黑金色调由模型生成，窗格、游船轮廓及倒影有重绘。",
       "variants": [
         {
-          "id": "result",
+          "id": "gpt-image",
           "agent": "Codex",
           "model": "gpt-image",
           "modelNote": "工具未披露具体版本",
@@ -9660,8 +9668,22 @@
           "durationNote": "含等待",
           "thumb": "images/poster-91/thumb.webp",
           "src": "images/poster-91/result.png"
+        },
+        {
+          "id": "nano-banana",
+          "agent": "Antigravity",
+          "model": "Nano Banana",
+          "modelNote": "底层标识 gemini-nano-banana-3，工具未披露对外版本号",
+          "date": "2026-12-27",
+          "duration": "32.4 秒",
+          "durationNote": "含等待",
+          "thumb": "images/poster-91/nano-banana-thumb.webp",
+          "src": "images/poster-91/nano-banana.jpg"
         }
-      ]
+      ],
+      "kind": "image",
+      "workDir": "images/poster-91",
+      "subtitle": "1447 × 1087 · 调色参考 · 津门网 · 未注明许可 · 重庆江畔夜景。黑金色调由模型生成，窗格、游船轮廓及倒影有重绘。"
     },
     {
       "id": "poster-92",
@@ -9690,12 +9712,9 @@
       "referenceSize": "1650 × 1238",
       "sha256": "6f79307fad629d805b5ef05e3da0f3951ec227da6f0732ee1a28ee60bda2dc55",
       "sourceSha256": "a3350707bc9b84b04d63a1e1b73ab972243ca488ddd392cc157e56cbba132e1d",
-      "kind": "image",
-      "workDir": "images/poster-92",
-      "subtitle": "1447 × 1087 · 调色参考 · Shutter Evolve · 未注明许可 · 与城市黑金使用同一张重庆夜景，模拟蓝调时刻。船只、灯带与建筑细节有变化。",
       "variants": [
         {
-          "id": "result",
+          "id": "gpt-image",
           "agent": "Codex",
           "model": "gpt-image",
           "modelNote": "工具未披露具体版本",
@@ -9704,8 +9723,22 @@
           "durationNote": "含等待",
           "thumb": "images/poster-92/thumb.webp",
           "src": "images/poster-92/result.png"
+        },
+        {
+          "id": "nano-banana",
+          "agent": "Antigravity",
+          "model": "Nano Banana",
+          "modelNote": "底层标识 gemini-nano-banana-3，工具未披露对外版本号",
+          "date": "2026-12-27",
+          "duration": "61.1 秒",
+          "durationNote": "含等待",
+          "thumb": "images/poster-92/nano-banana-thumb.webp",
+          "src": "images/poster-92/nano-banana.jpg"
         }
-      ]
+      ],
+      "kind": "image",
+      "workDir": "images/poster-92",
+      "subtitle": "1447 × 1087 · 调色参考 · Shutter Evolve · 未注明许可 · 与城市黑金使用同一张重庆夜景，模拟蓝调时刻。船只、灯带与建筑细节有变化。"
     }
   ]
 }

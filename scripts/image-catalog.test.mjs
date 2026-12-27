@@ -273,9 +273,9 @@ test("the torn-paper study and the two Chongqing edits keep their selected rende
 test("all comparison entries carry verified GPT Image and Nano Banana variants", () => {
   const published = images.filter((p) => !p.archiveOnly);
   const singles = published.filter(p => !p.variants);
-  assert.deepEqual(Array.from(singles, p => p.id), ["poster-90", "poster-91", "poster-92"]);
+  assert.deepEqual(Array.from(singles, p => p.id), []);
   const paired = published.filter(p => p.variants);
-  assert.ok(paired.length >= 52);
+  assert.equal(paired.length, 55);
   const hashes = new Set();
   for (const p of paired) {
     assert.ok(Array.isArray(p.variants) && p.variants.length >= 2, "missing variants on " + p.id);

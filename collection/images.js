@@ -3896,7 +3896,36 @@ window.CITY_COLLECTION_IMAGES = [
     "reference": "images/poster-90/reference.webp",
     "referenceSize": "1650 × 929",
     "sha256": "7086eadb90fdd65dc30afd58638b8f2783f09d5bb2cf3672d63565708fcdf1f5",
-    "sourceSha256": "52deeb442d2367d691168b4c788c3f270fc3fea9624059c2969bdc62cf0af853"
+    "sourceSha256": "52deeb442d2367d691168b4c788c3f270fc3fea9624059c2969bdc62cf0af853",
+    "variants": [
+      {
+        "id": "gpt-image",
+        "agent": "Codex",
+        "model": "gpt-image",
+        "width": 1672,
+        "height": 941,
+        "durationMs": 64098,
+        "generatedAt": "2026-12-26T17:24:04.462Z",
+        "thumb": "images/poster-90/thumb.webp",
+        "preview": "images/poster-90/preview.webp",
+        "original": "images/poster-90/result.png",
+        "sha256": "7086eadb90fdd65dc30afd58638b8f2783f09d5bb2cf3672d63565708fcdf1f5"
+      },
+      {
+        "id": "nano-banana",
+        "agent": "Antigravity",
+        "model": "Nano Banana",
+        "modelNote": "底层标识 gemini-nano-banana-3，工具未披露对外版本号",
+        "width": 1344,
+        "height": 756,
+        "durationMs": 43474,
+        "generatedAt": "2026-12-27T01:49:22.498319Z",
+        "thumb": "images/poster-90/nano-banana-thumb.webp",
+        "preview": "images/poster-90/nano-banana-preview.webp",
+        "original": "images/poster-90/nano-banana.jpg",
+        "sha256": "2254cb98d6c2af944296132affadaa0fd78db80e0031b73db47f64c5f009d457"
+      }
+    ]
   },
   {
     "id": "poster-91",
@@ -3924,7 +3953,36 @@ window.CITY_COLLECTION_IMAGES = [
     "reference": "images/poster-91/reference.webp",
     "referenceSize": "1650 × 1238",
     "sha256": "77a34c5cee4926b3d528b524dcde85acf9373d36375ea6a12d02a3549818b230",
-    "sourceSha256": "a3350707bc9b84b04d63a1e1b73ab972243ca488ddd392cc157e56cbba132e1d"
+    "sourceSha256": "a3350707bc9b84b04d63a1e1b73ab972243ca488ddd392cc157e56cbba132e1d",
+    "variants": [
+      {
+        "id": "gpt-image",
+        "agent": "Codex",
+        "model": "gpt-image",
+        "width": 1447,
+        "height": 1087,
+        "durationMs": 39168,
+        "generatedAt": "2026-12-26T17:25:13.310Z",
+        "thumb": "images/poster-91/thumb.webp",
+        "preview": "images/poster-91/preview.webp",
+        "original": "images/poster-91/result.png",
+        "sha256": "77a34c5cee4926b3d528b524dcde85acf9373d36375ea6a12d02a3549818b230"
+      },
+      {
+        "id": "nano-banana",
+        "agent": "Antigravity",
+        "model": "Nano Banana",
+        "modelNote": "底层标识 gemini-nano-banana-3，工具未披露对外版本号",
+        "width": 1152,
+        "height": 864,
+        "durationMs": 32387,
+        "generatedAt": "2026-12-27T01:49:11.412066Z",
+        "thumb": "images/poster-91/nano-banana-thumb.webp",
+        "preview": "images/poster-91/nano-banana-preview.webp",
+        "original": "images/poster-91/nano-banana.jpg",
+        "sha256": "28b84aa1f47a8222554df7445f35a645ef778bf9fdaba5168661bd63d4ae5a42"
+      }
+    ]
   },
   {
     "id": "poster-92",
@@ -3952,6 +4010,35 @@ window.CITY_COLLECTION_IMAGES = [
     "reference": "images/poster-92/reference.webp",
     "referenceSize": "1650 × 1238",
     "sha256": "6f79307fad629d805b5ef05e3da0f3951ec227da6f0732ee1a28ee60bda2dc55",
-    "sourceSha256": "a3350707bc9b84b04d63a1e1b73ab972243ca488ddd392cc157e56cbba132e1d"
+    "sourceSha256": "a3350707bc9b84b04d63a1e1b73ab972243ca488ddd392cc157e56cbba132e1d",
+    "variants": [
+      {
+        "id": "gpt-image",
+        "agent": "Codex",
+        "model": "gpt-image",
+        "width": 1447,
+        "height": 1087,
+        "durationMs": 48769,
+        "generatedAt": "2026-12-26T17:29:21.380Z",
+        "thumb": "images/poster-92/thumb.webp",
+        "preview": "images/poster-92/preview.webp",
+        "original": "images/poster-92/result.png",
+        "sha256": "6f79307fad629d805b5ef05e3da0f3951ec227da6f0732ee1a28ee60bda2dc55"
+      },
+      {
+        "id": "nano-banana",
+        "agent": "Antigravity",
+        "model": "Nano Banana",
+        "modelNote": "底层标识 gemini-nano-banana-3，工具未披露对外版本号",
+        "width": 1152,
+        "height": 864,
+        "durationMs": 61150,
+        "generatedAt": "2026-12-27T01:49:40.174868Z",
+        "thumb": "images/poster-92/nano-banana-thumb.webp",
+        "preview": "images/poster-92/nano-banana-preview.webp",
+        "original": "images/poster-92/nano-banana.jpg",
+        "sha256": "15478cc2bf275a81ac4c0e9bbbb903c1164fc57f42d1a57e98be908fff5a0ca7"
+      }
+    ]
   }
 ];
