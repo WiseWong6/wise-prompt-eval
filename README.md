@@ -14,18 +14,18 @@
   <a href="#许可与来源说明">许可与来源说明</a>
 </p>
 
-**共收录 215 件作品 · 330 次实测**，包含微缩 3D 场景、AI 编程视频和[海报图像](https://wisewong.com/projects/prompt-eval/#image/poster-01)。
+**共收录 247 件作品 · 414 次实测**，包含微缩 3D 场景、AI 编程视频和[海报图像](https://wisewong.com/projects/prompt-eval/#image/poster-01)。
 
-同一个提示词，换模型、Agent 或推理档位后，画面、交互、耗时和 Token 会变多少？微缩和视频可以勾选多个实测版本。图像可以并排看原题样张与本次文生图结果，查看来源、许可证和原文，下载复测原图。
+同一个提示词，换模型、Agent 或推理档位后，画面、交互、耗时和 Token 会变多少？微缩、视频和图像均支持勾选多个实测版本同屏并排对照。图像按 Skill 或相同提示词聚合，每组可左右切换，并可叠看来源样张或输入照片、下载各模型复测原图。作品许可见 [NOTICE](NOTICE.md)。
 
 | 覆盖类型 | 作品数 | 实测版本数 | 同题多版本对照 | 覆盖模型数 | 细分类别与产物形态 |
 | --- | ---: | ---: | ---: | ---: | --- |
 | **微缩 3D 场景** | 117 | 183 | 58 件 | 13 个 | 可拖拽旋转、缩放观察的单文件交互网页（`works/`） |
 | **AI 编程视频** | 38 | 87 | 36 件 | 6 个 | 界面动效（13）· 影视动画（12）· 图形动画（4）· 文字标志（4）· 三维物体（3）· 数学可视化（2），全部由代码生成画面并渲染成片（`videos/`） |
-| **海报图像** | 60 | 60 | 另有 60 张来源样张 | gpt-image | 23 类海报，每题一次纯文字生成，保留原始 PNG、提示词与许可（`images/`） |
-| **合计** | **215** | **330** | **94 件** | 编程部分 16 个 | 编程部分覆盖 9 个 Agent。完整画廊见 [在线展台](https://wisewong.com/projects/prompt-eval/) 或本地 [目录.html](目录.html) |
+| **海报图像** | 92 | 144 | 52 件 | 2 个（GPT Image / Nano Banana） | 34 类图像，含文生图、照片改绘、旅行修图和 Skill 实测。画廊在展 55 题，其中 52 题可双模型对照，另 3 题展示入选的 GPT Image 成品（`images/`） |
+| **合计** | **247** | **414** | **146 件** | 编程部分 16 个 | 编程部分覆盖 9 个 Agent。完整画廊见 [在线展台](https://wisewong.com/projects/prompt-eval/) 或本地 [目录.html](目录.html) |
 
-海报复测以 GPT Image 2.6 为目标。Codex 工具没有提供具体版本，原图元数据仅标明 `gpt-image`。图像用时含工具等待，Token 未披露。来源样张没有作为生成输入，也不计入实测次数。
+首批 60 张海报以 GPT Image 2.6 为目标，Codex 工具未提供具体版本号，原图元数据仅标明 `gpt-image`。画廊中的 52 道双模型对照题使用 Antigravity 内置 Nano Banana（底层接口返回标识 `gemini-nano-banana-3`，工具未披露正式对外版本号）完成单次同题复测，支持与 GPT Image 并排对照；其中第 78 题因工具最多接受 3 张输入图，省略仅作排字留白参考的第 4 张样图后沿用同一脚本合版排字。图像用时含工具等待，Token 未披露。对照图标有「输入照片」或「来源样张」。只有前者直接送入模型。图文分区题使用单张照片，原帖整张海报只供对照。
 
 ## 精选预览
 
@@ -50,7 +50,11 @@
 
 ### 海报图像
 
-[![荧光绿波浪文字](images/poster-01/thumb.webp)](https://wisewong.com/projects/prompt-eval/#image/poster-01) [![江南水路](images/poster-08/thumb.webp)](https://wisewong.com/projects/prompt-eval/#image/poster-08)
+[蓝晒海报](https://wisewong.com/projects/prompt-eval/#image/blue-01)、[旅行记忆](https://wisewong.com/projects/prompt-eval/#image/travel-01)、[拼图与票根](https://wisewong.com/projects/prompt-eval/#image/puzzle-06) 和[极简小志](https://wisewong.com/projects/prompt-eval/#image/zine-01) 共收录 42 张历史定稿。上表统计完整实测归档，画廊只展示精选实测和历史定稿。
+
+用同一张东京塔照片比较 [blue-poster](https://wisewong.com/projects/prompt-eval/#image/poster-61)、[极简小志](https://wisewong.com/projects/prompt-eval/#image/poster-62)、[摄影与几何](https://wisewong.com/projects/prompt-eval/#image/poster-66) 和 [复古手绘](https://wisewong.com/projects/prompt-eval/#image/poster-77)。搜索「摄影与几何」可按原帖顺序查看 9 张独立复测。英文提示词可切换中文译文。
+
+[![荧光绿波浪文字](images/poster-01/thumb.webp)](https://wisewong.com/projects/prompt-eval/#image/poster-01) [![侘寂陶瓶与枯枝](images/poster-17/thumb.webp)](https://wisewong.com/projects/prompt-eval/#image/poster-17)
 
 ### AI 编程视频
 
@@ -89,7 +93,7 @@
 展台功能一览：
 
 - 默认打开「图像」。三个分栏分别保留搜索词与筛选条件，作品直链仍打开对应的图像、微缩场景或视频。图像可按分类、标题、提示词原文或译文检索。
-- 点海报右上角的「对照样张」并排看两张图。取消勾选右栏的实测模型可单看样张，此时打开和下载也切换到样张。点画面可放大，左右方向键切换海报，提示词旁可切换英文原文和中文译文。
+- 点海报下方的箭头、按左右键或在画面上横滑可切换同组作品。点画面放大，点对照按钮可并排看原照或来源样张，再选「只看」可打开或下载对照图。普通提示词可复制，有译文时可切换语言。直接出图的 Skill 只展示来源和制作信息。
 - **3:4 同屏多版本对照**：右栏模型表可同时勾选同一道题的多个版本，在中间展台上下并排对比；展台同屏最多显示 3 个版本，勾选更多时可在展台内纵向滚动。微缩场景支持鼠标拖拽旋转与滚轮缩放，视频分栏配有常驻播放控制条。
 - **原始提示词与透明口径**：右栏展示提示词来源、完整原文（支持一键复制）与各版本的模型、Agent、推理强度、有效耗时及 Token 用量（`1M = 1,000,000 Token`，查不到的字段写「未记录」，外部工具积分照原文记录、不换算）。
 - **源码与工程包下载**：微缩场景右上角可一键下载当前版本的单文件 HTML（通过 `file://` 本地打开时，浏览器首次会请求授权一次项目目录，部署到网站后直接下载）；视频原始工程包（含音频、字体、Blender 工程等大文件）托管在 [GitHub Releases](https://github.com/WiseWong6/wise-prompt-eval/releases/tag/projects-v1)，可在展台内按需获取。

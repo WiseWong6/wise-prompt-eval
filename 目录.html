@@ -341,6 +341,7 @@
             <button id="image-prev" class="pane-action" type="button" aria-label="上一张海报" title="上一张海报（←）">
               <svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="m10 3-5 5 5 5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
             </button>
+            <span id="image-position" role="status" aria-atomic="true"></span>
             <button id="image-next" class="pane-action" type="button" aria-label="下一张海报" title="下一张海报（→）">
               <svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="m6 3 5 5-5 5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
             </button>
@@ -350,7 +351,6 @@
             <a id="image-download" class="pane-action" aria-label="下载复测原图" title="下载复测原图" download></a>
             <a id="image-open" class="pane-action" aria-label="打开复测原图" title="打开复测原图" target="_blank" rel="noopener noreferrer"></a>
           </div>
-          <span class="sr-only" id="image-position" role="status"></span>
         </div>
       </div>
 
@@ -362,15 +362,13 @@
               <span class="fact-label">来源</span>
               <span class="fact-value" id="image-source"></span>
             </div>
+            <div class="fact">
+              <span class="fact-label" id="image-method">模型</span>
+              <span class="fact-value" id="image-model"></span>
+            </div>
           </div>
-          <section class="compare" aria-labelledby="image-compare-title">
-            <header class="compare-head">
-              <h2 id="image-compare-title">模型对照</h2>
-            </header>
-            <table class="model-table" aria-labelledby="image-compare-title">
-              <tbody id="image-model-table-body"></tbody>
-            </table>
-          </section>
+          <button id="image-source-only" type="button" aria-controls="image-boards" hidden>只看对照图</button>
+          <nav id="image-members" aria-label="同组作品" hidden></nav>
         </div>
         <section class="prompt" aria-labelledby="image-prompt-title">
           <header class="prompt-head">
@@ -405,6 +403,7 @@
   <script src="collection/videos.js"></script>
   <script src="collection/video-view.js"></script>
   <script src="collection/images.js"></script>
+  <script src="collection/image-series.js"></script>
   <script src="collection/image-view.js"></script>
   <script src="collection/kind-tabs.js"></script>
 </body>

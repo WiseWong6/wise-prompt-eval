@@ -491,8 +491,9 @@ async function printShow(works, keys, flags) {
       : `[在线目录源码](${GITHUB_TREE_BASE}${encodePath(work.workDir || `${isVideo ? "videos" : "works"}/${work.id}`)})`;
 
     const typeBadge = work.category ? `${kindLabel(work)} · ${work.category}` : kindLabel(work);
+    const comparison = work.archiveOnly ? "仅归档" : `[打开对照页](https://wisewong.com/projects/prompt-eval/${hash})`;
     const links = work.kind === "image"
-      ? `[打开对照页](https://wisewong.com/projects/prompt-eval/${hash}) · [来源](${work.sourceUrl}) · [${work.license}](${work.licenseUrl})\n\n原图仅标明 gpt-image，具体版本未披露。`
+      ? `${comparison} · ${imageSource(work)}\n\n原图仅标明 gpt-image，具体版本未披露。`
       : catalogLink;
 
     blocks.push([
@@ -680,6 +681,11 @@ async function printVideoCode(work, variants, flags) {
   }
 }
 
+function imageSource(work) {
+  const license = work.licenseUrl === work.sourceUrl ? work.license : `[${work.license}](${work.licenseUrl})`;
+  return `[来源](${work.sourceUrl}) · ${license}`;
+}
+
 async function printCode(works, key, flags) {
   const work = findWork(works, key);
   const variants = pickVariants(work, flags.variant);
@@ -690,7 +696,7 @@ async function printCode(works, key, flags) {
     const result = out
       ? await exportAssetFile({ rel, outDir: out, targetName: work.id + ".png", remoteBases: getRemoteBases(flags.base) })
       : existingLocalPath(rel) || GITHUB_BLOB_BASE + encodePath(rel);
-    console.log(`[${work.title} · 复测原图](${result}) · [来源样张](${work.sourceUrl}) · [${work.license}](${work.licenseUrl})`);
+    console.log(`[${work.title} · 复测原图](${result}) · ${imageSource(work)}`);
     return;
   }
   if (work.kind === "video") {

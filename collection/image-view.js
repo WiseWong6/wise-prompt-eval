@@ -1,10 +1,22 @@
-/* 图像分栏只在进入时创建缩略图。默认读取所选作品的预览，放大或下载才取原 PNG。 */
+/* 图像分栏只在进入时创建缩略图。实测原图仅在放大或下载时读取。 */
 (function () {
   "use strict";
-  const works = window.CITY_COLLECTION_IMAGES || [];
+  const groups = window.CITY_IMAGE_GROUPS || [];
   const $ = (selector) => document.querySelector(selector);
   const list = $("#image-list");
-  if (!works.length || !list) return;
+  if (!groups.length || !list) return;
+  list.dataset.total = groups.length;
+  const members = $("#image-members");
+  const sourceOnly = $("#image-source-only");
+  const byId = new Map();
+  const owner = new Map();
+  for (const group of groups) {
+    byId.set(group.id, group.members[0]);
+    for (const item of group.members) {
+      byId.set(item.id, item);
+      owner.set(item, group);
+    }
+  }
   const boards = $("#image-boards");
   const zoom = $("#image-zoom");
   const large = zoom.querySelector("img");
@@ -16,15 +28,12 @@
   const openImage = $("#image-open");
   const compare = $("#image-compare");
   const langMenu = $("#image-lang-menu");
-  const renderModelTable = window.createModelTable($("#image-model-table-body"), "image-model", (input) => {
-    selectBoards(input.checked ? ["result", "source"] : ["source"]);
-  });
-  compare.addEventListener("click", () => {
-    selectBoards(selected.includes("source") ? ["result"] : ["result", "source"]);
-  });
+  const modelSlot = $("#image-model");
   const actions = $("#video-template").content;
-  download.append(actions.querySelector('[data-action="download"] svg').cloneNode(true));
-  openImage.append(actions.querySelector('[data-action="open"] svg').cloneNode(true));
+  const downloadSvg = actions.querySelector('[data-action="download"] svg');
+  const openSvg = actions.querySelector('[data-action="open"] svg');
+  download.append(downloadSvg.cloneNode(true));
+  openImage.append(openSvg.cloneNode(true));
   copy.replaceChildren(...$("#copy-prompt").cloneNode(true).childNodes);
   lang.append($("#video-prompt-version .model-filter-chevron").cloneNode(true));
   for (const [id, label] of [["original", "英文原文"], ["translation", "中文译文"]]) {
@@ -37,6 +46,8 @@
   }
   let visible = [];
   let current = null;
+  let active = null;
+  let query = "";
   let selected = ["result"];
   let translated = false;
   let timer = 0;
@@ -57,6 +68,46 @@
     return a;
   }
 
+  function itemVariants(item) {
+    return Array.isArray(item?.variants) && item.variants.length > 1 ? item.variants : null;
+  }
+
+  function formatModel(name) {
+    return name === "gpt-image" ? "GPT Image" : (name || "");
+  }
+
+  function defaultSelection(item) {
+    const variants = itemVariants(item);
+    return variants ? variants.map((v) => v.id) : ["result"];
+  }
+
+  function activeModelKeys(ids) {
+    return ids.filter((key) => key !== "source");
+  }
+
+  function syncSelection(nextItem, changedGroup) {
+    const defaults = defaultSelection(nextItem);
+    if (changedGroup) return defaults;
+    const valid = new Set(defaults);
+    if (nextItem.reference) valid.add("source");
+    const kept = selected.filter((key) => valid.has(key));
+    return kept.length ? kept : defaults;
+  }
+
+  sourceOnly.addEventListener("click", () => {
+    const hasModel = activeModelKeys(selected).length > 0;
+    selectBoards(hasModel ? ["source"] : [...defaultSelection(current), "source"]);
+  });
+  compare.addEventListener("click", () => {
+    if (!current?.reference) return;
+    if (selected.includes("source")) {
+      const models = activeModelKeys(selected);
+      selectBoards(models.length ? models : defaultSelection(current));
+    } else {
+      selectBoards([...selected, "source"]);
+    }
+  });
+
   function card(item) {
     const button = node("button", "card");
     button.type = "button";
@@ -76,57 +127,168 @@
     }
     thumb.prepend(img);
     thumb.setAttribute("aria-hidden", "true");
-    const number = item.id.slice(7);
-    thumb.append(node("span", "card-no", number));
+    const count = item.members.length;
+    if (count > 1) thumb.append(node("span", "card-no", count + " 张"));
     const body = node("span", "card-body");
     body.append(node("span", "card-title", item.title));
-    button.setAttribute("aria-label", number + "，" + item.title);
+    button.setAttribute("aria-label", item.title + "，" + count + " 张");
     button.append(thumb, body);
     return button;
   }
 
+  function renderModelControls() {
+    const variants = itemVariants(current);
+    if (!variants) {
+      $("#image-method").textContent = current.method ? "制作" : "模型";
+      modelSlot.textContent = current.method || formatModel(current.model);
+      return;
+    }
+    $("#image-method").textContent = "模型";
+    const group = node("span", "image-model-toggles");
+    group.setAttribute("role", "group");
+    group.setAttribute("aria-label", "同题模型切换");
+    for (const variant of variants) {
+      const checked = selected.includes(variant.id);
+      const chip = node("label", "image-model-chip" + (checked ? " is-checked" : ""));
+      const labelText = formatModel(variant.model);
+      chip.title = variant.method || labelText;
+      const input = document.createElement("input");
+      input.type = "checkbox";
+      input.value = variant.id;
+      input.checked = checked;
+      input.addEventListener("change", () => {
+        const currentOrder = variants.map((v) => v.id);
+        let nextModels = activeModelKeys(selected);
+        if (input.checked) {
+          nextModels = currentOrder.filter((id) => id === variant.id || nextModels.includes(id));
+        } else {
+          nextModels = nextModels.filter((id) => id !== variant.id);
+        }
+        const hasSource = selected.includes("source");
+        if (!nextModels.length && !hasSource) {
+          input.checked = true;
+          return;
+        }
+        selectBoards(hasSource ? [...nextModels, "source"] : nextModels);
+      });
+      chip.append(input, node("span", "", labelText));
+      group.append(chip);
+    }
+    modelSlot.replaceChildren(group);
+  }
+
   function selectBoards(ids) {
     selected = ids;
-    renderModel();
+    renderModelControls();
     renderBoards();
   }
 
+  function describeBoard(key) {
+    const isInput = current.referenceRole === "input";
+    const referenceLabel = isInput ? "输入照片" : "来源样张";
+    if (key === "source") {
+      return {
+        key,
+        caption: referenceLabel,
+        actionLabel: referenceLabel,
+        preview: current.reference,
+        full: current.reference,
+        downloadName: current.id + "-reference.webp",
+        aspect: aspectOf(current.referenceSize),
+        showTag: true
+      };
+    }
+    const variants = itemVariants(current);
+    if (variants) {
+      const variant = variants.find((v) => v.id === key) || variants[0];
+      const caption = variant.method || formatModel(variant.model);
+      const full = variant.original || variant.preview;
+      return {
+        key: variant.id,
+        caption,
+        actionLabel: formatModel(variant.model) + " 原图",
+        preview: variant.preview,
+        full,
+        downloadName: current.id + "-" + variant.id + "." + full.split(".").pop(),
+        aspect: variant.width / variant.height,
+        showTag: true
+      };
+    }
+    const resultName = current.sample ? "作品" : "复测原图";
+    const full = current.original || current.preview;
+    return {
+      key: "result",
+      caption: current.sample ? "作品" : "复测图",
+      actionLabel: resultName,
+      preview: current.preview,
+      full,
+      downloadName: current.id + "." + full.split(".").pop(),
+      aspect: current.width / current.height,
+      showTag: !current.sample || selected.length > 1
+    };
+  }
+
   function renderBoards() {
-    const showResult = selected.includes("result");
-    compare.setAttribute("aria-pressed", String(selected.includes("source")));
-    compare.title = selected.includes("source") ? "只看复测图" : "对照样张";
-    const label = showResult ? "复测原图" : "来源样张";
-    download.href = openImage.href = showResult ? current.original : current.reference;
-    download.download = current.id + (showResult ? ".png" : "-reference.webp");
-    download.title = download.ariaLabel = "下载" + label;
-    openImage.title = openImage.ariaLabel = "打开" + label;
-    const sizes = selected.map((key) => key === "result"
-      ? current.width / current.height
-      : aspectOf(current.referenceSize));
-    // 双竖图并排，双横图沿用视频分屏。只取勾选的版本。
-    const across = sizes.length === 2 && sizes.every((r) => r < 1);
+    if (!current.reference) selected = activeModelKeys(selected);
+    if (!selected.length) selected = defaultSelection(current);
+    const entries = selected.map(describeBoard);
+    const hasSource = selected.includes("source");
+    const hasModel = activeModelKeys(selected).length > 0;
+    const isInput = current.referenceRole === "input";
+    const referenceLabel = isInput ? "输入照片" : "来源样张";
+    compare.hidden = !current.reference;
+    compare.setAttribute("aria-pressed", String(hasSource));
+    sourceOnly.hidden = !hasSource;
+    sourceOnly.textContent = hasModel ? "只看" + referenceLabel : "并排对照";
+    compare.title = hasSource ? "隐藏" + referenceLabel : "对照" + referenceLabel;
+    compare.setAttribute("aria-label", compare.title);
+
+    const primary = entries[0];
+    download.href = openImage.href = primary.full;
+    download.download = primary.downloadName;
+    download.title = download.ariaLabel = "下载" + primary.actionLabel;
+    openImage.title = openImage.ariaLabel = "打开" + primary.actionLabel;
+
+    // 多竖图并排，横图沿用上下分屏。
+    const across = entries.length >= 2 && entries.every((entry) => entry.aspect < 1);
     boards.classList.toggle("side-by-side", across);
-    boards.dataset.count = String(selected.length);
-    boards.replaceChildren(...selected.map((type) => {
-      const result = type === "result";
-      const caption = result ? "复测图" : "来源样张";
+    boards.dataset.count = String(entries.length);
+    boards.replaceChildren(...entries.map((entry) => {
       const pane = node("div", "pane");
-      const label = node("span", "pane-tag", caption);
+      pane.dataset.board = entry.key;
+      const tag = node("span", "pane-tag", entry.caption);
       const button = node("button", "image-enlarge");
       button.type = "button";
-      button.setAttribute("aria-label", "放大" + caption);
+      button.setAttribute("aria-label", "放大" + entry.caption);
       const image = node("img");
-      image.alt = current.title + " · " + caption;
+      image.alt = current.title + " · " + entry.caption;
       image.decoding = "async";
       image.fetchPriority = "high";
-      image.src = result ? current.preview : current.reference;
+      image.src = entry.preview;
       button.append(image);
       button.addEventListener("click", () => {
         large.alt = image.alt;
-        large.src = result ? current.original : current.reference;
+        large.src = entry.full;
         zoom.showModal();
       });
-      pane.append(label, button);
+      if (entry.showTag) pane.append(tag);
+      if (entries.length > 1) {
+        const tools = node("div", "image-pane-tools");
+        const dl = node("a", "image-pane-tool");
+        dl.href = entry.full;
+        dl.download = entry.downloadName;
+        dl.title = dl.ariaLabel = "下载" + entry.actionLabel;
+        dl.append(downloadSvg.cloneNode(true));
+        const op = node("a", "image-pane-tool");
+        op.href = entry.full;
+        op.target = "_blank";
+        op.rel = "noopener noreferrer";
+        op.title = op.ariaLabel = "打开" + entry.actionLabel;
+        op.append(openSvg.cloneNode(true));
+        tools.append(dl, op);
+        pane.append(tools);
+      }
+      pane.append(button);
       return pane;
     }));
   }
@@ -141,15 +303,23 @@
     copy.classList.remove("is-done");
     copy.title = copy.ariaLabel = "复制当前提示词";
     status.textContent = "";
+    const hidden = active.workflow || !current.prompt;
+    prompt.closest(".prompt").hidden = hidden;
+    if (hidden) {
+      langMenu.hidden = true;
+      lang.setAttribute("aria-expanded", "false");
+      prompt.textContent = "";
+      return;
+    }
     const useTranslation = translated && current.translation;
     lang.hidden = !current.translation;
     lang.value = useTranslation ? "translation" : "original";
     lang.setAttribute("aria-expanded", "false");
     langMenu.hidden = true;
     for (const option of langMenu.children) {
-      const active = option.dataset.language === lang.value;
-      option.setAttribute("aria-selected", String(active));
-      if (active) {
+      const isActive = option.dataset.language === lang.value;
+      option.setAttribute("aria-selected", String(isActive));
+      if (isActive) {
         lang.querySelector(".model-filter-label").textContent = option.textContent;
         lang.setAttribute("aria-label", "提示词语言，当前" + option.textContent);
       }
@@ -159,33 +329,54 @@
     prompt.scrollTop = 0;
   }
 
-  function renderModel() {
-    renderModelTable([{
-      id: "result", model: current.model, agent: current.agent,
-      duration: (current.durationMs / 1000).toFixed(1) + " 秒", tokens: "未披露"
-    }], selected);
+  function renderMembers() {
+    members.hidden = active.members.length === 1;
+    members.replaceChildren();
+    if (members.hidden) return;
+    members.setAttribute("aria-label", active.title + "，同组作品");
+    for (const [i, item] of active.members.entries()) {
+      const button = node("button");
+      button.type = "button";
+      button.dataset.id = item.id;
+      button.title = item.title;
+      button.setAttribute("aria-label", "第 " + (i + 1) + " 张，" + item.title);
+      const img = node("img");
+      img.alt = "";
+      img.loading = "lazy";
+      img.decoding = "async";
+      img.src = item.thumb;
+      button.append(img);
+      members.append(button);
+    }
   }
 
-  function renderInfo() {
-    const item = current;
-    $("#image-title").textContent = item.title;
-    $("#image-source").replaceChildren(
-      link(item.sourceLabel, item.sourceUrl), " · ",
-      link(item.license, item.license === "MIT" ? "images/MIT.txt" : item.licenseUrl)
-    );
-    renderModel();
-    $("#image-view .inspector").scrollTop = 0;
-    renderPrompt();
+  function renderInfo(changedGroup) {
+    $("#image-title").textContent = current.title;
+    const source = $("#image-source");
+    const name = active.sourceLabel || current.sourceLabel.replace(/^Skill · /, "");
+    source.replaceChildren(link(name, active.sourceUrl || current.sourceUrl));
+    renderModelControls();
+    if (changedGroup) {
+      $("#image-view .inspector").scrollTop = 0;
+      renderMembers();
+    }
+    if (changedGroup || !active.workflow) renderPrompt();
   }
 
   function updateSelection() {
-    const index = visible.indexOf(current);
-    $("#image-position").textContent = `${index + 1} / ${visible.length}`;
-    $("#image-prev").disabled = $("#image-next").disabled = visible.length <= 1;
-    for (const button of list.children) button.setAttribute("aria-pressed", String(button.dataset.id === current?.id));
-    const selected = list.children[index];
-    if (!selected || !list.clientWidth) return;
-    const box = selected.getBoundingClientRect();
+    const index = visible.indexOf(active);
+    const multi = active?.members.length > 1;
+    const position = $("#image-position");
+    position.classList.toggle("sr-only", !multi);
+    position.textContent = multi
+      ? (active.members.indexOf(current) + 1) + " / " + active.members.length
+      : (index + 1) + " / " + visible.length;
+    $("#image-prev").disabled = $("#image-next").disabled = !multi && visible.length <= 1;
+    for (const button of members.children) button.setAttribute("aria-pressed", String(button.dataset.id === current.id));
+    for (const button of list.children) button.setAttribute("aria-pressed", String(button.dataset.id === active?.id));
+    const chosen = list.children[index];
+    if (!chosen || !list.clientWidth) return;
+    const box = chosen.getBoundingClientRect();
     const bounds = list.getBoundingClientRect();
     if (box.top < bounds.top) list.scrollTop += box.top - bounds.top;
     else if (box.bottom > bounds.bottom) list.scrollTop += box.bottom - bounds.bottom;
@@ -196,8 +387,12 @@
   function select(item) {
     if (!item) return;
     if (current !== item) {
+      const nextGroup = owner.get(item);
+      const changedGroup = nextGroup !== active;
+      selected = syncSelection(item, changedGroup);
+      active = nextGroup;
       current = item;
-      renderInfo();
+      renderInfo(changedGroup);
     }
     if (!boards.childElementCount || boards.dataset.id !== item.id) {
       renderBoards();
@@ -213,17 +408,28 @@
     }
   }
 
+  function firstMatch(group) {
+    return group?.match(query) || group?.members[0];
+  }
+
   function step(offset) {
-    if (visible.length > 1) select(visible[(visible.indexOf(current) + visible.length + offset) % visible.length]);
+    if (active?.members.length > 1) {
+      const items = active.members;
+      select(items[(items.indexOf(current) + items.length + offset) % items.length]);
+    } else if (visible.length > 1) {
+      select(firstMatch(visible[(visible.indexOf(active) + visible.length + offset) % visible.length]));
+    }
   }
 
   document.addEventListener("imagefilter", ({ detail }) => {
     visible = detail.visible;
+    query = detail.query;
     list.hidden = !visible.length;
     list.replaceChildren(...visible.map(card));
     window.PromptThumbLoader?.observeList(list);
-    if (entering) return;
-    if (visible.length && !visible.includes(current)) select(visible[0]);
+    if (entering || !visible.length) return;
+    if (!visible.includes(active)) select(firstMatch(visible[0]));
+    else if (query) select(firstMatch(active));
     else updateSelection();
   });
 
@@ -235,14 +441,31 @@
       return;
     }
     const id = location.hash.startsWith("#image/") ? location.hash.slice(7) : history.state?.image;
-    const target = works.find((w) => w.id === id) || current || visible[0] || works[0];
-    if (location.hash.startsWith("#image/") && !visible.includes(target)) $("#clear-search").click();
+    const target = byId.get(id) || current || firstMatch(visible[0] || groups[0]);
+    if (location.hash.startsWith("#image/") && !visible.includes(owner.get(target))) $("#clear-search").click();
     select(target);
   });
 
   list.addEventListener("click", (e) => {
     const id = e.target.closest(".card")?.dataset.id;
-    if (id) select(visible.find((w) => w.id === id));
+    if (id) select(firstMatch(visible.find(group => group.id === id)));
+  });
+  members.addEventListener("click", (event) => {
+    select(byId.get(event.target.closest("button")?.dataset.id));
+  });
+
+  let start;
+  boards.addEventListener("touchstart", (event) => {
+    start = event.touches.length === 1 ? event.touches[0] : null;
+  }, { passive: true });
+  boards.addEventListener("touchcancel", () => { start = null; });
+  boards.addEventListener("touchend", (event) => {
+    if (!start || event.touches.length) return;
+    const end = event.changedTouches[0];
+    const dx = end.clientX - start.clientX;
+    const dy = end.clientY - start.clientY;
+    start = null;
+    if (Math.abs(dx) >= 44 && Math.abs(dx) > 1.5 * Math.abs(dy)) step(dx > 0 ? -1 : 1);
   });
   $("#image-prev").addEventListener("click", () => step(-1));
   $("#image-next").addEventListener("click", () => step(1));

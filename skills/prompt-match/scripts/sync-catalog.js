@@ -176,17 +176,18 @@ function main() {
 
   const miniatureVariants = miniatures.reduce((sum, w) => sum + w.variants.length, 0);
   const videoVariants = videos.reduce((sum, w) => sum + w.variants.length, 0);
+  const imageVariants = images.reduce((sum, w) => sum + w.variants.length, 0);
   const works = [...miniatures, ...videos, ...images];
 
   const payload = {
     schemaVersion: 2,
     repository: REPO_URL,
     workCount: works.length,
-    variantCount: miniatureVariants + videoVariants + images.length,
+    variantCount: miniatureVariants + videoVariants + imageVariants,
     counts: {
       miniature: { workCount: miniatures.length, variantCount: miniatureVariants },
       video: { workCount: videos.length, variantCount: videoVariants },
-      image: { workCount: images.length, variantCount: images.length }
+      image: { workCount: images.length, variantCount: imageVariants }
     },
     works
   };
@@ -196,7 +197,7 @@ function main() {
   writeFileSync(path.join(SKILL_DIR, "assets/poster-MIT.txt"), readFileSync(path.join(REPO_ROOT, "images/MIT.txt")));
   console.log(
     `已同步 ${OUTPUT_PATH}：共 ${payload.workCount} 件 / ${payload.variantCount} 版`
-    + `（微缩 ${miniatures.length} 件/${miniatureVariants} 版，视频 ${videos.length} 件/${videoVariants} 版，图像 ${images.length} 版）`
+    + `（微缩 ${miniatures.length} 件/${miniatureVariants} 版，视频 ${videos.length} 件/${videoVariants} 版，图像 ${images.length} 件/${imageVariants} 版）`
   );
 }
 

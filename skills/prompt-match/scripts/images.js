@@ -1,27 +1,46 @@
-// Reuse the exact text-to-image input. The reference is not a second test run.
+// Keep the actual prompt and input provenance. The comparison is not a second run.
 import { readFileSync } from "node:fs";
-import path from "node:path";
 import vm from "node:vm";
+
+function mapVariant(v) {
+  return {
+    id: v.id || "result",
+    agent: v.agent,
+    model: v.model,
+    modelNote: v.modelNote || "工具未披露具体版本",
+    ...(v.method ? { method: v.method } : {}),
+    ...(v.inputNote ? { inputNote: v.inputNote } : {}),
+    date: v.generatedAt.slice(0, 10),
+    duration: (v.durationMs / 1000).toFixed(1) + " 秒",
+    durationNote: "含等待",
+    thumb: v.thumb,
+    src: v.original
+  };
+}
 
 export function loadImages(root) {
   const context = { window: {} };
-  const file = path.join(root, "collection/images.js");
+  const file = `${root}/collection/images.js`;
   vm.runInNewContext(readFileSync(file, "utf8"), context);
-  return context.window.CITY_COLLECTION_IMAGES.map((item) => ({
-    ...item,
-    kind: "image",
-    workDir: `images/${item.id}`,
-    subtitle: `${item.width} × ${item.height} · ${item.sourceLabel} · ${item.license}`,
-    variants: [{
-      id: "result",
-      agent: item.agent,
-      model: item.model,
-      modelNote: "工具未披露具体版本",
-      date: item.generatedAt.slice(0, 10),
-      duration: (item.durationMs / 1000).toFixed(1) + " 秒",
-      durationNote: "含等待",
-      thumb: item.thumb,
-      src: item.original
-    }]
-  }));
+  return context.window.CITY_COLLECTION_IMAGES.map((item) => {
+    const rawVariants = Array.isArray(item.variants) && item.variants.length
+      ? item.variants
+      : [{
+          id: "result",
+          agent: item.agent,
+          model: item.model,
+          method: item.method,
+          generatedAt: item.generatedAt,
+          durationMs: item.durationMs,
+          thumb: item.thumb,
+          original: item.original
+        }];
+    return {
+      ...item,
+      kind: "image",
+      workDir: `images/${item.id}`,
+      subtitle: [`${item.width} × ${item.height}`, item.sourceLabel, item.license, item.inputNote].filter(Boolean).join(" · "),
+      variants: rawVariants.map(mapVariant)
+    };
+  });
 }

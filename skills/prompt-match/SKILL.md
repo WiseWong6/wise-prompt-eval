@@ -12,7 +12,7 @@ version: "2.1.0"
 node "<技能目录>/scripts/catalog.js" <子命令> [参数]
 ```
 
-> **权限与离线边界**：本技能不需要账号登录、浏览器自动化、API Key、读取本地隐私数据或任何平台运营权限。全部 215 道题（117 件微缩 3D / 183 个版本 + 38 件编程视频 / 87 个版本 + 60 张海报）的元数据与完整提示词均已内联在 `assets/catalog.json`，离线即可完成检索（`index`/`grep`）、查看实测指标（`show`）与获取提示词（`prompt`）；在按需拉取缩略图（`show --fetch-thumbs`）或下载 HTML 源码、视频成片与工程包（`code`）时，优先读取本地仓库文件，否则以只读 HTTPS 从 CDN 镜像（`cdn.jsdelivr.net` → `fastly.jsdelivr.net` → `raw.githubusercontent.com`）或公开 GitHub Releases 获取对应文件（可用 `--base` 指定镜像）。
+> **权限与离线边界**：本技能不需要账号登录、浏览器自动化、API Key、读取本地隐私数据或任何平台运营权限。全部 247 道题（117 件微缩 3D / 183 个版本 + 38 件编程视频 / 87 个版本 + 92 道图像题 / 144 个版本）的元数据与完整提示词均已内联在 `assets/catalog.json`，离线即可完成检索（`index`/`grep`）、查看实测指标（`show`）与获取提示词（`prompt`）；在按需拉取缩略图（`show --fetch-thumbs`）或下载 HTML 源码、视频成片与工程包（`code`）时，优先读取本地仓库文件，否则以只读 HTTPS 从 CDN 镜像（`cdn.jsdelivr.net` → `fastly.jsdelivr.net` → `raw.githubusercontent.com`）或公开 GitHub Releases 获取对应文件（可用 `--base` 指定镜像）。
 
 ## 1. 明确风格或目标
 
@@ -40,5 +40,5 @@ node "<技能目录>/scripts/catalog.js" <子命令> [参数]
 
 - **要提示词**：运行 `prompt <id>`，把输出原样贴出，不改写、不删减。部分多版本视频的不同版本对应不同提示词时，默认会分组全部列出，也可用 `--variant <序号或模型名或版本名>` 只取指定版本。
 - **要微缩源代码**：运行 `code <id> --out-dir <目标目录>`（不传 `--out-dir` 时默认读取本地路径或落盘到本地缓存目录），返回单文件 HTML 的本地路径与仓库链接。作品是单文件页面，不整份贴进对话。
-- **要海报原图**，运行 `code poster-08`，可加 `--out-dir <目标目录>`。来源样张仅供对照。具体版本和 Token 未披露，不从工具名称推断。分享 MIT 海报题时保留 `assets/poster-MIT.txt` 中的版权和许可。
+- **要海报原图**，运行 `code poster-08`，可加 `--out-dir <目标目录>`。对照图可能是输入照片或来源样张，以 referenceRole 和 inputNote 为准。Skill 条目保留实际提交的完整提示词。具体版本和 Token 未披露，不从工具名称推断。分享 MIT 海报题时保留 `assets/poster-MIT.txt` 中的版权和许可。
 - **要视频成片与工程源码包**：同样运行 `code <id>`（可加 `--variant` 与 `--out-dir <目标目录>`），返回 `.mp4` 成片与 `projectZip` 工程包链接或导出路径。若某版本的本地工程包未随公开仓库发布，脚本会如实标注，不要虚构下载链接。

@@ -2879,7 +2879,7 @@
   };
   const sectionWorks = () => {
     if (section === "video") return window.CITY_COLLECTION_VIDEOS;
-    if (section === "image") return window.CITY_COLLECTION_IMAGES;
+    if (section === "image") return window.CITY_IMAGE_GROUPS;
     return WORKS;
   };
   let copyTimer = 0;
@@ -3238,7 +3238,7 @@
   function renderFilter({ key, name, button, label, menu }, results) {
     const categorized = section !== "miniature";
     const works = sectionWorks();
-    button.hidden = key === "category" ? !categorized : section === "image" && works.every((work) => work.model === works[0].model);
+    button.hidden = key === "category" ? !categorized : section === "image" && new Set(works.flatMap(workModelNames)).size < 2;
     if (button.hidden) return;
     const state = filters[section];
     const counts = new Map();
@@ -3270,10 +3270,7 @@
 
   function matches(work, query) {
     if (!query) return true;
-    if (section === "image") {
-      return [work.id, work.title, work.category, work.prompt, work.translation, work.sourceLabel,
-        work.agent, work.model, work.license].join(" ").toLowerCase().includes(query);
-    }
+    if (section === "image") return Boolean(work.match(query));
     if (section === "video") {
       const fields = [work, ...(workVariants(work) || [])].flatMap((item) => [
         item.id, item.title, item.subtitle, item.edition, item.label, item.model, item.agent,
@@ -3318,7 +3315,7 @@
     }
     empty.hidden = visible.length !== 0;
     if (section === "image") {
-      searchStatus.textContent = visible.length ? `找到 ${visible.length} 张图像` : "没有找到匹配的图像";
+      searchStatus.textContent = visible.length ? `找到 ${visible.length} 组图像` : "没有找到匹配的图像";
       document.dispatchEvent(new CustomEvent("imagefilter", { detail: { visible, query, followFilter } }));
       return;
     }
@@ -3597,7 +3594,7 @@
     return `${millionsFormat.format(tokens / tokensPerUnit.M)}M${note}`;
   }
 
-  // 微缩和图像共用表头、列宽、行与勾选行为。每行只对应一次实测。
+  // 微缩版本沿用表头、列宽、行与勾选行为。每行只对应一次实测。
   function createModelTable(body, checkboxName, onChange) {
     if (body !== modelTableBody) {
       const table = modelTableBody.closest("table");
