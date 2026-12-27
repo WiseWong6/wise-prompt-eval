@@ -139,7 +139,7 @@ svg {
 }
 
 :focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 1.5px solid var(--border-strong);
   outline-offset: 2px;
 }
 
@@ -458,7 +458,9 @@ html[data-theme="light"] #theme-toggle:is(:hover, :focus-visible) [data-icon="th
   transition: color var(--dur) var(--ease);
 }
 
-.kind-tabs button:hover {
+.kind-tabs button:hover,
+.kind-tabs button:focus-visible {
+  outline: none;
   color: var(--ink);
 }
 
@@ -746,6 +748,11 @@ html[data-theme="light"] #theme-toggle:is(:hover, :focus-visible) [data-icon="th
 .card:hover {
   background: var(--hover);
   box-shadow: inset 0 0 0 1px var(--card-ring);
+}
+
+.card:focus-visible {
+  outline: none;
+  box-shadow: inset 0 0 0 1px var(--border-strong);
 }
 
 .card[aria-pressed="true"] {

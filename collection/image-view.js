@@ -19,6 +19,7 @@
   }
   const boards = $("#image-boards");
   const zoom = $("#image-zoom");
+  const zoomScroll = zoom.querySelector(".image-zoom-scroll");
   const large = zoom.querySelector("img");
   const prompt = $("#image-prompt");
   const lang = $("#image-lang");
@@ -54,6 +55,7 @@
   let entering = true;
   let membersFrame = 0;
   let preloadHandle = 0;
+  let zoomedBoardKey = "";
   const preloadedUrls = new Set();
 
   function node(tag, className, text) {
@@ -269,12 +271,7 @@
       image.fetchPriority = "high";
       image.src = entry.preview;
       button.append(image);
-      button.addEventListener("click", () => {
-        large.alt = image.alt;
-        large.dataset.fullSrc = entry.full;
-        large.src = entry.preview;
-        zoom.showModal();
-      });
+      button.addEventListener("click", () => openZoom(entry));
       if (entry.showTag) pane.append(tag);
       if (entries.length > 1) {
         const tools = node("div", "image-pane-tools");
@@ -295,7 +292,23 @@
       pane.append(button);
       return pane;
     }));
+    if (zoom.open && entries.length) {
+      openZoom(entries.find((entry) => entry.key === zoomedBoardKey) || entries[0]);
+    }
     schedulePreload();
+  }
+
+  function openZoom(entry) {
+    zoomedBoardKey = entry.key;
+    large.classList.remove("full-size");
+    large.alt = current.title + " · " + entry.caption;
+    large.dataset.fullSrc = entry.full;
+    large.src = entry.preview;
+    if (zoomScroll) {
+      zoomScroll.scrollTop = 0;
+      zoomScroll.scrollLeft = 0;
+    }
+    if (!zoom.open) zoom.showModal();
   }
 
   function warmUrl(url) {
@@ -307,16 +320,26 @@
     probe.src = url;
   }
 
+  function adjacentItem(offset) {
+    if (!active || !current) return null;
+    const items = active.members;
+    const nextIndex = items.indexOf(current) + offset;
+    if (nextIndex >= 0 && nextIndex < items.length) {
+      return items[nextIndex];
+    }
+    if (!visible.length) return null;
+    const groupIndex = visible.indexOf(active);
+    if (groupIndex < 0) return firstMatch(visible[0]);
+    if (visible.length === 1) {
+      return items.length > 1 ? items[(nextIndex + items.length) % items.length] : null;
+    }
+    const nextGroup = visible[(groupIndex + offset + visible.length) % visible.length];
+    if (!nextGroup?.members.length) return null;
+    return offset > 0 ? nextGroup.members[0] : nextGroup.members[nextGroup.members.length - 1];
+  }
+
   function nextTargetItem() {
-    if (active?.members.length > 1) {
-      const items = active.members;
-      return items[(items.indexOf(current) + 1) % items.length];
-    }
-    if (visible.length > 1) {
-      const nextGroup = visible[(visible.indexOf(active) + 1) % visible.length];
-      return firstMatch(nextGroup);
-    }
-    return null;
+    return adjacentItem(1);
   }
 
   function schedulePreload() {
@@ -425,18 +448,26 @@
     if (changedGroup || !active.workflow) renderPrompt();
   }
 
-  function updateSelection() {
+  function updateSelection(focusState) {
     const index = visible.indexOf(active);
     const multi = active?.members.length > 1;
+    const memberIndex = multi ? active.members.indexOf(current) : -1;
     const position = $("#image-position");
     position.classList.toggle("sr-only", !multi);
     position.textContent = multi
-      ? (active.members.indexOf(current) + 1) + " / " + active.members.length
+      ? (memberIndex + 1) + " / " + active.members.length
       : (index + 1) + " / " + visible.length;
     $("#image-prev").disabled = $("#image-next").disabled = !multi && visible.length <= 1;
     for (const button of members.children) button.setAttribute("aria-pressed", String(button.dataset.id === current.id));
     for (const button of list.children) button.setAttribute("aria-pressed", String(button.dataset.id === active?.id));
     const chosen = list.children[index];
+    if (focusState?.focusInMembers) {
+      const targetMember = !members.hidden && members.children[memberIndex];
+      const nextFocus = targetMember || chosen;
+      if (nextFocus && document.activeElement !== nextFocus) nextFocus.focus({ preventScroll: true });
+    } else if (focusState?.focusInList && chosen && document.activeElement !== chosen) {
+      chosen.focus({ preventScroll: true });
+    }
     if (!chosen || !list.clientWidth) return;
     const box = chosen.getBoundingClientRect();
     const bounds = list.getBoundingClientRect();
@@ -448,6 +479,10 @@
 
   function select(item) {
     if (!item) return;
+    const focusState = {
+      focusInList: list.contains(document.activeElement),
+      focusInMembers: members.contains(document.activeElement)
+    };
     if (current !== item) {
       const nextGroup = owner.get(item);
       const changedGroup = nextGroup !== active;
@@ -460,7 +495,7 @@
       renderBoards();
       boards.dataset.id = item.id;
     }
-    updateSelection();
+    updateSelection(focusState);
     const hash = "#image/" + item.id;
     const miniature = /^#(video|image)(?:\/|$)/.test(location.hash) ? history.state?.miniature : location.hash;
     try {
@@ -475,12 +510,21 @@
   }
 
   function step(offset) {
-    if (active?.members.length > 1) {
-      const items = active.members;
-      select(items[(items.indexOf(current) + items.length + offset) % items.length]);
-    } else if (visible.length > 1) {
-      select(firstMatch(visible[(visible.indexOf(active) + visible.length + offset) % visible.length]));
+    const next = adjacentItem(offset);
+    if (next && next !== current) select(next);
+  }
+
+  function isTextEntry(target) {
+    if (!target || typeof target.closest !== "function") return false;
+    const field = target.closest("input,textarea,[contenteditable]");
+    if (!field) return false;
+    const tag = field.tagName?.toUpperCase();
+    if (tag === "INPUT") {
+      return !["checkbox", "radio", "button", "submit", "reset"].includes(String(field.type || "").toLowerCase());
     }
+    if (tag === "TEXTAREA") return true;
+    const ce = field.getAttribute?.("contenteditable");
+    return ce !== null && ce !== "false";
   }
 
   document.addEventListener("imagefilter", ({ detail }) => {
@@ -532,9 +576,13 @@
   $("#image-prev").addEventListener("click", () => step(-1));
   $("#image-next").addEventListener("click", () => step(1));
   document.addEventListener("keydown", (event) => {
-    if (entering || zoom.open || event.defaultPrevented || event.altKey || event.metaKey || event.ctrlKey ||
-        event.target.closest("input,textarea,[contenteditable],.model-filter,.model-menu,.kind-tabs,pre")) return;
+    if (entering || event.defaultPrevented || event.isComposing ||
+        event.altKey || event.metaKey || event.ctrlKey || event.shiftKey) return;
     if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+    if (isTextEntry(event.target) ||
+        event.target?.closest?.('.model-menu,.model-filter[aria-expanded="true"]')) return;
+    if (zoom.open && large.classList.contains("full-size") &&
+        zoomScroll && zoomScroll.scrollWidth > zoomScroll.clientWidth) return;
     event.preventDefault();
     step(event.key === "ArrowLeft" ? -1 : 1);
   });
@@ -561,6 +609,7 @@
   });
   $("#image-close").addEventListener("click", () => zoom.close());
   zoom.addEventListener("close", () => {
+    zoomedBoardKey = "";
     large.removeAttribute("src");
     delete large.dataset.fullSrc;
     large.classList.remove("full-size");
