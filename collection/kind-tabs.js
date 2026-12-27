@@ -1,4 +1,4 @@
-/* 目录共用一条选中底。数量只取当前实际接入的数据。 */
+/* 目录共用一条选中底。非首屏分栏的数据脚本在切入或直链访问时再按需加载。 */
 (function () {
   "use strict";
 
@@ -6,22 +6,75 @@
   const tabs = document.querySelector(".kind-tabs");
   const sections = {
     miniature: { list: document.getElementById("collection-list") },
-    video: { list: document.getElementById("video-list"), data: window.CITY_COLLECTION_VIDEOS },
-    image: { list: document.getElementById("image-list"), data: window.CITY_COLLECTION_IMAGES }
+    video: { list: document.getElementById("video-list"), data: () => window.CITY_COLLECTION_VIDEOS },
+    image: { list: document.getElementById("image-list"), data: () => window.CITY_COLLECTION_IMAGES }
   };
   if (!tabs) return;
   const buttons = [...tabs.querySelectorAll(":scope > button[data-kind]")];
   const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 
-  for (const button of buttons) {
-    const { list, data } = sections[button.dataset.kind];
-    const total = list.dataset.total || data?.length || 0;
-    button.hidden = !Number(total);
-    button.querySelector(".pill-count").textContent = total;
+  const lazyMap = new Map();
+  const lazyTpl = document.getElementById("lazy-scripts");
+  if (lazyTpl) {
+    for (const node of lazyTpl.content.querySelectorAll("script[data-section][data-src]")) {
+      const key = node.dataset.section;
+      if (!lazyMap.has(key)) lazyMap.set(key, []);
+      lazyMap.get(key).push(node.dataset.src);
+    }
   }
-  tabs.hidden = buttons.filter((button) => !button.hidden).length < 2;
+  const loadedSections = new Map();
+  const loadedUrls = new Set();
+  let desiredKind = "";
 
-  function apply(kind) {
+  function loadScript(src) {
+    if (loadedUrls.has(src)) return Promise.resolve();
+    return new Promise((resolve, reject) => {
+      const el = document.createElement("script");
+      el.src = src;
+      el.async = false;
+      el.onload = () => {
+        loadedUrls.add(src);
+        resolve();
+      };
+      el.onerror = () => reject(new Error("Failed to load " + src));
+      document.body.append(el);
+    });
+  }
+
+  function refreshCounts() {
+    for (const button of buttons) {
+      const { list, data } = sections[button.dataset.kind];
+      const live = data?.()?.length;
+      const total = list.dataset.total || live || 0;
+      button.hidden = !Number(total);
+      button.querySelector(".pill-count").textContent = total;
+    }
+    tabs.hidden = buttons.filter((button) => !button.hidden).length < 2;
+  }
+  refreshCounts();
+
+  function ensureSection(kind) {
+    const scripts = lazyMap.get(kind);
+    if (!scripts?.length) return Promise.resolve(false);
+    if (loadedSections.has(kind)) return loadedSections.get(kind);
+    const task = (async () => {
+      for (const src of scripts) await loadScript(src);
+      if (kind === "miniature") {
+        window.__hydrateMiniatureWorks?.();
+      } else if (kind === "video" && Array.isArray(window.CITY_COLLECTION_VIDEOS)) {
+        sections.video.list.dataset.total = String(window.CITY_COLLECTION_VIDEOS.length);
+      }
+      refreshCounts();
+      return true;
+    })().catch((err) => {
+      loadedSections.delete(kind);
+      throw err;
+    });
+    loadedSections.set(kind, task);
+    return task;
+  }
+
+  function showSection(kind, force = false) {
     for (const button of buttons) {
       const key = button.dataset.kind;
       const active = kind === key;
@@ -31,7 +84,7 @@
       if (key !== "miniature" && !active) sections[key].list.hidden = true;
     }
     root.dataset.section = kind;
-    document.dispatchEvent(new CustomEvent("sectionchange", { detail: { section: kind } }));
+    document.dispatchEvent(new CustomEvent("sectionchange", { detail: { section: kind, force } }));
     if (kind === "miniature") requestAnimationFrame(() => {
       const list = sections.miniature.list;
       const card = list.querySelector('[aria-pressed="true"]');
@@ -41,6 +94,28 @@
       if (box.top < bounds.top || box.bottom > bounds.bottom) list.scrollTop += box.top - bounds.top;
       if (box.left < bounds.left || box.right > bounds.right) list.scrollLeft += box.left - bounds.left;
     });
+  }
+
+  function apply(kind) {
+    desiredKind = kind;
+    const needsLoad = lazyMap.has(kind) && !loadedSections.has(kind);
+    if (!needsLoad) {
+      showSection(kind, false);
+      return;
+    }
+    // 立即切换标签高亮与视图容器，加载完分栏数据后强制刷新列表与首项。
+    for (const button of buttons) {
+      const key = button.dataset.kind;
+      const active = kind === key;
+      button.setAttribute("aria-pressed", String(active));
+      const view = document.getElementById(key + "-view");
+      if (view) view.hidden = !active;
+      if (key !== "miniature" && !active) sections[key].list.hidden = true;
+    }
+    root.dataset.section = kind;
+    ensureSection(kind).then(() => {
+      if (desiredKind === kind) showSection(kind, true);
+    }).catch(() => {});
   }
 
   tabs.addEventListener("click", (event) => {

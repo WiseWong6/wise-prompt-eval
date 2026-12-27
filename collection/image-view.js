@@ -52,6 +52,9 @@
   let translated = false;
   let timer = 0;
   let entering = true;
+  let membersFrame = 0;
+  let preloadHandle = 0;
+  const preloadedUrls = new Set();
 
   function node(tag, className, text) {
     const el = document.createElement(tag);
@@ -268,7 +271,8 @@
       button.append(image);
       button.addEventListener("click", () => {
         large.alt = image.alt;
-        large.src = entry.full;
+        large.dataset.fullSrc = entry.full;
+        large.src = entry.preview;
         zoom.showModal();
       });
       if (entry.showTag) pane.append(tag);
@@ -291,6 +295,53 @@
       pane.append(button);
       return pane;
     }));
+    schedulePreload();
+  }
+
+  function warmUrl(url) {
+    if (!url || preloadedUrls.has(url)) return;
+    preloadedUrls.add(url);
+    const probe = new Image();
+    probe.decoding = "async";
+    probe.fetchPriority = "low";
+    probe.src = url;
+  }
+
+  function nextTargetItem() {
+    if (active?.members.length > 1) {
+      const items = active.members;
+      return items[(items.indexOf(current) + 1) % items.length];
+    }
+    if (visible.length > 1) {
+      const nextGroup = visible[(visible.indexOf(active) + 1) % visible.length];
+      return firstMatch(nextGroup);
+    }
+    return null;
+  }
+
+  function schedulePreload() {
+    if (preloadHandle) {
+      if (typeof cancelIdleCallback === "function") cancelIdleCallback(preloadHandle);
+      else clearTimeout(preloadHandle);
+      preloadHandle = 0;
+    }
+    const target = nextTargetItem();
+    if (!target || target === current) return;
+    const run = () => {
+      preloadHandle = 0;
+      if (entering) return;
+      const variants = itemVariants(target);
+      if (variants) {
+        for (const variant of variants) warmUrl(variant.preview);
+      } else {
+        warmUrl(target.preview);
+      }
+    };
+    if (typeof requestIdleCallback === "function") {
+      preloadHandle = requestIdleCallback(run, { timeout: 1200 });
+    } else {
+      preloadHandle = setTimeout(run, 450);
+    }
   }
 
   function aspectOf(size) {
@@ -330,10 +381,13 @@
   }
 
   function renderMembers() {
+    cancelAnimationFrame(membersFrame);
+    membersFrame = 0;
     members.hidden = active.members.length === 1;
     members.replaceChildren();
     if (members.hidden) return;
     members.setAttribute("aria-label", active.title + "，同组作品");
+    const pendingImgs = [];
     for (const [i, item] of active.members.entries()) {
       const button = node("button");
       button.type = "button";
@@ -344,10 +398,18 @@
       img.alt = "";
       img.loading = "lazy";
       img.decoding = "async";
-      img.src = item.thumb;
+      img.fetchPriority = "low";
+      pendingImgs.push([img, item.thumb]);
       button.append(img);
       members.append(button);
     }
+    // 延后一帧挂上同组缩略图，让主展台预览图优先抢占首屏带宽。
+    membersFrame = requestAnimationFrame(() => {
+      membersFrame = 0;
+      for (const [img, src] of pendingImgs) {
+        if (img.isConnected) img.src = src;
+      }
+    });
   }
 
   function renderInfo(changedGroup) {
@@ -500,10 +562,15 @@
   $("#image-close").addEventListener("click", () => zoom.close());
   zoom.addEventListener("close", () => {
     large.removeAttribute("src");
+    delete large.dataset.fullSrc;
     large.classList.remove("full-size");
   });
   zoom.addEventListener("click", (e) => {
-    if (e.target === large) large.classList.toggle("full-size");
-    else zoom.close();
+    if (e.target === large) {
+      const fullSize = large.classList.toggle("full-size");
+      if (fullSize && large.dataset.fullSrc && large.getAttribute("src") !== large.dataset.fullSrc) {
+        large.src = large.dataset.fullSrc;
+      }
+    } else zoom.close();
   });
 })();

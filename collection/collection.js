@@ -2279,23 +2279,30 @@
     };
   }
 
-  const PENDING_WORKS = (window.CITY_COLLECTION_PENDING || []).map((item) => {
-    const realized = REALIZED_WORKS[item.id];
-    return realized ? Object.assign(asPendingWork(item), realized) : asPendingWork(item);
-  });
-  // 仅从展示目录撤下重复的「静泊·单块」待测提示词，以及尚未实测的「树脂城市 108」。
-  // 「树脂港湾」是已实测并改名的作品（原 works/jingbo），必须保留在目录中。
-  // 不删除作品文件、pending 原文或历史资料。
-  const CATALOG_WITHDRAWN_IDS = new Set([
-    "jingbo-single-v2",
-    "resin-city-108-v4"
-  ]);
+  let WORKS = [];
+  let pendingMerged = false;
+  function rebuildWorks() {
+    const hasPending = Array.isArray(window.CITY_COLLECTION_PENDING);
+    const PENDING_WORKS = (window.CITY_COLLECTION_PENDING || []).map((item) => {
+      const realized = REALIZED_WORKS[item.id];
+      return realized ? Object.assign(asPendingWork(item), realized) : asPendingWork(item);
+    });
+    // 仅从展示目录撤下重复的「静泊·单块」待测提示词，以及尚未实测的「树脂城市 108」。
+    // 「树脂港湾」是已实测并改名的作品（原 works/jingbo），必须保留在目录中。
+    // 不删除作品文件、pending 原文或历史资料。
+    const CATALOG_WITHDRAWN_IDS = new Set([
+      "jingbo-single-v2",
+      "resin-city-108-v4"
+    ]);
 
-  const WORKS = EXISTING_WORKS.concat(PENDING_WORKS).filter(
-    (work) => !CATALOG_WITHDRAWN_IDS.has(work.id)
-  );
-  // 新增独立作品放在末尾，保留原有目录编号。
-  WORKS.push({
+    const nextWorks = EXISTING_WORKS.map((work) => ({
+      ...work,
+      ...(work.variants ? { variants: work.variants.slice() } : {})
+    })).concat(PENDING_WORKS).filter(
+      (work) => !CATALOG_WITHDRAWN_IDS.has(work.id)
+    );
+    // 新增独立作品放在末尾，保留原有目录编号。
+    nextWorks.push({
     id: "guimiao-village",
     title: "桂庙新村",
     subtitle: "深圳大学西南侧的旧村复原与翰熙典居更新规划",
@@ -2326,7 +2333,7 @@
     "orbit-65-keyboard": "紧凑机械键盘",
     "windsock-pixel-airfield": "风向带机场"
   };
-  for (const work of WORKS) {
+  for (const work of nextWorks) {
     if (TITLE_OVERRIDES[work.id]) work.title = TITLE_OVERRIDES[work.id];
   }
 
@@ -2430,7 +2437,7 @@
       uniquePoint: "腕表机芯沿轴线展开，51 个零件与组件各有一条标注引线，可以逐一辨认。"
     },
   };
-  for (const work of WORKS) {
+  for (const work of nextWorks) {
     const run = CODEX_SOL_RUNS[work.id];
     if (!run) continue;
     work.variants.push({
@@ -2715,7 +2722,8 @@
     }
   ];
   for (const { id, variant } of CODEX_GROK_COMPARISON_RUNS) {
-    const work = WORKS.find((item) => item.id === id);
+    const work = nextWorks.find((item) => item.id === id);
+    if (!work) continue;
     work.variants.push(variant);
     work.sourceLabel ||= variant.sourceLabel;
   }
@@ -2761,7 +2769,7 @@
     }
   ];
   for (const { id, variant } of GROK_BOT_RUNS) {
-    const work = WORKS.find((item) => item.id === id);
+    const work = nextWorks.find((item) => item.id === id);
     if (!work) continue;
     work.variants.push(variant);
     work.sourceLabel ||= variant.sourceLabel;
@@ -2824,17 +2832,21 @@
     }
   ];
   for (const { id, variant } of ZCODE_GLM54_HIGH_RUNS) {
-    const work = WORKS.find((item) => item.id === id);
+    const work = nextWorks.find((item) => item.id === id);
     if (!work) continue;
     work.variants.push(variant);
     work.sourceLabel ||= variant.sourceLabel;
   }
+    WORKS = nextWorks;
+    if (hasPending) pendingMerged = true;
+  }
+  rebuildWorks();
 
   const $ = (selector, root = document) => root.querySelector(selector);
 
   const list = $("#collection-list");
-  // 左上角分栏的「微缩」计数取目录总数，不随搜索或模型筛选变化。
-  list.dataset.total = String(WORKS.length);
+  // 左上角分栏的「微缩」计数取目录总数，待测数据按需加载前沿用页面标注的完整数量。
+  if (pendingMerged || !list.dataset.total) list.dataset.total = String(WORKS.length);
   const empty = $("#empty");
   const search = $("#search");
   const searchClear = $("#search-clear");
@@ -2878,8 +2890,8 @@
     image: { placeholder: "搜索海报或提示词", query: "", model: "", category: "" }
   };
   const sectionWorks = () => {
-    if (section === "video") return window.CITY_COLLECTION_VIDEOS;
-    if (section === "image") return window.CITY_IMAGE_GROUPS;
+    if (section === "video") return window.CITY_COLLECTION_VIDEOS || [];
+    if (section === "image") return window.CITY_IMAGE_GROUPS || [];
     return WORKS;
   };
   let copyTimer = 0;
@@ -3817,10 +3829,13 @@
 
   // 复用同一组控件，切换分栏时分别恢复搜索词和模型。
   document.addEventListener("sectionchange", ({ detail }) => {
-    if (detail.section === section) return;
+    const switching = detail.section !== section;
+    if (!switching && !detail.force) return;
     closeMenus();
-    filters[section].query = search.value;
-    if (section === "miniature") renderPanes([]);
+    if (switching) {
+      filters[section].query = search.value;
+      if (section === "miniature") renderPanes([]);
+    }
     section = detail.section;
     const saved = filters[section];
     search.value = saved.query;
@@ -3829,8 +3844,11 @@
     searchClear.hidden = !search.value;
     renderList();
     if (section === "miniature") {
-      select(currentId || initialWorkId, { variantIds: currentId ? selectedVariantIds : initialRoute.variantIds });
-      if (externalSection()) {
+      const route = parseRoute(externalSection() ? history.state?.miniature : location.hash);
+      const targetId = currentId || (WORKS.some((work) => work.id === route.id) ? route.id : WORKS[0].id);
+      const targetVariants = currentId ? selectedVariantIds : route.variantIds;
+      select(targetId, { variantIds: targetVariants });
+      if (externalSection() || targetId !== route.id) {
         saveMiniatureRoute(routeHash(currentWork(), selectedVariantIds));
       }
     }
@@ -4123,6 +4141,13 @@
     }
   });
 
+  window.__hydrateMiniatureWorks = () => {
+    if (!pendingMerged && Array.isArray(window.CITY_COLLECTION_PENDING)) {
+      rebuildWorks();
+      list.dataset.total = String(WORKS.length);
+    }
+  };
+
   function externalSection() {
     return !location.hash || /^#(video|image)(?:\/|$)/.test(location.hash);
   }
@@ -4131,13 +4156,13 @@
   const initialWorkId = WORKS.some((work) => work.id === initialRoute.id)
     ? initialRoute.id
     : WORKS[0].id;
-  // 直达其他分区时不创建微缩缩略图、播放器或 WebGL 上下文。
-  if (!startsElsewhere) renderList();
-  if (!startsElsewhere) select(initialWorkId, { variantIds: initialRoute.variantIds });
+  // 直达其他分区或待测微缩数据尚未按需加载时，先不创建微缩缩略图、播放器或 WebGL 上下文。
+  if (!startsElsewhere && pendingMerged) renderList();
+  if (!startsElsewhere && pendingMerged) select(initialWorkId, { variantIds: initialRoute.variantIds });
 
   // 旧链接（例如已撤下的 #changqing-apartment-gemini）回落到现有作品时，
   // 把地址栏同步到当前作品的规范 hash，避免留下指向不存在版本的路由。
-  if (!startsElsewhere && initialWorkId !== initialRoute.id) {
+  if (!startsElsewhere && pendingMerged && initialWorkId !== initialRoute.id) {
     saveMiniatureRoute(routeHash(currentWork(), initialRoute.variantIds));
   }
 })();

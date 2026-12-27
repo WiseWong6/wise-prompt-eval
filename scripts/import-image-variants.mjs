@@ -110,10 +110,10 @@ for (const row of batch) {
   assert.equal(sha(read(destOrig)), finalSha);
 
   function webp(input, rel, quality, resize = []) {
-    execFileSync("cwebp", ["-quiet", "-q", String(quality), "-sharp_yuv", ...resize, input, "-o", join(dest, rel)]);
+    execFileSync("cwebp", ["-quiet", "-q", String(quality), "-m", "6", "-sharp_yuv", ...resize, input, "-o", join(dest, rel)]);
   }
-  webp(destOrig, relThumb, 81, ["-resize", "320", "0"]);
-  webp(destOrig, relPreview, 93);
+  webp(destOrig, relThumb, 76, ["-resize", "260", "0"]);
+  webp(destOrig, relPreview, 82);
 
   const durationMs = rec.durationMs || (Date.parse(rec.ended) - Date.parse(rec.started));
   assert.ok(durationMs > 0 && Number.isFinite(Date.parse(rec.ended)));

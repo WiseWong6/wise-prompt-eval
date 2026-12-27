@@ -81,8 +81,8 @@
           <div id="category-filter-menu" class="model-menu" role="listbox" aria-label="按分类筛选" hidden></div>
         </div>
 
-        <nav id="collection-list" class="collection-list" aria-label="选择收藏"></nav>
-        <nav id="video-list" class="collection-list video-list" aria-label="选择视频" hidden></nav>
+        <nav id="collection-list" class="collection-list" aria-label="选择收藏" data-total="117"></nav>
+        <nav id="video-list" class="collection-list video-list" aria-label="选择视频" data-total="38" hidden></nav>
         <nav id="image-list" class="collection-list image-list" aria-label="选择图像" hidden></nav>
 
         <div id="empty" class="empty" hidden>
@@ -396,12 +396,15 @@
 
   <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 
+  <template id="lazy-scripts">
+    <script data-section="miniature" data-src="collection/pending-works.js"></script>
+    <script data-section="video" data-src="collection/videos.js"></script>
+    <script data-section="video" data-src="collection/video-view.js"></script>
+  </template>
+
   <script src="collection/thumb-loader.js"></script>
-  <script src="collection/pending-works.js"></script>
   <script src="collection/collection.js"></script>
   <script src="collection/theme.js"></script>
-  <script src="collection/videos.js"></script>
-  <script src="collection/video-view.js"></script>
   <script src="collection/images.js"></script>
   <script src="collection/image-series.js"></script>
   <script src="collection/image-view.js"></script>

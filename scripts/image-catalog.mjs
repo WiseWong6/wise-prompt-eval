@@ -61,10 +61,10 @@ export function publishImages(dest, rows, notices) {
     if (!existsSync(output)) copyFileSync(png, output, constants.COPYFILE_FICLONE | constants.COPYFILE_EXCL);
     assert.equal(sha(read(output)), item.sha256);
     function webp(input, rel, quality, resize = []) {
-      execFileSync("cwebp", ["-quiet", "-q", String(quality), "-sharp_yuv", ...resize, input, "-o", join(dest, rel)]);
+      execFileSync("cwebp", ["-quiet", "-q", String(quality), "-m", "6", "-sharp_yuv", ...resize, input, "-o", join(dest, rel)]);
     }
-    webp(png, item.thumb, 81, ["-resize", "320", "0"]);
-    webp(png, item.preview, 93);
+    webp(png, item.thumb, 76, ["-resize", "260", "0"]);
+    webp(png, item.preview, 82);
     // The input photo may be a full-resolution camera export. Keep its original size
     // and fingerprint in the record, but use a smaller display copy for comparison.
     const [w, h] = item.referenceSize.split(" × ").map(Number);
